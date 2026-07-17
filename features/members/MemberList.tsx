@@ -7,9 +7,12 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { desc } from 'drizzle-orm';
 import { useState, useMemo } from 'react';
 import { useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useAppTheme } from '../../constants/theme';
 
 export function MemberList() {
   const router = useRouter();
+  const { colors, gradients, radius, spacing, shadow } = useAppTheme();
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<'All' | 'Paid' | 'Unpaid' | 'Overdue'>('All');
 
@@ -23,7 +26,7 @@ export function MemberList() {
       const memberFees = feesData
         .filter((f) => f.memberId === m.id)
         .sort((a, b) => new Date(b.dueDate).getTime() - new Date(a.dueDate).getTime());
-      
+
       const latestFee = memberFees[0];
       let status = 'Unknown';
       if (latestFee) {
@@ -34,7 +37,7 @@ export function MemberList() {
           const today = new Date();
           today.setHours(0, 0, 0, 0);
           const dueDate = new Date(latestFee.dueDate);
-          
+
           if (dueDate < today) {
             status = 'Overdue';
           } else {
@@ -53,28 +56,55 @@ export function MemberList() {
     });
   }, [membersData, feesData, searchQuery, filter]);
 
-  const FilterChip = ({ label }: { label: 'All' | 'Paid' | 'Unpaid' | 'Overdue' }) => (
-    <TouchableOpacity
-      onPress={() => setFilter(label)}
-      className={`px-4 py-2 rounded-full mr-2 ${
-        filter === label ? 'bg-primary' : 'bg-gray-200 dark:bg-gray-800'
-      }`}
-    >
-      <Text className={`${filter === label ? 'text-white font-bold' : 'text-textSecondary'}`}>
-        {label}
-      </Text>
-    </TouchableOpacity>
-  );
+  const statusColors = (status: string) => {
+    if (status === 'Paid') return { bg: colors.successBg, fg: colors.success };
+    if (status === 'Overdue') return { bg: colors.dangerBg, fg: colors.danger };
+    return { bg: colors.warningBg, fg: colors.warning };
+  };
+
+  const FilterChip = ({ label }: { label: 'All' | 'Paid' | 'Unpaid' | 'Overdue' }) => {
+    const active = filter === label;
+    return (
+      <TouchableOpacity
+        onPress={() => setFilter(label)}
+        className="mr-2"
+        style={{
+          paddingHorizontal: spacing.lg,
+          paddingVertical: spacing.sm,
+          borderRadius: radius.pill,
+          backgroundColor: active ? colors.primary : colors.surfaceAlt,
+          borderWidth: active ? 0 : 1,
+          borderColor: colors.border,
+        }}
+      >
+        <Text style={{ color: active ? '#FFFFFF' : colors.textSecondary, fontWeight: active ? '700' : '500' }}>
+          {label}
+        </Text>
+      </TouchableOpacity>
+    );
+  };
 
   return (
-    <View className="flex-1 bg-background">
-      <View className="p-4">
-        <View className="flex-row items-center bg-gray-100 dark:bg-gray-800 rounded-lg px-3 py-2 mb-4">
-          <MaterialIcons name="search" size={24} color="#9CA3AF" />
+    <View className="flex-1" style={{ backgroundColor: colors.background }}>
+      <View style={{ padding: spacing.lg }}>
+        <View
+          className="flex-row items-center"
+          style={{
+            backgroundColor: colors.surface,
+            borderRadius: radius.md,
+            paddingHorizontal: spacing.md,
+            paddingVertical: spacing.sm,
+            marginBottom: spacing.lg,
+            borderWidth: 1,
+            borderColor: colors.border,
+          }}
+        >
+          <MaterialIcons name="search" size={22} color={colors.textMuted} />
           <TextInput
-            className="flex-1 ml-2 text-text"
+            className="flex-1 ml-2"
+            style={{ color: colors.text }}
             placeholder="Search members..."
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={colors.textMuted}
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
@@ -89,45 +119,60 @@ export function MemberList() {
 
       {filteredMembers.length === 0 ? (
         <View className="flex-1 items-center justify-center py-10">
-          <MaterialIcons name="group-off" size={64} color="#9CA3AF" />
-          <Text className="text-textSecondary mt-4 text-lg">No members found</Text>
+          <View style={{
+            width: 88, height: 88, borderRadius: radius.pill,
+            backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center',
+            marginBottom: spacing.md,
+          }}>
+            <MaterialIcons name="group-off" size={44} color={colors.textMuted} />
+          </View>
+          <Text style={{ color: colors.textSecondary, fontSize: 16, fontWeight: '600' }}>No members found</Text>
+          <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: 4 }}>Try a different search or filter</Text>
         </View>
       ) : (
         <FlatList
           data={filteredMembers}
           keyExtractor={(item) => item.id.toString()}
           contentContainerStyle={{ padding: 16, paddingTop: 0 }}
-          renderItem={({ item }) => (
-            <TouchableOpacity onPress={() => router.push(`/member/${item.id}`)}>
-              <Card className="mb-4 flex-row items-center p-4">
-                <View className="w-12 h-12 rounded-full bg-primary/20 items-center justify-center mr-4 overflow-hidden">
-                  {item.photo ? (
-                    <Image source={{ uri: item.photo }} className="w-full h-full" />
-                  ) : (
-                    <Text className="text-primary font-bold text-lg">{item.name.charAt(0).toUpperCase()}</Text>
-                  )}
-                </View>
-                <View className="flex-1">
-                  <Text className="text-lg font-bold text-text">{item.name}</Text>
-                  <Text className="text-sm text-textSecondary">{item.phone}</Text>
-                </View>
-                <View className="items-end">
-                  <View className={`px-2 py-1 rounded-md mb-1 ${
-                    item.derivedStatus === 'Paid' ? 'bg-green-100' :
-                    item.derivedStatus === 'Overdue' ? 'bg-red-100' : 'bg-orange-100'
-                  }`}>
-                    <Text className={`text-xs font-bold ${
-                      item.derivedStatus === 'Paid' ? 'text-green-700' :
-                      item.derivedStatus === 'Overdue' ? 'text-red-700' : 'text-orange-700'
-                    }`}>
-                      {item.derivedStatus}
-                    </Text>
+          renderItem={({ item }) => {
+            const sc = statusColors(item.derivedStatus);
+            return (
+              <TouchableOpacity onPress={() => router.push(`/member/${item.id}`)} activeOpacity={0.8}>
+                <Card
+                  className="mb-4 flex-row items-center"
+                  style={[{ borderRadius: radius.lg, borderColor: colors.border, backgroundColor: colors.surface }, shadow('#000', 0.05, 2)]}
+                >
+                  <View
+                    style={{
+                      width: 48, height: 48, borderRadius: radius.pill,
+                      alignItems: 'center', justifyContent: 'center', marginRight: spacing.md,
+                      overflow: 'hidden', backgroundColor: colors.primaryMuted,
+                    }}
+                  >
+                    {item.photo ? (
+                      <Image source={{ uri: item.photo }} className="w-full h-full" />
+                    ) : (
+                      <LinearGradient colors={gradients.avatar as unknown as [string, string, ...string[]]} style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 17 }}>{item.name.charAt(0).toUpperCase()}</Text>
+                      </LinearGradient>
+                    )}
                   </View>
-                  <MaterialIcons name="chevron-right" size={24} color="#6B7280" />
-                </View>
-              </Card>
-            </TouchableOpacity>
-          )}
+                  <View className="flex-1">
+                    <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{item.name}</Text>
+                    <Text style={{ fontSize: 13, color: colors.textSecondary, marginTop: 2 }}>{item.phone}</Text>
+                  </View>
+                  <View className="items-end">
+                    <View style={{ paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.sm, marginBottom: spacing.xs, backgroundColor: sc.bg }}>
+                      <Text style={{ fontSize: 11, fontWeight: '800', color: sc.fg }}>
+                        {item.derivedStatus}
+                      </Text>
+                    </View>
+                    <MaterialIcons name="chevron-right" size={22} color={colors.textMuted} />
+                  </View>
+                </Card>
+              </TouchableOpacity>
+            );
+          }}
         />
       )}
     </View>

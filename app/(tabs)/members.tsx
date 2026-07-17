@@ -1,19 +1,19 @@
-import { View, Text, TouchableOpacity, StyleSheet, useColorScheme } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MemberList } from '../../features/members/MemberList';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Link } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useAppTheme } from '../../constants/theme';
 
 export default function MembersScreen() {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === 'dark';
+  const { colors, gradients, radius } = useAppTheme();
 
   return (
-    <View style={[styles.container, { backgroundColor: isDark ? '#0F0F1A' : '#F3F4F6' }]}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
       <LinearGradient
-        colors={['#4F46E5', '#7C3AED']}
+        colors={gradients.hero as unknown as [string, string, ...string[]]}
         start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
         style={styles.header}
       >
@@ -33,8 +33,8 @@ export default function MembersScreen() {
 
       {/* FAB */}
       <Link href="/add-member" asChild>
-        <TouchableOpacity style={styles.fab} activeOpacity={0.85}>
-          <LinearGradient colors={['#818CF8', '#4F46E5']} style={styles.fabGradient}>
+        <TouchableOpacity style={[styles.fab, { shadowColor: colors.primary, borderRadius: radius.xxl + 4 }]} activeOpacity={0.85}>
+          <LinearGradient colors={gradients.primaryButton as unknown as [string, string, ...string[]]} style={[styles.fabGradient, { borderRadius: radius.xxl + 4 }]}>
             <MaterialIcons name="add" size={28} color="#FFFFFF" />
           </LinearGradient>
         </TouchableOpacity>
@@ -50,6 +50,6 @@ const styles = StyleSheet.create({
   headerSub: { color: 'rgba(255,255,255,0.65)', fontSize: 12, fontWeight: '500' },
   headerTitle: { color: '#FFFFFF', fontSize: 28, fontWeight: '900' },
   headerBadge: { backgroundColor: 'rgba(255,255,255,0.15)', width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  fab: { position: 'absolute', bottom: 90, right: 20, borderRadius: 28, shadowColor: '#4F46E5', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.5, shadowRadius: 12, elevation: 10 },
-  fabGradient: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  fab: { position: 'absolute', bottom: 90, right: 20, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.5, shadowRadius: 12, elevation: 10 },
+  fabGradient: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
 });

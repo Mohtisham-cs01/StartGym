@@ -7,10 +7,12 @@ import { Button } from '../../components/Button';
 import { db } from '../../db/client';
 import { members } from '../../db/schema';
 import { useRouter } from 'expo-router';
-import * as ImagePicker from 'expo-image-picker';
+import { pickMemberPhoto } from '../../utils/imagePicker';
 import { MaterialIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useState, useEffect } from 'react';
 import { eq } from 'drizzle-orm';
+import { useAppTheme } from '../../constants/theme';
 
 const editMemberSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -23,6 +25,7 @@ type EditMemberFormData = z.infer<typeof editMemberSchema>;
 
 export function EditMemberForm({ memberId }: { memberId: number }) {
   const router = useRouter();
+  const { colors, gradients, radius, spacing } = useAppTheme();
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -57,16 +60,8 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
   }, [memberId, reset, router]);
 
   const pickImage = async () => {
-    let result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.5,
-    });
-
-    if (!result.canceled) {
-      setPhotoUri(result.assets[0].uri);
-    }
+    const uri = await pickMemberPhoto();
+    if (uri) setPhotoUri(uri);
   };
 
   const onSubmit = async (data: EditMemberFormData) => {
@@ -80,33 +75,42 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
           photo: photoUri,
         })
         .where(eq(members.id, memberId));
-      
+
       router.back();
     } catch (error) {
       console.error(error);
-      Alert.alert('Failed to update member');
+      Alert.alert('Failed to Update Member', error instanceof Error ? error.message : 'An unexpected error occurred. Please try again.');
     }
   };
 
   if (isLoading) {
     return (
-      <View className="flex-1 items-center justify-center bg-background">
-        <ActivityIndicator size="large" color="#4F46E5" />
+      <View className="flex-1 items-center justify-center" style={{ backgroundColor: colors.background }}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   return (
-    <ScrollView className="flex-1 p-4 bg-background" keyboardShouldPersistTaps="handled">
+    <ScrollView className="flex-1 p-4" style={{ backgroundColor: colors.background }} keyboardShouldPersistTaps="handled">
       <View className="items-center mb-6">
-        <TouchableOpacity onPress={pickImage} className="w-24 h-24 rounded-full bg-gray-200 dark:bg-gray-800 items-center justify-center overflow-hidden">
+        <TouchableOpacity
+          onPress={pickImage}
+          className="items-center justify-center overflow-hidden"
+          style={{
+            width: 96, height: 96, borderRadius: radius.pill,
+            backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border,
+          }}
+        >
           {photoUri ? (
             <Image source={{ uri: photoUri }} className="w-full h-full" />
           ) : (
-            <MaterialIcons name="add-a-photo" size={32} color="#9CA3AF" />
+            <LinearGradient colors={gradients.avatar as unknown as [string, string, ...string[]]} style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}>
+              <MaterialIcons name="add-a-photo" size={28} color="#FFFFFF" />
+            </LinearGradient>
           )}
         </TouchableOpacity>
-        <Text className="text-textSecondary mt-2 text-sm">Change Photo</Text>
+        <Text style={{ color: colors.textSecondary, marginTop: spacing.sm, fontSize: 13 }}>Change Photo</Text>
       </View>
 
       <Controller

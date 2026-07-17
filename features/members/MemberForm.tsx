@@ -1,4 +1,4 @@
-import { View, ScrollView, Text, TouchableOpacity, Image, useColorScheme, StyleSheet } from 'react-native';
+import { View, ScrollView, Text, TouchableOpacity, Image, StyleSheet, Alert } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -7,9 +7,11 @@ import { Button } from '../../components/Button';
 import { db } from '../../db/client';
 import { members, feeRecords } from '../../db/schema';
 import { useRouter } from 'expo-router';
-import * as ImagePicker from 'expo-image-picker';
+import { pickMemberPhoto } from '../../utils/imagePicker';
+import { scheduleFeeReminder } from '../../utils/notifications';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useState } from 'react';
+import { useAppTheme } from '../../constants/theme';
 
 const memberSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -23,8 +25,7 @@ type MemberFormData = z.infer<typeof memberSchema>;
 
 export function MemberForm() {
   const router = useRouter();
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === 'dark';
+  const { colors, radius, spacing, shadow } = useAppTheme();
   const [photoUri, setPhotoUri] = useState<string | null>(null);
 
   const { control, handleSubmit, formState: { errors, isSubmitting } } = useForm<MemberFormData>({
@@ -39,16 +40,8 @@ export function MemberForm() {
   });
 
   const pickImage = async () => {
-    let result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.5,
-    });
-
-    if (!result.canceled) {
-      setPhotoUri(result.assets[0].uri);
-    }
+    const uri = await pickMemberPhoto();
+    if (uri) setPhotoUri(uri);
   };
 
   const onSubmit = async (data: MemberFormData) => {
@@ -67,36 +60,38 @@ export function MemberForm() {
       const dueMonth = new Date(data.dueDate).toLocaleString('default', { month: 'long' });
       const dueYear = new Date(data.dueDate).getFullYear();
 
-      await db.insert(feeRecords).values({
+      const [feeRecord] = await db.insert(feeRecords).values({
         memberId: newMemberId,
         month: dueMonth,
         year: dueYear,
         amount: Number(data.monthlyFee),
         status: 'Unpaid',
         dueDate: data.dueDate,
-      });
+      }).returning();
+
+      await scheduleFeeReminder(feeRecord, data.name);
 
       router.back();
     } catch (error) {
       console.error(error);
-      alert('Failed to add member');
+      Alert.alert('Failed to Add Member', error instanceof Error ? error.message : 'An unexpected error occurred. Please try again.');
     }
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: isDark ? '#0F0F1A' : '#F3F4F6' }} contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
-      <View style={[styles.card, { backgroundColor: isDark ? '#1A1A2E' : '#FFFFFF' }]}>
-        
+    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled">
+      <View style={[styles.card, { backgroundColor: colors.card, borderRadius: radius.xxl, borderWidth: 1, borderColor: colors.border }, shadow('#000', 0.05, 3)]}>
+
         {/* Photo Picker */}
         <View style={styles.photoContainer}>
-          <TouchableOpacity onPress={pickImage} style={[styles.photoBtn, { backgroundColor: isDark ? '#374151' : '#E5E7EB' }]}>
+          <TouchableOpacity onPress={pickImage} style={[styles.photoBtn, { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border }]}>
             {photoUri ? (
               <Image source={{ uri: photoUri }} style={styles.photoImg} />
             ) : (
-              <MaterialIcons name="add-a-photo" size={32} color={isDark ? '#9CA3AF' : '#6B7280'} />
+              <MaterialIcons name="add-a-photo" size={32} color={colors.textSecondary} />
             )}
           </TouchableOpacity>
-          <Text style={[styles.photoLabel, { color: isDark ? '#9CA3AF' : '#6B7280' }]}>Add Photo (Optional)</Text>
+          <Text style={[styles.photoLabel, { color: colors.textSecondary }]}>Add Photo (Optional)</Text>
         </View>
 
         <Controller
@@ -123,7 +118,7 @@ export function MemberForm() {
           )}
         />
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
         <Controller
           control={control}
@@ -148,10 +143,10 @@ export function MemberForm() {
 }
 
 const styles = StyleSheet.create({
-  card: { padding: 20, borderRadius: 24, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 3 },
+  card: { padding: 20 },
   photoContainer: { alignItems: 'center', marginBottom: 24, marginTop: 8 },
   photoBtn: { width: 100, height: 100, borderRadius: 50, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   photoImg: { width: '100%', height: '100%' },
   photoLabel: { marginTop: 12, fontSize: 13, fontWeight: '500' },
-  divider: { height: 1, backgroundColor: 'rgba(156, 163, 175, 0.2)', marginVertical: 16 },
+  divider: { height: 1, marginVertical: 16 },
 });

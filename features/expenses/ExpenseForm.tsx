@@ -1,4 +1,4 @@
-import { View, ScrollView, Text, Alert, ActivityIndicator, TouchableOpacity, StyleSheet, useColorScheme } from 'react-native';
+import { View, ScrollView, Text, Alert, ActivityIndicator, TouchableOpacity, StyleSheet } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -12,6 +12,7 @@ import { Picker } from '@react-native-picker/picker';
 import { useState, useEffect } from 'react';
 import { eq } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useAppTheme } from '../../constants/theme';
 
 const expenseSchema = z.object({
   title: z.string().min(1, 'Title is required'),
@@ -25,9 +26,8 @@ type ExpenseFormData = z.infer<typeof expenseSchema>;
 
 export function ExpenseForm({ expenseId }: { expenseId?: number }) {
   const router = useRouter();
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === 'dark';
-  
+  const { colors, radius, spacing, shadow } = useAppTheme();
+
   const { data: categories } = useLiveQuery(db.select().from(expenseCategories));
   const [loading, setLoading] = useState(!!expenseId);
 
@@ -87,7 +87,8 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
       }
       router.back();
     } catch (error) {
-      Alert.alert('Error', 'Failed to save expense');
+      console.error(error);
+      Alert.alert('Failed to Save Expense', error instanceof Error ? error.message : 'An unexpected error occurred. Please try again.');
     }
   };
 
@@ -105,21 +106,24 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
 
   if (loading) {
     return (
-      <View style={[styles.center, { backgroundColor: isDark ? '#0F0F1A' : '#F3F4F6' }]}>
-        <ActivityIndicator size="large" color="#818CF8" />
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: isDark ? '#0F0F1A' : '#F3F4F6' }} contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
-      <View style={[styles.card, { backgroundColor: isDark ? '#1A1A2E' : '#FFFFFF' }]}>
-        
+    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled">
+      <View style={[styles.card, { backgroundColor: colors.card, borderRadius: radius.xxl, padding: spacing.xl }, shadow('#000', 0.06, 3)]}>
+
         {expenseId && (
-          <View style={styles.deleteWrap}>
-            <TouchableOpacity onPress={handleDelete} style={styles.deleteBtn}>
-              <MaterialIcons name="delete" size={18} color="#EF4444" />
-              <Text style={styles.deleteTxt}>Delete Expense</Text>
+          <View style={[styles.deleteWrap, { marginBottom: spacing.xl }]}>
+            <TouchableOpacity
+              onPress={handleDelete}
+              style={[styles.deleteBtn, { backgroundColor: colors.dangerBg, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm }]}
+            >
+              <MaterialIcons name="delete" size={18} color={colors.danger} />
+              <Text style={[styles.deleteTxt, { color: colors.danger }]}>Delete Expense</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -140,9 +144,19 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
           )}
         />
 
-        <View style={{ marginBottom: 16 }}>
-          <Text style={{ fontSize: 13, fontWeight: '600', color: isDark ? '#9CA3AF' : '#6B7280', marginBottom: 6, marginLeft: 2 }}>Category</Text>
-          <View style={[styles.pickerWrap, { backgroundColor: isDark ? '#1A1A2E' : '#FFFFFF', borderColor: errors.categoryId ? '#EF4444' : (isDark ? '#374151' : '#E5E7EB') }]}>
+        <View style={{ marginBottom: spacing.lg }}>
+          <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6, marginLeft: 2 }}>Category</Text>
+          <View
+            style={[
+              styles.pickerWrap,
+              {
+                backgroundColor: colors.surface,
+                borderRadius: radius.md,
+                borderColor: errors.categoryId ? colors.danger : colors.border,
+              },
+              shadow('#000', 0.02, 1),
+            ]}
+          >
             <Controller
               control={control}
               name="categoryId"
@@ -150,8 +164,8 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
                 <Picker
                   selectedValue={value}
                   onValueChange={onChange}
-                  style={{ color: isDark ? '#F9FAFB' : '#111827', height: 52 }}
-                  dropdownIconColor={isDark ? '#9CA3AF' : '#6B7280'}
+                  style={{ color: colors.text, height: 52 }}
+                  dropdownIconColor={colors.textSecondary}
                 >
                   <Picker.Item label="Select Category" value="" />
                   {categories?.map((cat) => (
@@ -161,7 +175,7 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
               )}
             />
           </View>
-          {errors.categoryId && <Text style={{ fontSize: 11, color: '#EF4444', marginTop: 4, marginLeft: 2, fontWeight: '500' }}>{errors.categoryId.message}</Text>}
+          {errors.categoryId && <Text style={{ fontSize: 11, color: colors.danger, marginTop: 4, marginLeft: 2, fontWeight: '500' }}>{errors.categoryId.message}</Text>}
         </View>
 
         <Controller
@@ -188,9 +202,9 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  card: { padding: 20, borderRadius: 24, shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 8, elevation: 3 },
-  pickerWrap: { borderRadius: 12, borderWidth: 1.5, overflow: 'hidden', justifyContent: 'center' },
-  deleteWrap: { alignItems: 'flex-end', marginBottom: 20 },
-  deleteBtn: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(239,68,68,0.1)', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, gap: 4 },
-  deleteTxt: { color: '#EF4444', fontWeight: '700', fontSize: 13 },
+  card: {},
+  pickerWrap: { borderWidth: 1.5, overflow: 'hidden', justifyContent: 'center' },
+  deleteWrap: { alignItems: 'flex-end' },
+  deleteBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  deleteTxt: { fontWeight: '700', fontSize: 13 },
 });

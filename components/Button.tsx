@@ -1,5 +1,6 @@
 import { TouchableOpacity, Text, TouchableOpacityProps, ActivityIndicator, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useAppTheme } from '../constants/theme';
 
 interface ButtonProps extends TouchableOpacityProps {
   title: string;
@@ -8,13 +9,14 @@ interface ButtonProps extends TouchableOpacityProps {
 }
 
 export function Button({ title, variant = 'primary', loading, style, ...props }: ButtonProps) {
-  
+  const { colors, gradients, radius } = useAppTheme();
+
   const content = (
-    <View style={{ height: 52, borderRadius: 12, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, ...(variant === 'secondary' ? { backgroundColor: '#E5E7EB' } : variant === 'danger' ? { backgroundColor: '#EF4444' } : {}) }}>
+    <View style={{ height: 52, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, ...(variant === 'secondary' ? { backgroundColor: colors.border } : variant === 'danger' ? { backgroundColor: colors.danger } : {}) }}>
       {loading ? (
-        <ActivityIndicator color={variant === 'secondary' ? '#374151' : '#FFFFFF'} />
+        <ActivityIndicator color={variant === 'secondary' ? colors.text : '#FFFFFF'} />
       ) : (
-        <Text style={{ color: variant === 'secondary' ? '#374151' : '#FFFFFF', fontWeight: '800', fontSize: 16 }}>{title}</Text>
+        <Text style={{ color: variant === 'secondary' ? colors.text : '#FFFFFF', fontWeight: '800', fontSize: 16 }}>{title}</Text>
       )}
     </View>
   );
@@ -22,7 +24,7 @@ export function Button({ title, variant = 'primary', loading, style, ...props }:
   return (
     <TouchableOpacity disabled={loading || props.disabled} activeOpacity={0.8} style={[style, { opacity: props.disabled ? 0.6 : 1 }]} {...props}>
       {variant === 'primary' ? (
-        <LinearGradient colors={['#818CF8', '#4F46E5']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ borderRadius: 12 }}>
+        <LinearGradient colors={gradients.primaryButton} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ borderRadius: radius.md }}>
           {content}
         </LinearGradient>
       ) : (

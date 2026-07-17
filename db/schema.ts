@@ -26,6 +26,7 @@ export const feeRecords = sqliteTable('fee_records', {
   dueDate: text('due_date').notNull(),
   paidAt: text('paid_at'),
   notes: text('notes'),
+  notificationId: text('notification_id'),
 });
 
 export const expenseCategories = sqliteTable('expense_categories', {
