@@ -1,5 +1,5 @@
 /**
- * GymFlow Premium Design System — Apex Vitality
+ * LiftDesk Premium Design System — Apex Vitality
  * Modern minimalist dark-mode aesthetic for elite fitness facilities.
  * Based on Material Design tonal surfaces with muted teal accent.
  */

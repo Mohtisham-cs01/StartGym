@@ -187,7 +187,7 @@ export default function DashboardScreen() {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primaryMuted} />
-        <Text style={{ color: colors.textSecondary, marginTop: spacing.md, fontSize: 14 }}>Setting up GymFlow...</Text>
+        <Text style={{ color: colors.textSecondary, marginTop: spacing.md, fontSize: 14 }}>Setting up LiftDesk...</Text>
       </View>
     );
   }
@@ -328,15 +328,46 @@ export default function DashboardScreen() {
                 shadow('#000', 0.08, 2)
               ]}
             >
-              <View style={[styles.memberAvatar, { backgroundColor: 'transparent', borderWidth: 2, borderColor: alert.isOverdue ? colors.danger : colors.primary }]}>
-                <Text style={[styles.avatarText, { color: colors.text }]}>
-                  {alert.member.name.charAt(0).toUpperCase()}
-                </Text>
-              </View>
+              <TouchableOpacity 
+                onPress={() => router.push(`/member/${alert.member.id}`)}
+                style={[styles.memberAvatar, { backgroundColor: 'transparent', borderWidth: 2, borderColor: alert.isOverdue ? colors.danger : colors.primary }]}
+              >
+                {alert.member.photo ? (
+                  <Image 
+                    source={{ uri: alert.member.photo }} 
+                    style={styles.memberAvatarImage}
+                  />
+                ) : (
+                  <Text style={[styles.avatarText, { color: colors.text }]}>
+                    {alert.member.name.charAt(0).toUpperCase()}
+                  </Text>
+                )}
+              </TouchableOpacity>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.memberName, { color: colors.text }]}>{alert.member.name}</Text>
                 <Text style={[styles.dueLabel, { color: alert.isOverdue ? colors.danger : colors.textSecondary, fontWeight: '600' }]}>
                   {alert.isOverdue ? 'Overdue: ' : 'Due: '}{new Date(alert.fee.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                </Text>
+                <Text style={[styles.dueDaysLabel, { color: alert.isOverdue ? colors.danger : colors.warning }]}>
+                  {(() => {
+                    const today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    const dueDate = new Date(alert.fee.dueDate);
+                    dueDate.setHours(0, 0, 0, 0);
+                    const timeDiff = dueDate.getTime() - today.getTime();
+                    const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
+                    
+                    if (daysDiff < 0) {
+                      const overdueDays = Math.abs(daysDiff);
+                      return `${overdueDays} din pehle overdue`;
+                    } else if (daysDiff === 0) {
+                      return 'Aaj due hai';
+                    } else if (daysDiff === 1) {
+                      return 'Kal due hai';
+                    } else {
+                      return `${daysDiff} din baad due hai`;
+                    }
+                  })()}
                 </Text>
               </View>
               <View style={{ alignItems: 'flex-end', gap: 8 }}>
@@ -634,6 +665,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center', 
     marginRight: AppSpacing.md,
   },
+  memberAvatarImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: AppRadius.pill,
+  },
   avatarText: { 
     fontSize: 20, 
     fontWeight: '700',
@@ -653,6 +689,12 @@ const styles = StyleSheet.create({
   dueLabel: { 
     fontSize: 14, 
     fontWeight: '600',
+  },
+  dueDaysLabel: {
+    fontSize: 12,
+    fontWeight: '500',
+    marginTop: 2,
+    fontStyle: 'italic',
   },
   balanceLabel: { 
     fontSize: 12, 

@@ -13,7 +13,7 @@ async function launchCamera(): Promise<string | null> {
   if (status !== 'granted') {
     Alert.alert(
       'Camera Permission Needed',
-      'Please enable camera access for GymFlow in your device settings to take a photo.'
+      'Please enable camera access for LiftDesk in your device settings to take a photo.'
     );
     return null;
   }
@@ -26,7 +26,7 @@ async function launchGallery(): Promise<string | null> {
   if (status !== 'granted') {
     Alert.alert(
       'Photo Library Permission Needed',
-      'Please enable photo library access for GymFlow in your device settings to choose a photo.'
+      'Please enable photo library access for LiftDesk in your device settings to choose a photo.'
     );
     return null;
   }

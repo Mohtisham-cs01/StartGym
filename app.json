@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "GymFlow",
-    "slug": "GymFlow",
+    "name": "LiftDesk",
+    "slug": "LiftDesk",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
-    "scheme": "gymflow",
+    "icon": "./assets/images/loogo.png",
+    "scheme": "liftdesk",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
@@ -14,26 +14,29 @@
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "foregroundImage": "./assets/images/loogo.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+        "monochromeImage": "./assets/images/loogo.png"
       },
       "edgeToEdgeEnabled": true,
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "output": "static",
-      "favicon": "./assets/images/favicon.png"
+      "favicon": "./assets/images/loogo.png"
     },
     "plugins": [
       "expo-router",
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
+          "image": "./assets/images/loogo.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#ffffff",
+          "backgroundColor": "#000000",
           "dark": {
             "backgroundColor": "#000000"
           }
@@ -43,14 +46,14 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "GymFlow needs access to your photos to set a member's profile picture.",
-          "cameraPermission": "GymFlow needs access to your camera to take a member's profile picture."
+          "photosPermission": "LiftDesk needs access to your photos to set a member's profile picture.",
+          "cameraPermission": "LiftDesk needs access to your camera to take a member's profile picture."
         }
       ],
       [
         "expo-notifications",
         {
-          "icon": "./assets/images/icon.png",
+          "icon": "./assets/images/loogo.png",
           "color": "#4F46E5"
         }
       ]
@@ -58,6 +61,13 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "22b4f26b-bff2-409e-b3e6-9898627da26d"
+      }
+    },
+    "owner": "muhtasham_ansari"
   }
 }

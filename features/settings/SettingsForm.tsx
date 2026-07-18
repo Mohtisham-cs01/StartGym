@@ -1,4 +1,4 @@
-import { View, Text, Switch, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, Switch, StyleSheet, Alert, ActivityIndicator, TouchableOpacity } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -16,7 +16,6 @@ const settingsSchema = z.object({
   gymName: z.string().min(1, 'Gym Name is required'),
   ownerName: z.string().min(1, 'Owner Name is required'),
   currency: z.string().min(1, 'Currency is required'),
-  notificationEnabled: z.boolean(),
 });
 
 type SettingsFormData = z.infer<typeof settingsSchema>;
@@ -26,17 +25,14 @@ export function SettingsForm() {
   const [loading, setLoading] = useState(true);
   const [settingsId, setSettingsId] = useState<number | null>(null);
 
-  const { control, handleSubmit, reset, watch, formState: { errors, isSubmitting } } = useForm<SettingsFormData>({
+  const { control, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<SettingsFormData>({
     resolver: zodResolver(settingsSchema),
     defaultValues: {
       gymName: '',
       ownerName: '',
-      currency: 'USD',
-      notificationEnabled: true,
+      currency: 'PKR',
     }
   });
-
-  const notificationEnabled = watch('notificationEnabled');
 
   useEffect(() => {
     async function loadSettings() {
@@ -47,7 +43,6 @@ export function SettingsForm() {
           gymName: data[0].gymName,
           ownerName: data[0].ownerName,
           currency: data[0].currency,
-          notificationEnabled: data[0].notificationEnabled,
         });
       }
       setLoading(false);
@@ -61,10 +56,7 @@ export function SettingsForm() {
         gymName: data.gymName,
         ownerName: data.ownerName,
         currency: data.currency,
-        notificationEnabled: data.notificationEnabled,
       }).where(eq(settings.id, settingsId));
-
-
 
       Alert.alert('✅ Settings Saved', 'Your gym settings have been updated successfully.');
     }
@@ -118,7 +110,7 @@ export function SettingsForm() {
         render={({ field: { onChange, value } }) => (
           <Input
             label="Currency"
-            placeholder="e.g. USD, PKR, INR"
+            placeholder="e.g. PKR, USD, INR"
             value={value}
             onChangeText={onChange}
             error={errors.currency?.message}
@@ -126,52 +118,23 @@ export function SettingsForm() {
         )}
       />
 
-      {/* Notifications Section */}
-      <SectionLabel icon="notifications" text="Notifications" color={colors.textSecondary} />
+      <Button 
+        title="Save Settings" 
+        onPress={handleSubmit(onSubmit)} 
+        loading={isSubmitting} 
+        style={{ marginTop: spacing.xl, marginBottom: spacing.xl }} 
+      />
 
-      <View
-        style={[
-          styles.notificationRow,
-          {
-            backgroundColor: colors.surfaceAlt,
-            borderRadius: radius.lg,
-            borderColor: colors.border,
-          },
-        ]}
-      >
-        <View
-          style={[
-            styles.notificationIcon,
-            { backgroundColor: notificationEnabled ? colors.primaryMuted : colors.border, borderRadius: radius.md },
-          ]}
-        >
-          <MaterialIcons
-            name={notificationEnabled ? 'notifications-active' : 'notifications-off'}
-            size={20}
-            color={notificationEnabled ? colors.primary : colors.textMuted}
-          />
-        </View>
-        <View style={{ flex: 1, marginLeft: spacing.md }}>
-          <Text style={[styles.notificationTitle, { color: colors.text }]}>Daily Reminders</Text>
-          <Text style={[styles.notificationSubtitle, { color: colors.textSecondary }]}>
-            Receive a fee reminder at 9:00 AM
-          </Text>
-        </View>
-        <Controller
-          control={control}
-          name="notificationEnabled"
-          render={({ field: { onChange, value } }) => (
-            <Switch
-              value={value}
-              onValueChange={onChange}
-              trackColor={{ false: colors.border, true: colors.primary }}
-              thumbColor="#FFFFFF"
-            />
-          )}
-        />
+      {/* App Info Section */}
+      <SectionLabel icon="info" text="App Information" color={colors.textSecondary} />
+      
+      <View style={[styles.infoCard, { backgroundColor: colors.surfaceAlt, borderColor: colors.border, borderRadius: radius.lg }]}>
+        <Text style={[styles.infoText, { color: colors.textSecondary }]}>
+          LiftDesk v1.0.0{'\n'}
+          Built for efficient gym management{'\n'}
+          © 2026 LiftDesk
+        </Text>
       </View>
-
-      <Button title="Save Settings" onPress={handleSubmit(onSubmit)} loading={isSubmitting} style={{ marginTop: spacing.xl }} />
     </View>
   );
 }
@@ -187,16 +150,17 @@ function SectionLabel({ icon, text, color }: { icon: any; text: string; color: s
 
 const styles = StyleSheet.create({
   loadingWrap: { padding: 32, alignItems: 'center', justifyContent: 'center' },
-  sectionLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12, marginTop: 4 },
+  sectionLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12, marginTop: 20 },
   sectionLabelText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.5 },
-  notificationRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 14,
+  
+  infoCard: {
+    padding: 16,
     borderWidth: 1,
-    marginBottom: 4,
+    marginBottom: 12,
   },
-  notificationIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  notificationTitle: { fontSize: 15, fontWeight: '700' },
-  notificationSubtitle: { fontSize: 12, marginTop: 2 },
+  infoText: {
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: 'center',
+  },
 });

@@ -1,4 +1,4 @@
-import { View, Text, ScrollView, Image, TouchableOpacity, Alert, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, Image, TouchableOpacity, Alert, StyleSheet, Modal } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { db, refreshDatabase, subscribeToRefresh } from '../../db/client';
@@ -20,6 +20,7 @@ export default function MemberDetailScreen() {
 
   const [memberData, setMemberData] = useState<any[]>([]);
   const [feesData, setFeesData] = useState<any[]>([]);
+  const [isImageModalVisible, setIsImageModalVisible] = useState(false);
 
   const fetchData = async () => {
     try {
@@ -114,6 +115,8 @@ export default function MemberDetailScreen() {
           headerStyle: { backgroundColor: colors.background },
           headerTintColor: colors.text,
           headerBackTitle: 'Back',
+          headerBackTitleVisible: true,
+          presentation: 'card',
           headerRight: () => member ? (
             <View style={{ flexDirection: 'row', gap: spacing.lg, marginRight: spacing.sm }}>
               <TouchableOpacity onPress={() => router.push(`/edit-member?id=${memberId}`)}>
@@ -129,7 +132,11 @@ export default function MemberDetailScreen() {
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg }}>
 
         <View style={styles.profileHero}>
-          <View style={[styles.avatarWrap, { shadowColor: colors.primary }]}>
+          <TouchableOpacity 
+            style={[styles.avatarWrap, { shadowColor: colors.primary }]}
+            onPress={() => member.photo && setIsImageModalVisible(true)}
+            disabled={!member.photo}
+          >
             {member.photo ? (
               <Image source={{ uri: member.photo }} style={styles.avatar} />
             ) : (
@@ -137,7 +144,7 @@ export default function MemberDetailScreen() {
                 <Text style={styles.avatarText}>{member.name.charAt(0).toUpperCase()}</Text>
               </LinearGradient>
             )}
-          </View>
+          </TouchableOpacity>
           <Text style={[styles.name, { color: colors.text }]}>{member.name}</Text>
           <Text style={{ color: colors.textSecondary, fontSize: 15, marginBottom: 4 }}>{member.phone}</Text>
           {member.email ? <Text style={{ color: colors.textSecondary, fontSize: 13 }}>{member.email}</Text> : null}
@@ -206,6 +213,36 @@ export default function MemberDetailScreen() {
         )}
         <View style={{ height: 40 }} />
       </ScrollView>
+
+      {/* Image Modal */}
+      <Modal
+        visible={isImageModalVisible}
+        transparent={true}
+        onRequestClose={() => setIsImageModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <TouchableOpacity 
+            style={styles.modalCloseArea}
+            onPress={() => setIsImageModalVisible(false)}
+          >
+            <View style={styles.modalContent}>
+              <TouchableOpacity 
+                style={styles.closeButton}
+                onPress={() => setIsImageModalVisible(false)}
+              >
+                <MaterialIcons name="close" size={32} color="#FFFFFF" />
+              </TouchableOpacity>
+              {member?.photo && (
+                <Image 
+                  source={{ uri: member.photo }} 
+                  style={styles.fullImage}
+                  resizeMode="contain"
+                />
+              )}
+            </View>
+          </TouchableOpacity>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -226,5 +263,40 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 20, fontWeight: '800', marginBottom: 16, marginLeft: 4 },
   feeCard: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, marginBottom: 12 },
   feeBadge: { paddingHorizontal: 8, paddingVertical: 4 },
-  feeBadgeText: { fontSize: 11, fontWeight: '800' }
+  feeBadgeText: { fontSize: 11, fontWeight: '800' },
+  
+  // Modal styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalCloseArea: {
+    flex: 1,
+    width: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContent: {
+    width: '90%',
+    height: '80%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    position: 'relative',
+  },
+  closeButton: {
+    position: 'absolute',
+    top: -50,
+    right: 10,
+    zIndex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    borderRadius: 25,
+    padding: 8,
+  },
+  fullImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 10,
+  },
 });

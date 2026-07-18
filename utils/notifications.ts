@@ -4,7 +4,7 @@ import { db } from '../db/client';
 import { feeRecords, members, settings } from '../db/schema';
 import { eq } from 'drizzle-orm';
 
-const DAILY_REMINDER_ID = 'gymflow-daily-reminder';
+const DAILY_REMINDER_ID = 'liftdesk-daily-reminder';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -39,7 +39,7 @@ export async function scheduleDailyReminder(hour: number = 9, minute: number = 0
   await Notifications.scheduleNotificationAsync({
     identifier: DAILY_REMINDER_ID,
     content: {
-      title: 'GymFlow Daily Check',
+      title: 'LiftDesk Daily Check',
       body: 'Check your dashboard to see if any members have fees due today!',
     },
     trigger: {

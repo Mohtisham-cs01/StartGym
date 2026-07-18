@@ -3,7 +3,7 @@ import * as SQLite from 'expo-sqlite';
 import * as schema from './schema';
 
 // Open the database synchronously
-export const expoDb = SQLite.openDatabaseSync('gymflow.db');
+export const expoDb = SQLite.openDatabaseSync('liftdesk.db');
 
 // Create the Drizzle instance with live queries enabled
 export const db = drizzle(expoDb, { 
