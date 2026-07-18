@@ -69,13 +69,12 @@ export function MemberList() {
       <TouchableOpacity
         onPress={() => setFilter(label)}
         style={{
-          paddingHorizontal: spacing.lg + 4,
+          paddingHorizontal: spacing.lg,
           paddingVertical: spacing.sm,
           borderRadius: radius.pill,
           backgroundColor: active ? colors.primary : colors.surfaceContainerLow,
           borderWidth: active ? 0 : 1,
           borderColor: colors.border,
-          marginRight: spacing.sm,
         }}
       >
         <Text style={{ color: active ? '#000000' : colors.textSecondary, fontWeight: '600', fontSize: 12, letterSpacing: 0.3 }}>
@@ -115,7 +114,7 @@ export function MemberList() {
         </View>
 
         {/* Filter Chips */}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           <FilterChip label="All" />
           <FilterChip label="Paid" />
           <FilterChip label="Unpaid" />

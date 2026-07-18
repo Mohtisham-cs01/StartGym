@@ -14,6 +14,7 @@ import { Dimensions, StyleSheet, Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppTheme, spacing as AppSpacing, radius as AppRadius } from '../../constants/theme';
 import { syncFeeReminders } from '../../utils/notifications';
+import { AppHeader } from '../../components/AppHeader';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 
@@ -130,40 +131,44 @@ export default function DashboardScreen() {
   const profit = dashboardStats.monthlyIncome - dashboardStats.expenses;
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <AppHeader title="Dashboard" icon="dashboard" />
+      
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
 
-      {/* Welcome Section */}
-      <View style={styles.welcomeSection}>
-        <Text style={[styles.welcomeTitle, { color: colors.text }]}>Dashboard</Text>
-        <Text style={[styles.welcomeSubtitle, { color: colors.textMuted }]}>Welcome back. Here is your gym's performance overview.</Text>
-      </View>
-
-      {/* Bento Grid: Summary Cards */}
-      <View style={styles.bentoGrid}>
-        <View style={[styles.bentoCard, { backgroundColor: colors.surfaceContainerLow, borderLeftColor: colors.primary, borderLeftWidth: 4 }, shadow('#000', 0.08, 3)]}>
-          <Text style={[styles.bentoLabel, { color: colors.textSecondary }]}>TOTAL MEMBERS</Text>
-          <View style={styles.bentoContent}>
-            <Text style={[styles.bentoValue, { color: colors.text }]}>{dashboardStats.totalMembers}</Text>
-            <MaterialIcons name="people" size={40} color={colors.primary} />
-          </View>
+        {/* Welcome Section */}
+        <View style={styles.welcomeSection}>
+          <Text style={[styles.welcomeSubtitle, { color: colors.textMuted }]}>Welcome back. Here is your gym's performance overview.</Text>
         </View>
 
-        <View style={[styles.bentoCard, { backgroundColor: colors.surfaceContainerLow, borderLeftColor: '#10B981', borderLeftWidth: 4 }, shadow('#000', 0.08, 3)]}>
-          <Text style={[styles.bentoLabel, { color: colors.textSecondary }]}>PAID MEMBERS</Text>
-          <View style={styles.bentoContent}>
-            <Text style={[styles.bentoValue, { color: colors.text }]}>{dashboardStats.paid}</Text>
-            <MaterialIcons name="check-circle" size={40} color="#10B981" style={{ fontVariationSettings: "'FILL' 1" }} />
+        {/* Bento Grid: Summary Cards in Row */}
+        <View style={styles.bentoGrid}>
+          <View style={[styles.bentoCard, { backgroundColor: colors.surfaceContainerLow, borderLeftColor: colors.primary, borderLeftWidth: 4 }, shadow('#000', 0.08, 3)]}>
+            <Text style={[styles.bentoLabel, { color: colors.textSecondary }]}>TOTAL MEMBERS</Text>
+            <View style={styles.bentoContent}>
+              <Text style={[styles.bentoValue, { color: colors.text }]}>{dashboardStats.totalMembers}</Text>
+              <MaterialIcons name="people" size={40} color={colors.primary} />
+            </View>
           </View>
-        </View>
 
-        <View style={[styles.bentoCard, { backgroundColor: colors.surfaceContainerLow, borderLeftColor: colors.danger, borderLeftWidth: 4 }, shadow('#000', 0.08, 3)]}>
-          <Text style={[styles.bentoLabel, { color: colors.textSecondary }]}>UNPAID MEMBERS</Text>
-          <View style={styles.bentoContent}>
-            <Text style={[styles.bentoValue, { color: colors.text }]}>{dashboardStats.unpaid}</Text>
-            <MaterialIcons name="error" size={40} color={colors.danger} style={{ fontVariationSettings: "'FILL' 1" }} />
+          <View style={styles.bentoRow}>
+            <View style={[styles.bentoCardSmall, { backgroundColor: colors.surfaceContainerLow, borderLeftColor: '#10B981', borderLeftWidth: 4 }, shadow('#000', 0.08, 3)]}>
+              <Text style={[styles.bentoLabelSmall, { color: colors.textSecondary }]}>PAID</Text>
+              <View style={styles.bentoContentSmall}>
+                <Text style={[styles.bentoValueSmall, { color: colors.text }]}>{dashboardStats.paid}</Text>
+                <MaterialIcons name="check-circle" size={28} color="#10B981" />
+              </View>
+            </View>
+
+            <View style={[styles.bentoCardSmall, { backgroundColor: colors.surfaceContainerLow, borderLeftColor: colors.danger, borderLeftWidth: 4 }, shadow('#000', 0.08, 3)]}>
+              <Text style={[styles.bentoLabelSmall, { color: colors.textSecondary }]}>UNPAID</Text>
+              <View style={styles.bentoContentSmall}>
+                <Text style={[styles.bentoValueSmall, { color: colors.text }]}>{dashboardStats.unpaid}</Text>
+                <MaterialIcons name="error" size={28} color={colors.danger} />
+              </View>
+            </View>
           </View>
         </View>
-      </View>
 
       {/* Financial Overview Section */}
       <View style={styles.financialSection}>
@@ -275,7 +280,8 @@ export default function DashboardScreen() {
           ))
         )}
       </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -299,8 +305,8 @@ const styles = StyleSheet.create({
   // Welcome Section
   welcomeSection: { 
     paddingHorizontal: AppSpacing.xl, 
-    paddingTop: AppSpacing.xxl,
-    paddingBottom: AppSpacing.xl,
+    paddingTop: AppSpacing.md,
+    paddingBottom: AppSpacing.lg,
   },
   welcomeLabel: { 
     fontSize: 12, 
@@ -310,15 +316,15 @@ const styles = StyleSheet.create({
     marginBottom: AppSpacing.xs,
   },
   welcomeTitle: { 
-    fontSize: 28, 
+    fontSize: 24, 
     fontWeight: '700', 
     letterSpacing: -0.5,
     marginBottom: AppSpacing.xs,
   },
   welcomeSubtitle: { 
-    fontSize: 15, 
+    fontSize: 16, 
     fontWeight: '400',
-    lineHeight: 22,
+    lineHeight: 24,
   },
 
   // Bento Grid
@@ -327,9 +333,18 @@ const styles = StyleSheet.create({
     gap: AppSpacing.md,
     marginBottom: AppSpacing.xl,
   },
+  bentoRow: {
+    flexDirection: 'row',
+    gap: AppSpacing.md,
+  },
   bentoCard: { 
     borderRadius: AppRadius.xxl, 
     padding: AppSpacing.xl,
+  },
+  bentoCardSmall: {
+    flex: 1,
+    borderRadius: AppRadius.xxl, 
+    padding: AppSpacing.lg,
   },
   bentoLabel: { 
     fontSize: 12, 
@@ -338,7 +353,19 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     marginBottom: AppSpacing.sm,
   },
+  bentoLabelSmall: { 
+    fontSize: 11, 
+    fontWeight: '600', 
+    letterSpacing: 1.5, 
+    textTransform: 'uppercase',
+    marginBottom: AppSpacing.xs,
+  },
   bentoContent: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'flex-end',
+  },
+  bentoContentSmall: { 
     flexDirection: 'row', 
     justifyContent: 'space-between', 
     alignItems: 'flex-end',
@@ -348,18 +375,24 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: -1,
   },
+  bentoValueSmall: { 
+    fontSize: 32, 
+    fontWeight: '800',
+    letterSpacing: -1,
+  },
 
   // Financial Section
   financialSection: { 
     paddingHorizontal: AppSpacing.xl,
     marginBottom: AppSpacing.xl,
-  },
-  financialRow: { 
-    flexDirection: 'row',
     gap: AppSpacing.md,
   },
+  financialRow: { 
+    flexDirection: 'column',
+    gap: AppSpacing.md,
+    marginBottom: AppSpacing.md,
+  },
   incomeCard: { 
-    flex: 1,
     borderRadius: AppRadius.xxl, 
     padding: AppSpacing.xl,
   },
@@ -398,6 +431,59 @@ const styles = StyleSheet.create({
   },
 
   // Chart Section
+  chartCard: {
+    borderRadius: AppRadius.xxl,
+    padding: AppSpacing.xl,
+    minHeight: 300,
+  },
+  chartHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: AppSpacing.xl,
+  },
+  chartTitle: {
+    fontSize: 20,
+    fontWeight: '600',
+  },
+  chartSelect: {
+    paddingHorizontal: AppSpacing.md,
+    paddingVertical: AppSpacing.sm,
+    borderRadius: AppRadius.sm,
+    borderWidth: 0,
+  },
+  chartSelectText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  chartPlaceholder: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  barChartContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    height: 160,
+    width: '100%',
+    maxWidth: 400,
+    gap: 8,
+    marginBottom: AppSpacing.lg,
+  },
+  barWrapper: {
+    flex: 1,
+    height: '100%',
+    justifyContent: 'flex-end',
+  },
+  bar: {
+    width: '100%',
+    borderTopLeftRadius: AppRadius.sm,
+    borderTopRightRadius: AppRadius.sm,
+  },
+  chartCaption: {
+    fontSize: 14,
+    textAlign: 'center',
+  },
   section: { 
     marginHorizontal: AppSpacing.xl,
     marginBottom: AppSpacing.xl,
@@ -468,7 +554,7 @@ const styles = StyleSheet.create({
   memberAvatar: { 
     width: 48, 
     height: 48, 
-    borderRadius: AppRadius.xl, 
+    borderRadius: AppRadius.pill, 
     alignItems: 'center', 
     justifyContent: 'center', 
     marginRight: AppSpacing.md,
@@ -480,6 +566,7 @@ const styles = StyleSheet.create({
   memberName: { 
     fontSize: 16, 
     fontWeight: '700',
+    marginBottom: 4,
   },
   memberPhone: { 
     fontSize: 14, 
@@ -489,9 +576,8 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   dueLabel: { 
-    fontSize: 11, 
+    fontSize: 14, 
     fontWeight: '600',
-    letterSpacing: 0.5,
   },
   balanceLabel: { 
     fontSize: 12, 
@@ -503,10 +589,9 @@ const styles = StyleSheet.create({
     fontSize: 16, 
     fontWeight: '700',
     marginTop: 2,
-    marginBottom: AppSpacing.sm,
   },
   markPaidBtn: { 
-    paddingHorizontal: AppSpacing.lg, 
+    paddingHorizontal: AppSpacing.xl, 
     paddingVertical: AppSpacing.sm,
     borderRadius: AppRadius.xl,
   },

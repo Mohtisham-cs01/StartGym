@@ -1,16 +1,16 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { Platform, StyleSheet, useColorScheme, View } from 'react-native';
+import { useAppTheme } from '../../constants/theme';
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === 'dark';
+  const { colors, isDark } = useAppTheme();
 
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: '#818CF8',
-        tabBarInactiveTintColor: isDark ? '#4B5563' : '#9CA3AF',
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textMuted,
         headerShown: false,
         tabBarStyle: {
           position: 'absolute',
@@ -18,12 +18,13 @@ export default function TabLayout() {
           left: 0,
           right: 0,
           elevation: 0,
-          backgroundColor: isDark ? 'rgba(15,15,26,0.95)' : 'rgba(255,255,255,0.95)',
-          borderTopColor: isDark ? 'rgba(79,70,229,0.15)' : 'rgba(0,0,0,0.06)',
+          backgroundColor: colors.surfaceContainerLow,
+          borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: Platform.OS === 'ios' ? 84 : 60,
-          paddingBottom: Platform.OS === 'ios' ? 24 : 8,
+          height: Platform.OS === 'ios' ? 88 : 64,
+          paddingBottom: Platform.OS === 'ios' ? 28 : 12,
           paddingTop: 8,
+          marginBottom: Platform.OS === 'ios' ? 0 : 8,
         },
         tabBarLabelStyle: {
           fontSize: 11,
@@ -36,7 +37,7 @@ export default function TabLayout() {
         options={{
           title: 'Dashboard',
           tabBarIcon: ({ color, focused }) => (
-            <View style={[styles.iconWrap, focused && styles.iconWrapActive]}>
+            <View style={[styles.iconWrap, focused && { backgroundColor: `${color}20` }]}>
               <MaterialIcons name="dashboard" size={22} color={color} />
             </View>
           ),
@@ -47,7 +48,7 @@ export default function TabLayout() {
         options={{
           title: 'Members',
           tabBarIcon: ({ color, focused }) => (
-            <View style={[styles.iconWrap, focused && styles.iconWrapActive]}>
+            <View style={[styles.iconWrap, focused && { backgroundColor: `${color}20` }]}>
               <MaterialIcons name="people" size={22} color={color} />
             </View>
           ),
@@ -58,7 +59,7 @@ export default function TabLayout() {
         options={{
           title: 'Reports',
           tabBarIcon: ({ color, focused }) => (
-            <View style={[styles.iconWrap, focused && styles.iconWrapActive]}>
+            <View style={[styles.iconWrap, focused && { backgroundColor: `${color}20` }]}>
               <MaterialIcons name="bar-chart" size={22} color={color} />
             </View>
           ),
@@ -69,7 +70,7 @@ export default function TabLayout() {
         options={{
           title: 'Settings',
           tabBarIcon: ({ color, focused }) => (
-            <View style={[styles.iconWrap, focused && styles.iconWrapActive]}>
+            <View style={[styles.iconWrap, focused && { backgroundColor: `${color}20` }]}>
               <MaterialIcons name="settings" size={22} color={color} />
             </View>
           ),
@@ -86,8 +87,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 8,
-  },
-  iconWrapActive: {
-    backgroundColor: 'rgba(129,140,248,0.15)',
   },
 });
