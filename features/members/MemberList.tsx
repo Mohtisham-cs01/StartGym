@@ -1,11 +1,11 @@
 import { View, Text, FlatList, TouchableOpacity, TextInput, Image } from 'react-native';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-import { db } from '../../db/client';
+import { db, refreshDatabase, subscribeToRefresh } from '../../db/client';
 import { members, feeRecords } from '../../db/schema';
 import { Card } from '../../components/Card';
 import { MaterialIcons } from '@expo/vector-icons';
 import { desc } from 'drizzle-orm';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppTheme } from '../../constants/theme';
@@ -18,6 +18,14 @@ export function MemberList() {
 
   const { data: membersData } = useLiveQuery(db.select().from(members).orderBy(desc(members.createdAt)));
   const { data: feesData } = useLiveQuery(db.select().from(feeRecords));
+
+  // Subscribe to global refresh events
+  useEffect(() => {
+    const unsubscribe = subscribeToRefresh(() => {
+      // This will force a re-render when global refresh is called
+    });
+    return unsubscribe;
+  }, []);
 
   const filteredMembers = useMemo(() => {
     if (!membersData || !feesData) return [];
@@ -138,7 +146,7 @@ export function MemberList() {
         <FlatList
           data={filteredMembers}
           keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={{ padding: spacing.xl, paddingTop: 0 }}
+          contentContainerStyle={{ padding: spacing.xl, paddingTop: 0, paddingBottom: 120 }}
           renderItem={({ item }) => {
             const sc = statusColors(item.derivedStatus);
             return (

@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Input } from '../../components/Input';
 import { Button } from '../../components/Button';
-import { db } from '../../db/client';
+import { db, refreshDatabase } from '../../db/client';
 import { members, feeRecords } from '../../db/schema';
 import { useRouter } from 'expo-router';
 import { pickMemberPhoto } from '../../utils/imagePicker';
@@ -70,6 +70,9 @@ export function MemberForm() {
       }).returning();
 
       await scheduleFeeReminder(feeRecord, data.name);
+
+      // Force refresh live queries
+      refreshDatabase();
 
       router.back();
     } catch (error) {

@@ -1,11 +1,11 @@
 import { View, Text, FlatList, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-import { db } from '../../db/client';
+import { db, refreshDatabase, subscribeToRefresh } from '../../db/client';
 import { expenses, expenseCategories, feeRecords } from '../../db/schema';
 import { desc } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useEffect } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppTheme, palette } from '../../constants/theme';
@@ -28,6 +28,14 @@ export default function ReportsScreen() {
   const { data: expensesData } = useLiveQuery(db.select().from(expenses).orderBy(desc(expenses.date)));
   const { data: categoriesData } = useLiveQuery(db.select().from(expenseCategories));
   const { data: feesData } = useLiveQuery(db.select().from(feeRecords));
+
+  // Subscribe to global refresh events
+  useEffect(() => {
+    const unsubscribe = subscribeToRefresh(() => {
+      // This will force a re-render when global refresh is called
+    });
+    return unsubscribe;
+  }, []);
 
   const financialSummary = useMemo(() => {
     let totalIncome = 0, totalExpenses = 0;
@@ -58,7 +66,7 @@ export default function ReportsScreen() {
         <FlatList
           data={expensesData}
           keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={{ padding: spacing.xl, paddingBottom: 100 }}
+          contentContainerStyle={{ padding: spacing.xl, paddingBottom: 120 }}
           renderItem={({ item }) => {
             const catName = categoriesMap[item.categoryId] || 'Misc';
             const dotColor = CATEGORY_COLORS[catName] || '#6B7280';
@@ -95,25 +103,16 @@ export default function ReportsScreen() {
       )}
 
       {/* FAB */}
-      <Link href="/add-expense" asChild>
-        <TouchableOpacity 
-          style={[
-            styles.fab, 
-            { 
-              backgroundColor: colors.primary, 
-              shadowColor: '#000',
-              borderRadius: 28,
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.3,
-              shadowRadius: 8,
-              elevation: 8,
-            }
-          ]} 
-          activeOpacity={0.85}
-        >
-          <MaterialIcons name="add" size={28} color="#000000" />
-        </TouchableOpacity>
-      </Link>
+      <View style={[styles.fab, { backgroundColor: colors.primary }]}>
+        <Link href="/add-expense" asChild>
+          <TouchableOpacity 
+            style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}
+            activeOpacity={0.85}
+          >
+            <MaterialIcons name="add" size={28} color="#000000" />
+          </TouchableOpacity>
+        </Link>
+      </View>
     </View>
   );
 }
@@ -122,13 +121,19 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   fab: { 
     position: 'absolute', 
-    bottom: Platform.OS === 'ios' ? 100 : 90, 
+    bottom: 100,
     right: 20, 
-    width: 56, 
-    height: 56, 
+    width: 60, 
+    height: 60, 
     alignItems: 'center', 
     justifyContent: 'center',
-    zIndex: 9999,
+    borderRadius: 30,
+    zIndex: 999999,
+    elevation: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.4,
+    shadowRadius: 10,
   },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 80 },
   emptyIconWrap: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },

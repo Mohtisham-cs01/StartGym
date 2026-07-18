@@ -1,8 +1,8 @@
-import { View, Text, ActivityIndicator, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, ActivityIndicator, ScrollView, TouchableOpacity, Alert, RefreshControl } from 'react-native';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
-import { db } from '../../db/client';
+import { db, refreshDatabase, subscribeToRefresh } from '../../db/client';
 import migrations from '../../drizzle/migrations';
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useCallback } from 'react';
 import { settings, expenseCategories, members, feeRecords, expenses } from '../../db/schema';
 import { count } from 'drizzle-orm';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
@@ -24,10 +24,33 @@ export default function DashboardScreen() {
   const { success, error } = useMigrations(db, migrations);
   const [isSeeding, setIsSeeding] = useState(true);
   const [chartTimeframe, setChartTimeframe] = useState<'Daily' | 'Weekly' | 'Monthly'>('Monthly');
+  const [refreshing, setRefreshing] = useState(false);
 
   const { data: membersData } = useLiveQuery(db.select().from(members));
   const { data: feesData } = useLiveQuery(db.select().from(feeRecords));
   const { data: expensesData } = useLiveQuery(db.select().from(expenses));
+
+  // Subscribe to global refresh events
+  useEffect(() => {
+    const unsubscribe = subscribeToRefresh(() => {
+      // Force re-render when global refresh is called
+      setRefreshing(false);
+    });
+    return unsubscribe;
+  }, []);
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      // Refresh database and sync notifications
+      refreshDatabase();
+      await syncFeeReminders();
+    } catch (error) {
+      console.error('Refresh error:', error);
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (success) {
@@ -134,7 +157,18 @@ export default function DashboardScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <AppHeader title="Dashboard" icon="dashboard" />
       
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
+      <ScrollView 
+        style={{ flex: 1 }} 
+        contentContainerStyle={{ paddingBottom: spacing.xxxl }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            colors={[colors.primary]}
+            tintColor={colors.primary}
+          />
+        }
+      >
 
         {/* Welcome Section */}
         <View style={styles.welcomeSection}>

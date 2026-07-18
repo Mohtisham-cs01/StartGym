@@ -1,12 +1,13 @@
 import { View, Text, ScrollView, Image, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-import { db } from '../../db/client';
+import { db, refreshDatabase, subscribeToRefresh } from '../../db/client';
 import { members, feeRecords } from '../../db/schema';
 import { eq, desc } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppTheme } from '../../constants/theme';
+import { useEffect } from 'react';
 
 export default function MemberDetailScreen() {
   const { id } = useLocalSearchParams();
@@ -17,15 +18,15 @@ export default function MemberDetailScreen() {
   const { data: memberData } = useLiveQuery(db.select().from(members).where(eq(members.id, memberId)));
   const { data: feesData } = useLiveQuery(db.select().from(feeRecords).where(eq(feeRecords.memberId, memberId)).orderBy(desc(feeRecords.dueDate)));
 
-  const member = memberData?.[0];
+  // Subscribe to global refresh events
+  useEffect(() => {
+    const unsubscribe = subscribeToRefresh(() => {
+      // This will force a re-render when global refresh is called
+    });
+    return unsubscribe;
+  }, []);
 
-  if (!member) {
-    return (
-      <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <Text style={{ color: colors.textSecondary }}>Member not found</Text>
-      </View>
-    );
-  }
+  const member = memberData?.[0];
 
   const handleDelete = () => {
     Alert.alert('Delete Member', 'Are you sure you want to delete this member? All their fee records will also be deleted.', [
@@ -33,6 +34,7 @@ export default function MemberDetailScreen() {
       { text: 'Delete', style: 'destructive', onPress: async () => {
         try {
           await db.delete(members).where(eq(members.id, memberId));
+          refreshDatabase(); // Refresh all screens
           router.replace('/(tabs)/members');
         } catch (error) {
           Alert.alert('Error', 'Failed to delete member');
@@ -40,6 +42,24 @@ export default function MemberDetailScreen() {
       }}
     ]);
   };
+
+  if (!member) {
+    return (
+      <>
+        <Stack.Screen
+          options={{
+            title: 'Member Profile',
+            headerShadowVisible: false,
+            headerStyle: { backgroundColor: colors.background },
+            headerTintColor: colors.text,
+          }}
+        />
+        <View style={[styles.center, { backgroundColor: colors.background }]}>
+          <Text style={{ color: colors.textSecondary }}>Member not found</Text>
+        </View>
+      </>
+    );
+  }
 
   const latestFee = feesData?.[0];
   let status = 'Unknown';
@@ -57,14 +77,16 @@ export default function MemberDetailScreen() {
   const statusBg = status === 'Paid' ? colors.successBg : status === 'Overdue' ? colors.dangerBg : colors.warningBg;
 
   return (
-    <>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen
         options={{
-          title: '',
+          title: member?.name || 'Member Profile',
+          headerShown: true,
           headerShadowVisible: false,
           headerStyle: { backgroundColor: colors.background },
           headerTintColor: colors.text,
-          headerRight: () => (
+          headerBackTitleVisible: false,
+          headerRight: () => member ? (
             <View style={{ flexDirection: 'row', gap: spacing.lg, marginRight: spacing.sm }}>
               <TouchableOpacity onPress={() => router.push(`/edit-member?id=${memberId}`)}>
                 <MaterialIcons name="edit" size={24} color={colors.primary} />
@@ -73,10 +95,10 @@ export default function MemberDetailScreen() {
                 <MaterialIcons name="delete" size={24} color={colors.danger} />
               </TouchableOpacity>
             </View>
-          )
+          ) : undefined,
         }}
       />
-      <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: spacing.lg }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg }}>
 
         <View style={styles.profileHero}>
           <View style={[styles.avatarWrap, { shadowColor: colors.primary }]}>
@@ -146,7 +168,7 @@ export default function MemberDetailScreen() {
         )}
         <View style={{ height: 40 }} />
       </ScrollView>
-    </>
+    </View>
   );
 }
 

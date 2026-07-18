@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Input } from '../../components/Input';
 import { Button } from '../../components/Button';
-import { db } from '../../db/client';
+import { db, refreshDatabase } from '../../db/client';
 import { expenses, expenseCategories } from '../../db/schema';
 import { useRouter } from 'expo-router';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
@@ -85,6 +85,10 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
           notes: data.notes || null,
         });
       }
+
+      // Force refresh live queries
+      refreshDatabase();
+
       router.back();
     } catch (error) {
       console.error(error);
@@ -98,6 +102,8 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
       { text: 'Delete', style: 'destructive', onPress: async () => {
         if (expenseId) {
           await db.delete(expenses).where(eq(expenses.id, expenseId));
+          // Force refresh live queries
+          refreshDatabase();
           router.back();
         }
       }}

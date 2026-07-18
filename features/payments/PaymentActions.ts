@@ -1,4 +1,4 @@
-import { db } from '../../db/client';
+import { db, refreshDatabase } from '../../db/client';
 import { feeRecords, members } from '../../db/schema';
 import { eq } from 'drizzle-orm';
 import { cancelFeeReminder, scheduleFeeReminder } from '../../utils/notifications';
@@ -34,4 +34,7 @@ export async function markFeeAsPaid(feeRecordId: number) {
   }).returning();
 
   await scheduleFeeReminder(nextRecord, member.name);
+
+  // Force refresh live queries
+  refreshDatabase();
 }

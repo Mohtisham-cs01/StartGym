@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Input } from '../../components/Input';
 import { Button } from '../../components/Button';
-import { db } from '../../db/client';
+import { db, refreshDatabase } from '../../db/client';
 import { members } from '../../db/schema';
 import { useRouter } from 'expo-router';
 import { pickMemberPhoto } from '../../utils/imagePicker';
@@ -75,6 +75,9 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
           photo: photoUri,
         })
         .where(eq(members.id, memberId));
+
+      // Force refresh live queries globally
+      refreshDatabase();
 
       router.back();
     } catch (error) {
