@@ -1,45 +1,84 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://reactnativeunistyles.vercel.app), etc.
+ * GymFlow Premium Design System — Apex Vitality
+ * Modern minimalist dark-mode aesthetic for elite fitness facilities.
+ * Based on Material Design tonal surfaces with muted teal accent.
  */
 
 import { Platform, useColorScheme } from 'react-native';
 
 // ---------------------------------------------------------------------------
-// GymFlow design tokens — single source of truth for colors/spacing/radius/
-// shadows used across the app. Import `useAppTheme()` in screens/components
-// instead of hardcoding hex colors or repeating `isDark ? a : b` ternaries.
+// Apex Vitality Palette — Sophisticated dark mode with tonal depth
 // ---------------------------------------------------------------------------
 
 export const palette = {
-  indigo50: '#EEF2FF',
-  indigo400: '#818CF8',
-  indigo500: '#4F46E5',
-  indigo600: '#4338CA',
-  violet500: '#7C3AED',
-  purple500: '#A855F7',
+  // Apex Vitality Primary Teal
+  teal50: '#ACEEF3',
+  teal100: '#90D1D7',
+  teal200: '#91D2D7',
+  teal300: '#ADEEF4',
+  teal500: '#3F8186',
+  teal600: '#21686D',
+  teal700: '#0F5C61',
+  teal800: '#004F54',
+  teal900: '#00363A',
 
+  // Secondary Teal-Gray
+  tealGray400: '#B3CBCE',
+  tealGray500: '#647B7E',
+  tealGray600: '#374D50',
+  tealGray700: '#344A4D',
+
+  // Tertiary Soft Peach
+  peach100: '#FFDBCA',
+  peach200: '#FFDCCB',
+  peach300: '#FDB791',
+  peach400: '#FEB791',
+  peach500: '#6B3A1D',
+  peach600: '#794628',
+
+  // Surface & Depth
+  surface: '#001717',
+  surfaceDim: '#001717',
+  surfaceBright: '#223E3E',
+  surfaceLowest: '#001111',
+  surfaceLow: '#022020',
+  surfaceContainer: '#062424',
+  surfaceHigh: '#122E2F',
+  surfaceHighest: '#1E3939',
+  surfaceVariant: '#1E3939',
+
+  // Text
+  onSurface: '#CAE8E8',
+  onSurfaceVariant: '#BFC8C9',
+  onPrimary: '#00363A',
+  onSecondary: '#1E3437',
+  onTertiary: '#4F2509',
+
+  // Outlines
+  outline: '#899293',
+  outlineVariant: '#3F4849',
+
+  // Status Colors
   emerald300: '#6EE7B7',
   emerald400: '#34D399',
   emerald500: '#10B981',
-  emerald600: '#059669',
   emerald950: '#064E3B',
 
   amber300: '#FCD34D',
   amber400: '#FBBF24',
   amber500: '#F59E0B',
-  amber600: '#D97706',
-  amber950: '#451A03',
 
   red300: '#FCA5A5',
+  red400: '#FFB4AB',
   red500: '#EF4444',
   red600: '#DC2626',
+  red900: '#93000A',
 
   cyan300: '#67E8F9',
   cyan500: '#0891B2',
-  cyan950: '#164E63',
 
-  slate50: '#F9FAFB',
+  // Light mode support
+  slate50: '#F8FAFC',
   slate100: '#F3F4F6',
   slate200: '#E5E7EB',
   slate400: '#9CA3AF',
@@ -47,73 +86,98 @@ export const palette = {
   slate700: '#374151',
   slate900: '#111827',
 
-  night900: '#0F0F1A',
-  night800: '#1A1A2E',
   white: '#FFFFFF',
+  black: '#000000',
 };
 
 const lightColors = {
-  background: palette.slate100,
+  background: palette.slate50,
   surface: palette.white,
-  surfaceAlt: palette.slate50,
+  surfaceAlt: palette.slate100,
+  surfaceContainer: palette.white,
+  surfaceContainerLow: palette.slate50,
+  surfaceContainerHigh: palette.slate100,
   card: palette.white,
   border: palette.slate200,
+  borderSubtle: palette.slate200,
   text: palette.slate900,
   textSecondary: palette.slate500,
   textMuted: palette.slate400,
-  primary: palette.indigo500,
-  primaryMuted: palette.indigo50,
-  success: palette.emerald600,
+  primary: palette.teal500,
+  primaryContainer: palette.teal200,
+  primaryMuted: palette.teal50,
+  onPrimary: palette.white,
+  onPrimaryContainer: palette.teal700,
+  success: palette.emerald500,
   successBg: '#ECFDF5',
   successMuted: palette.emerald400,
-  warning: palette.amber600,
+  warning: palette.amber500,
   warningBg: '#FFFBEB',
   warningMuted: palette.amber400,
   danger: palette.red500,
   dangerBg: '#FEE2E2',
+  dangerMuted: palette.red300,
   info: palette.cyan500,
   infoBg: '#ECFEFF',
 };
 
 const darkColors = {
-  background: palette.night900,
-  surface: palette.night800,
-  surfaceAlt: '#15152A',
-  card: palette.night800,
-  border: palette.slate700,
-  text: palette.slate50,
-  textSecondary: palette.slate400,
-  textMuted: palette.slate500,
-  primary: palette.indigo400,
-  primaryMuted: '#1E1B4B',
+  background: palette.surface,
+  surface: palette.surfaceContainer,
+  surfaceAlt: palette.surfaceLow,
+  surfaceContainer: palette.surfaceContainer,
+  surfaceContainerLow: palette.surfaceLow,
+  surfaceContainerHigh: palette.surfaceHigh,
+  surfaceContainerHighest: palette.surfaceHighest,
+  card: palette.surfaceContainer,
+  border: palette.outlineVariant,
+  borderSubtle: palette.surfaceHigh,
+  text: palette.onSurface,
+  textSecondary: palette.onSurfaceVariant,
+  textMuted: palette.outline,
+  primary: palette.teal300,
+  primaryContainer: palette.teal200,
+  primaryMuted: palette.teal800,
+  onPrimary: palette.onPrimary,
+  onPrimaryContainer: palette.teal700,
   success: palette.emerald400,
   successBg: palette.emerald950,
   successMuted: palette.emerald300,
   warning: palette.amber300,
-  warningBg: palette.amber950,
-  warningMuted: palette.amber300,
-  danger: palette.red500,
-  dangerBg: 'rgba(239,68,68,0.15)',
+  warningBg: 'rgba(251, 191, 36, 0.15)',
+  warningMuted: palette.amber400,
+  danger: palette.red400,
+  dangerBg: 'rgba(255, 180, 171, 0.15)',
+  dangerMuted: palette.red300,
   info: palette.cyan300,
-  infoBg: palette.cyan950,
+  infoBg: 'rgba(103, 232, 249, 0.15)',
 };
 
 export const gradients = {
-  hero: [palette.indigo500, palette.violet500, palette.purple500] as const,
-  primaryButton: [palette.indigo400, palette.indigo500] as const,
-  avatar: [palette.indigo400, palette.indigo500] as const,
+  hero: [palette.teal600, palette.teal500, palette.tealGray500] as const,
+  primaryButton: [palette.teal300, palette.teal500] as const,
+  avatar: [palette.teal500, palette.teal600] as const,
+  card: [palette.surfaceContainer, palette.surfaceHigh] as const,
 };
 
-export const radius = { sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, pill: 999 };
+export const radius = { 
+  sm: 8,   // Buttons & inputs
+  md: 12,  // Small cards
+  lg: 16,  // Primary cards
+  xl: 20,  // Large cards
+  xxl: 24, // Hero cards
+  pill: 999 
+};
 
-export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 };
+export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32, xxl: 40, xxxl: 48 };
 
-export function shadow(color: string, opacity = 0.08, elevation = 3) {
+export function shadow(color: string, opacity = 0.1, elevation = 3) {
+  // Premium subtle shadows - tonal elevation instead of heavy shadows
   return {
     shadowColor: color,
-    shadowOffset: { width: 0, height: elevation > 4 ? 8 : 2 },
+    shadowOffset: { width: 0, height: elevation > 5 ? 10 : elevation > 3 ? 4 : 2 },
     shadowOpacity: opacity,
-    shadowRadius: elevation > 4 ? 16 : 8,
+    shadowRadius: elevation > 5 ? 20 : elevation > 3 ? 12 : 8,
     elevation,
   };
 }

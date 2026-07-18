@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+
+<html class="light dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>EliteGym | Dashboard</title>
+<!-- Fonts & Icons -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Theme Configuration -->
+<script id="tailwind-config">tailwind.config = {darkMode: "class", theme: {extend: {colors: {"on-error": "#690005", tertiary: "#ffdccb", "on-surface": "#cae8e8", "on-secondary-fixed": "#071f21", primary: "#adeef4", "on-tertiary-container": "#794628", "surface-container-highest": "#1e3939", "on-secondary": "#1e3437", "inverse-surface": "#cae8e8", "on-background": "#cae8e8", "surface-container": "#062424", surface: "#001717", "outline-variant": "#3f4849", "on-error-container": "#ffdad6", "primary-fixed-dim": "#90d1d7", "tertiary-fixed-dim": "#fdb791", "inverse-on-surface": "#193535", "on-primary-container": "#0f5c61", "surface-bright": "#223e3e", "surface-dim": "#001717", "surface-tint": "#90d1d7", "on-primary-fixed-variant": "#004f54", error: "#ffb4ab", "surface-container-lowest": "#001111", "surface-container-high": "#122e2f", secondary: "#b3cbce", "inverse-primary": "#21686d", "on-tertiary-fixed": "#331200", background: "#001717", "on-tertiary": "#4f2509", "primary-container": "#91d2d7", "tertiary-fixed": "#ffdbca", "secondary-fixed-dim": "#b3cbce", "on-secondary-fixed-variant": "#344a4d", outline: "#899293", "on-secondary-container": "#a5bdc0", "tertiary-container": "#feb791", "secondary-fixed": "#cee7ea", "on-surface-variant": "#bfc8c9", "surface-variant": "#1e3939", "on-primary": "#00363a", "error-container": "#93000a", "secondary-container": "#374d50", "surface-container-low": "#022020", "on-tertiary-fixed-variant": "#6b3a1d", "primary-fixed": "#aceef3", "on-primary-fixed": "#002022"}, borderRadius: {DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px"}, spacing: {xl: "32px", "container-margin": "20px", base: "4px", lg: "24px", gutter: "16px", md: "16px", sm: "8px", xs: "4px"}, fontFamily: {"label-md": ["Inter"], "headline-lg-mobile": ["Inter"], "display-lg": ["Inter"], "body-sm": ["Inter"], "body-lg": ["Inter"], "headline-lg": ["Inter"], "headline-md": ["Inter"], headline: ["Inter"], display: ["Inter"], body: ["Inter"], label: ["Inter"]}, fontSize: {"label-md": ["12px", {lineHeight: "16px", letterSpacing: "0.05em", fontWeight: "600"}], "headline-lg-mobile": ["24px", {lineHeight: "32px", letterSpacing: "-0.01em", fontWeight: "700"}], "display-lg": ["48px", {lineHeight: "56px", letterSpacing: "-0.02em", fontWeight: "800"}], "body-sm": ["14px", {lineHeight: "20px", fontWeight: "400"}], "body-lg": ["16px", {lineHeight: "24px", fontWeight: "400"}], "headline-lg": ["32px", {lineHeight: "40px", letterSpacing: "-0.01em", fontWeight: "700"}], "headline-md": ["20px", {lineHeight: "28px", fontWeight: "600"}]}}}};</script>
+<style>
+      .material-symbols-outlined {
+        font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        vertical-align: middle;
+      }
+      .premium-shadow {
+        box-shadow: 0px 4px 20px rgba(0, 0, 0, 0.05);
+      }
+      .glass-card {
+        background: rgba(255, 255, 255, 0.8);
+        backdrop-filter: blur(8px);
+      }
+      body {
+        font-family: 'Inter', sans-serif;
+        background-color: #fbf8ff;
+      }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="text-on-surface">
+<!-- TopAppBar -->
+<header class="fixed top-0 w-full bg-surface dark:bg-surface-dim shadow-sm flex justify-between items-center px-container-margin h-16 w-full z-50">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg overflow-hidden bg-primary-container flex items-center justify-center">
+<img class="w-full h-full object-cover" data-alt="A minimalist vector logo for a premium gym called EliteGym. The logo features a stylized, sharp-edged eagle combined with a dumbbell, using a palette of electric blue and crisp white. The background is a clean, neutral slate, reflecting a professional and energetic fitness environment." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDxrUrmMxhIoZPesU8HZtDZ4clXmDsV9SBoZflrgm-uOqyvFlcl2TkLYfiO2e0dmUnIN75zW3aif5GpZngItx9wlwZgjC8JcWqAVKYUzUCWttfqKPqI5yK1rjXGwVsGIpHHRsnQio7yUu3W6ykbOqsG9IqqVkcoaJbnjlwCQu5fnQJSi5wm2O4Zw8mPt5xxusltJCwQRWbgGAtesuDDH1qGNnSwxqTfkP33YJzxgzncRzdARJ66raZ1MJ3hcoecXGsdej6_00zYz5eO"/>
+</div>
+<h1 class="font-headline-md text-headline-md font-extrabold text-primary dark:text-primary-fixed tracking-tight">EliteGym</h1>
+</div>
+<button class="w-10 h-10 flex items-center justify-center rounded-full text-on-surface-variant hover:bg-surface-container-high transition-colors active:scale-95 duration-150">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+</header>
+<main class="pt-20 pb-32 px-container-margin max-w-7xl mx-auto">
+<!-- Dashboard Welcome -->
+<section class="mb-xl">
+<h2 class="font-headline-lg-mobile md:font-headline-lg text-headline-lg-mobile md:text-headline-lg text-on-surface mb-xs">Dashboard</h2>
+<p class="font-body-lg text-body-lg text-on-surface-variant">Welcome back. Here is your gym's performance overview.</p>
+</section>
+<!-- Bento Grid: Summary Cards -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-gutter mb-xl">
+<!-- Total Members -->
+<div class="premium-shadow bg-surface-container-lowest rounded-2xl p-lg flex flex-col gap-sm border-l-4 border-primary">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase">Total Members</span>
+<div class="flex items-end justify-between">
+<span class="font-display-lg text-display-lg text-on-surface">1,248</span>
+<span class="material-symbols-outlined text-primary text-4xl" data-icon="group">group</span>
+</div>
+</div>
+<!-- Paid Members -->
+<div class="premium-shadow bg-surface-container-lowest rounded-2xl p-lg flex flex-col gap-sm border-l-4 border-emerald-500">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase">Paid Members</span>
+<div class="flex items-end justify-between">
+<span class="font-display-lg text-display-lg text-on-surface">1,102</span>
+<span class="material-symbols-outlined text-emerald-500 text-4xl" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+</div>
+<!-- Unpaid Members -->
+<div class="premium-shadow bg-surface-container-lowest rounded-2xl p-lg flex flex-col gap-sm border-l-4 border-error">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase">Unpaid Members</span>
+<div class="flex items-end justify-between">
+<span class="font-display-lg text-display-lg text-on-surface">146</span>
+<span class="material-symbols-outlined text-error text-4xl" data-icon="error" style="font-variation-settings: 'FILL' 1;">error</span>
+</div>
+</div>
+</div>
+<!-- Financial Overview Section -->
+<section class="mb-xl">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter">
+<!-- Financial Stats -->
+<div class="lg:col-span-4 flex flex-col gap-gutter">
+<div class="premium-shadow bg-primary-container text-on-primary-container rounded-2xl p-lg">
+<span class="font-label-md text-label-md opacity-80 uppercase">Total Income</span>
+<h3 class="text-[32px] font-bold mt-sm">$42,500.00</h3>
+<div class="mt-md text-sm bg-white/20 inline-block px-3 py-1 rounded-full">+12% from last month</div>
+</div>
+<div class="premium-shadow bg-surface-container-lowest rounded-2xl p-lg">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase">Total Expenses</span>
+<h3 class="font-headline-lg text-headline-lg text-on-surface mt-sm">$18,240.00</h3>
+</div>
+<div class="premium-shadow bg-surface-container-highest rounded-2xl p-lg">
+<span class="font-label-md text-label-md text-on-surface-variant uppercase">Net Profit</span>
+<h3 class="font-headline-lg text-headline-lg text-primary mt-sm">$24,260.00</h3>
+</div>
+</div>
+<!-- Financial Graphic (Placeholder Animation/Canvas) -->
+<div class="lg:col-span-8 premium-shadow bg-surface-container-lowest rounded-2xl p-lg relative overflow-hidden min-h-[300px]">
+<div class="flex justify-between items-center mb-lg relative z-10">
+<h3 class="font-headline-md text-headline-md">Revenue Distribution</h3>
+<select class="bg-surface-container border-none text-body-sm font-label-md rounded-lg py-1 px-3">
+<option>Last 30 Days</option>
+<option>Last Quarter</option>
+</select>
+</div>
+<!-- Using WebGL Shader for background atmospheric effect -->
+<div class="relative h-full flex flex-col justify-center items-center gap-md z-10">
+<div class="w-full max-w-md h-40 flex items-end justify-between gap-2">
+<div class="bg-primary/20 w-full rounded-t-lg transition-all hover:bg-primary" style="height: 40%"></div>
+<div class="bg-primary/20 w-full rounded-t-lg transition-all hover:bg-primary" style="height: 60%"></div>
+<div class="bg-primary/20 w-full rounded-t-lg transition-all hover:bg-primary" style="height: 45%"></div>
+<div class="bg-primary/20 w-full rounded-t-lg transition-all hover:bg-primary" style="height: 80%"></div>
+<div class="bg-primary/20 w-full rounded-t-lg transition-all hover:bg-primary" style="height: 70%"></div>
+<div class="bg-primary/20 w-full rounded-t-lg transition-all hover:bg-primary" style="height: 90%"></div>
+<div class="bg-primary w-full rounded-t-lg" style="height: 100%"></div>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Daily membership activations showing steady growth.</p>
+</div>
+</div>
+</div>
+</section>
+<!-- Smart Fee Reminders Section -->
+<section class="mb-xl">
+<div class="flex items-center justify-between mb-gutter">
+<h3 class="font-headline-md text-headline-md">Smart Fee Reminders</h3>
+<button class="text-primary font-label-md text-label-md flex items-center gap-1">
+                    View All Unpaid <span class="material-symbols-outlined text-sm" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</div>
+<div class="flex flex-col gap-md">
+<!-- Unpaid Member Card (Overdue) -->
+<div class="premium-shadow bg-error-container/30 border border-error/10 rounded-2xl p-md flex flex-col md:flex-row md:items-center justify-between gap-md group hover:bg-error-container/50 transition-all">
+<div class="flex items-center gap-md">
+<div class="w-12 h-12 rounded-full overflow-hidden border-2 border-error">
+<img class="w-full h-full object-cover" data-alt="A portrait of a male gym member in his late 20s with athletic build, wearing a casual grey t-shirt. The background is a brightly lit, high-end boutique gym interior with clean white walls and electric blue accents, matching a premium management app aesthetic. The lighting is soft and flattering." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAi-8HGuq4yd8We2lxbR-UqMzXPZDpMiuhPZxAsCwrPK9r3vXZ8pfM6NCuujdirNN7R_SCnmnxk919AN_II-QK0dYGCi287w-QAE5bz6i5NQBdQkL8G9Mi0UbLPGEuLjA9CgeCAaZ3ATIKPByTHwaoXtz6sPJK3Z6yq6X9uD-JpzAwPuGcGnrwRf2sAkBJTx0ASj6ulPMSOPZ3njuIk9Q6a5MQFGDGadslPhRj6D378YKsxrs-MQoSRq5yvAGlvSBuh4Bc3y0eeXX5Y"/>
+</div>
+<div>
+<p class="font-headline-md text-body-lg font-bold text-on-surface">Marcus Thompson</p>
+<p class="font-body-sm text-body-sm text-error font-semibold">Overdue: Oct 12, 2023</p>
+</div>
+</div>
+<div class="flex items-center gap-md">
+<div class="text-right hidden md:block">
+<p class="font-label-md text-label-md text-on-surface-variant uppercase">Balance</p>
+<p class="font-headline-md text-body-lg text-on-surface">$85.00</p>
+</div>
+<button class="bg-primary text-on-primary px-lg py-sm rounded-xl font-label-md text-label-md hover:bg-primary-container transition-colors active:scale-95">Mark as Paid</button>
+</div>
+</div>
+<!-- Unpaid Member Card -->
+<div class="premium-shadow bg-surface-container-lowest rounded-2xl p-md flex flex-col md:flex-row md:items-center justify-between gap-md group hover:bg-surface-container-low transition-all">
+<div class="flex items-center gap-md">
+<div class="w-12 h-12 rounded-full overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="A professional portrait of a female fitness enthusiast in a modern studio setting. She is wearing high-quality activewear, and the lighting is cinematic and clean, emphasizing a premium health club atmosphere. The background is minimalist with soft shadows and hints of electric blue neon lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA4bo_uzFrVvl3gZBzo9yUyeLOVG6_y38QnOhaYMD6t1_XXnihNi2XIZRHPYbJdeWY2LuuZM-Hl742ngNDZfWbYfZGGYUAN1tK66hTnPzOdLFIaYuIGUnNYKmPcz4zz3l1K1fXFLnEkuODFpFPCwpsE6-yFDZBOQLaHh0s_gi06JZQxDju_SzOiCZYDMmY4SPh1iBMS5A_MC_Q94pF9J9TInUsJzTWxTs1UUU91436oSqgui1wFClMsE8a0v5q0iJu-R0zRb1NEP_Kj"/>
+</div>
+<div>
+<p class="font-headline-md text-body-lg font-bold text-on-surface">Sarah Jenkins</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Due: Oct 25, 2023</p>
+</div>
+</div>
+<div class="flex items-center gap-md">
+<div class="text-right hidden md:block">
+<p class="font-label-md text-label-md text-on-surface-variant uppercase">Balance</p>
+<p class="font-headline-md text-body-lg text-on-surface">$120.00</p>
+</div>
+<button class="bg-secondary-container text-on-secondary-container px-lg py-sm rounded-xl font-label-md text-label-md hover:bg-secondary-fixed transition-colors active:scale-95">Mark as Paid</button>
+</div>
+</div>
+<!-- Unpaid Member Card (Overdue) -->
+<div class="premium-shadow bg-error-container/30 border border-error/10 rounded-2xl p-md flex flex-col md:flex-row md:items-center justify-between gap-md group hover:bg-error-container/50 transition-all">
+<div class="flex items-center gap-md">
+<div class="w-12 h-12 rounded-full overflow-hidden border-2 border-error">
+<img class="w-full h-full object-cover" data-alt="Close up face shot of a mature male gym member, smiling, in a bright modern fitness center. High-key lighting, soft focus background featuring state-of-the-art gym equipment. Professional and high-end aesthetic with white and electric blue tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDn-Gx4HweT2eqBIvP1PmjUZbD3gisKdg-lmFj3LhL1bP6fI4Wa0CtMXSUrI5ap5C8pCar5zjSP7wzOePEbAq-ial59jn1bde9sR6-3_ACMvKBWLMEyMXFBWD3KsFV_8TMqoBIV5XKNTORUshSafNwFegVAEtrNI2CqIB2N1NHL0uBl4NOJ2qA1Ygque1QcEQeRwLFTNTm4qqMvRJStefniMPydi9y2AIYb9ZRBvlOyF2yZlu6pOlZNE5S8SF26e9LzFfKCMOK2HfuO"/>
+</div>
+<div>
+<p class="font-headline-md text-body-lg font-bold text-on-surface">David Chen</p>
+<p class="font-body-sm text-body-sm text-error font-semibold">Overdue: Oct 15, 2023</p>
+</div>
+</div>
+<div class="flex items-center gap-md">
+<div class="text-right hidden md:block">
+<p class="font-label-md text-label-md text-on-surface-variant uppercase">Balance</p>
+<p class="font-headline-md text-body-lg text-on-surface">$75.00</p>
+</div>
+<button class="bg-primary text-on-primary px-lg py-sm rounded-xl font-label-md text-label-md hover:bg-primary-container transition-colors active:scale-95">Mark as Paid</button>
+</div>
+</div>
+<!-- Unpaid Member Card -->
+<div class="premium-shadow bg-surface-container-lowest rounded-2xl p-md flex flex-col md:flex-row md:items-center justify-between gap-md group hover:bg-surface-container-low transition-all">
+<div class="flex items-center gap-md">
+<div class="w-12 h-12 rounded-full overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Portrait of a young woman in sportswear, ready for a workout in a luxury gym environment. Bright, energetic daylight pouring through large windows. Minimalist architecture with high-end materials. Palette is clean white with vibrant blue accents." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAyldVZuEZofkWZw1k9-DQybGydDWO2_Boe_K7sDQtUUYFsQZRqQ8f9Pn-FZ7A_X2igFQq2qLAGxiCRDsJlKrrW_6TE047hJXqmWIdAC0I8_RNQp0LItb8sk0Oz0b-w4-zGtEDeReVc-Ulq886YkF4PGHEK6M7zMy4AIJ6DJTq65vcEeBLIf_B9yKADK51LAypbxFolp66dQAlRO9DiKBLM2jf5XyunqKhQMouH_fJo97UWFkJ0qCUfoYwo7b1jFPqLwhS2LitBQOkf"/>
+</div>
+<div>
+<p class="font-headline-md text-body-lg font-bold text-on-surface">Elena Rodriguez</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Due: Oct 28, 2023</p>
+</div>
+</div>
+<div class="flex items-center gap-md">
+<div class="text-right hidden md:block">
+<p class="font-label-md text-label-md text-on-surface-variant uppercase">Balance</p>
+<p class="font-headline-md text-body-lg text-on-surface">$95.00</p>
+</div>
+<button class="bg-secondary-container text-on-secondary-container px-lg py-sm rounded-xl font-label-md text-label-md hover:bg-secondary-fixed transition-colors active:scale-95">Mark as Paid</button>
+</div>
+</div>
+<!-- Unpaid Member Card -->
+<div class="premium-shadow bg-surface-container-lowest rounded-2xl p-md flex flex-col md:flex-row md:items-center justify-between gap-md group hover:bg-surface-container-low transition-all">
+<div class="flex items-center gap-md">
+<div class="w-12 h-12 rounded-full overflow-hidden">
+<img class="w-full h-full object-cover" data-alt="Casual portrait of a male gym-goer in high-tech training gear. Modern gym setting with soft lighting and a sleek, organized feel. Professional photography style focusing on a clean, light-mode interface atmosphere with blue highlights." src="https://lh3.googleusercontent.com/aida-public/AB6AXuClU1KvsJ8Yco_39IpfmxLPhuUviutpNcuBvP0WW_HTBnuiaInJzG9USD1Cc4vJPD81T_qonP1yMZOld_InM7_BKx5Yw41hLoKcO8efWP3grBsaVTUHTzx5MUTC9Cm3hnk-bLYWk6g_td20unMa_e7jcbLTX-RsYiXmRuMJuKt2TnH-xGRTlpG4_8x8Y9ZsAgdaogP_T4t-fJ_z4B_H20Lhxcl2E1R2KbI2ixVE5SXMt9-G2npZrD79vW1wJ5FkB7a1CmLLMbEv7VXr"/>
+</div>
+<div>
+<p class="font-headline-md text-body-lg font-bold text-on-surface">James Wilson</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Due: Oct 30, 2023</p>
+</div>
+</div>
+<div class="flex items-center gap-md">
+<div class="text-right hidden md:block">
+<p class="font-label-md text-label-md text-on-surface-variant uppercase">Balance</p>
+<p class="font-headline-md text-body-lg text-on-surface">$85.00</p>
+</div>
+<button class="bg-secondary-container text-on-secondary-container px-lg py-sm rounded-xl font-label-md text-label-md hover:bg-secondary-fixed transition-colors active:scale-95">Mark as Paid</button>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar (Mobile Only) -->
+<nav class="md:hidden fixed bottom-0 left-0 w-full z-50 flex justify-around items-center h-20 px-4 pb-safe bg-surface dark:bg-surface-container-lowest shadow-[0_-4px_20px_rgba(0,0,0,0.05)] rounded-t-xl">
+<a class="flex flex-col items-center justify-center bg-secondary-container text-on-secondary-container rounded-full px-4 py-1 active:scale-90 duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard" style="font-variation-settings: 'FILL' 1;">dashboard</span>
+<span class="font-label-md text-label-md">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary transition-all active:scale-90 duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="group">group</span>
+<span class="font-label-md text-label-md">Members</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary transition-all active:scale-90 duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="payments">payments</span>
+<span class="font-label-md text-label-md">Expenses</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary transition-all active:scale-90 duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="analytics">analytics</span>
+<span class="font-label-md text-label-md">Reports</span>
+</a>
+</nav>
+<!-- Quick Action FAB -->
+<button class="fixed bottom-24 right-container-margin md:bottom-10 md:right-10 w-16 h-16 bg-primary text-on-primary rounded-2xl premium-shadow flex items-center justify-center hover:scale-105 active:scale-95 transition-all z-40 group">
+<span class="material-symbols-outlined text-3xl" data-icon="person_add">person_add</span>
+<span class="absolute right-full mr-4 bg-on-surface text-surface text-sm px-3 py-1 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap">Add Member</span>
+</button>
+<script>
+        // Micro-interactions and subtle effects
+        document.addEventListener('DOMContentLoaded', () => {
+            const cards = document.querySelectorAll('.premium-shadow');
+            cards.forEach(card => {
+                card.addEventListener('mouseenter', () => {
+                    card.style.transform = 'translateY(-2px)';
+                });
+                card.addEventListener('mouseleave', () => {
+                    card.style.transform = 'translateY(0)';
+                });
+            });
+        });
+    </script>
+</body></html>

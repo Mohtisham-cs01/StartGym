@@ -132,117 +132,143 @@ export default function DashboardScreen() {
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={{ paddingBottom: spacing.xxxl }}>
 
-      {/* Hero Header Card */}
-      <LinearGradient colors={gradients.hero} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.heroCard, shadow(colors.primary, 0.4, 10)]}>
-        <View style={styles.heroHeader}>
-          <View>
-            <Text style={styles.heroGreeting}>Good {new Date().getHours() < 12 ? 'Morning' : new Date().getHours() < 17 ? 'Afternoon' : 'Evening'} 👋</Text>
-            <Text style={styles.heroTitle}>GymFlow Dashboard</Text>
-          </View>
-          <TouchableOpacity onPress={() => router.push('/add-expense')} style={styles.heroAddBtn}>
-            <MaterialIcons name="add" size={20} color="white" />
-          </TouchableOpacity>
-        </View>
-
-        {/* Profit Banner */}
-        <View style={styles.profitBanner}>
-          <Text style={styles.profitLabel}>Monthly Net Profit</Text>
-          <Text style={[styles.profitValue, { color: profit >= 0 ? '#A7F3D0' : '#FCA5A5' }]}>
-            {profit >= 0 ? '+' : ''}{profit.toLocaleString()}
-          </Text>
-          <View style={styles.profitRow}>
-            <View style={styles.profitItem}>
-              <MaterialIcons name="arrow-upward" size={14} color="#A7F3D0" />
-              <Text style={styles.profitIncomeText}>{dashboardStats.monthlyIncome.toLocaleString()}</Text>
-              <Text style={styles.profitSubLabel}>Income</Text>
-            </View>
-            <View style={styles.profitDivider} />
-            <View style={styles.profitItem}>
-              <MaterialIcons name="arrow-downward" size={14} color="#FCA5A5" />
-              <Text style={styles.profitExpenseText}>{dashboardStats.expenses.toLocaleString()}</Text>
-              <Text style={styles.profitSubLabel}>Expenses</Text>
-            </View>
-          </View>
-        </View>
-      </LinearGradient>
-
-      {/* Quick Stats Row */}
-      <View style={styles.statsGrid}>
-        <StatCard icon="people" label="Members" value={dashboardStats.totalMembers.toString()} color={colors.primary} bg={isDark ? '#1E1B4B' : '#EEF2FF'} iconColor={colors.primaryMuted} />
-        <StatCard icon="check-circle" label="Paid" value={dashboardStats.paid.toString()} color={colors.success} bg={colors.successBg} iconColor={colors.successMuted} />
-        <StatCard icon="warning" label="Unpaid" value={dashboardStats.unpaid.toString()} color={colors.warning} bg={colors.warningBg} iconColor={colors.warningMuted} />
-        <StatCard icon="today" label="Today" value={dashboardStats.todayIncome.toLocaleString()} color={colors.info} bg={colors.infoBg} iconColor="#67E8F9" />
+      {/* Welcome Section */}
+      <View style={styles.welcomeSection}>
+        <Text style={[styles.welcomeTitle, { color: colors.text }]}>Dashboard</Text>
+        <Text style={[styles.welcomeSubtitle, { color: colors.textMuted }]}>Welcome back. Here is your gym's performance overview.</Text>
       </View>
 
-      {/* Chart */}
-      <View style={[styles.section, { backgroundColor: colors.card, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border }, shadow(isDark ? '#000' : '#000', 0.08, 3)]}>
-        <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Financial Overview</Text>
-          <View style={[styles.segControl, { backgroundColor: colors.surfaceAlt }]}>
-            {(['Daily', 'Weekly', 'Monthly'] as const).map((tf) => (
-              <TouchableOpacity key={tf} onPress={() => setChartTimeframe(tf)} style={[styles.segBtn, chartTimeframe === tf && { backgroundColor: colors.primary }]}>
-                <Text style={[styles.segText, { color: chartTimeframe === tf ? '#FFFFFF' : colors.textSecondary }]}>{tf}</Text>
-              </TouchableOpacity>
-            ))}
+      {/* Bento Grid: Summary Cards */}
+      <View style={styles.bentoGrid}>
+        <View style={[styles.bentoCard, { backgroundColor: colors.surfaceContainerLow, borderLeftColor: colors.primary, borderLeftWidth: 4 }, shadow('#000', 0.08, 3)]}>
+          <Text style={[styles.bentoLabel, { color: colors.textSecondary }]}>TOTAL MEMBERS</Text>
+          <View style={styles.bentoContent}>
+            <Text style={[styles.bentoValue, { color: colors.text }]}>{dashboardStats.totalMembers}</Text>
+            <MaterialIcons name="people" size={40} color={colors.primary} />
           </View>
         </View>
-        <BarChart
-          data={{ labels: ['Income', 'Expenses'], datasets: [{ data: [dashboardStats.chartIncome, dashboardStats.chartExpenses] }] }}
-          width={SCREEN_WIDTH - 56}
-          height={180}
-          yAxisLabel="" yAxisSuffix=""
-          chartConfig={{
-            backgroundGradientFrom: colors.card,
-            backgroundGradientTo: colors.card,
-            decimalPlaces: 0,
-            color: (opacity = 1) => `rgba(129, 140, 248, ${opacity})`,
-            labelColor: () => colors.textSecondary,
-            barPercentage: 0.6,
-          }}
-          style={{ borderRadius: radius.md }}
-          fromZero
-        />
+
+        <View style={[styles.bentoCard, { backgroundColor: colors.surfaceContainerLow, borderLeftColor: '#10B981', borderLeftWidth: 4 }, shadow('#000', 0.08, 3)]}>
+          <Text style={[styles.bentoLabel, { color: colors.textSecondary }]}>PAID MEMBERS</Text>
+          <View style={styles.bentoContent}>
+            <Text style={[styles.bentoValue, { color: colors.text }]}>{dashboardStats.paid}</Text>
+            <MaterialIcons name="check-circle" size={40} color="#10B981" style={{ fontVariationSettings: "'FILL' 1" }} />
+          </View>
+        </View>
+
+        <View style={[styles.bentoCard, { backgroundColor: colors.surfaceContainerLow, borderLeftColor: colors.danger, borderLeftWidth: 4 }, shadow('#000', 0.08, 3)]}>
+          <Text style={[styles.bentoLabel, { color: colors.textSecondary }]}>UNPAID MEMBERS</Text>
+          <View style={styles.bentoContent}>
+            <Text style={[styles.bentoValue, { color: colors.text }]}>{dashboardStats.unpaid}</Text>
+            <MaterialIcons name="error" size={40} color={colors.danger} style={{ fontVariationSettings: "'FILL' 1" }} />
+          </View>
+        </View>
       </View>
 
-      {/* Smart Reminders */}
+      {/* Financial Overview Section */}
+      <View style={styles.financialSection}>
+        <View style={styles.financialRow}>
+          {/* Total Income Card */}
+          <View style={[styles.incomeCard, { backgroundColor: colors.primaryContainer }, shadow('#000', 0.08, 3)]}>
+            <Text style={[styles.financialLabel, { color: colors.onPrimaryContainer, opacity: 0.8 }]}>TOTAL INCOME</Text>
+            <Text style={[styles.financialValue, { color: colors.onPrimaryContainer }]}>${dashboardStats.monthlyIncome.toLocaleString()}.00</Text>
+            <View style={styles.changeTag}>
+              <Text style={[styles.changeText, { color: colors.onPrimaryContainer }]}>+12% from last month</Text>
+            </View>
+          </View>
+
+          {/* Expenses & Profit */}
+          <View style={{ flex: 1, gap: spacing.md }}>
+            <View style={[styles.miniCard, { backgroundColor: colors.surfaceContainerLow }, shadow('#000', 0.08, 2)]}>
+              <Text style={[styles.financialLabel, { color: colors.textSecondary }]}>TOTAL EXPENSES</Text>
+              <Text style={[styles.miniValue, { color: colors.text }]}>${dashboardStats.expenses.toLocaleString()}.00</Text>
+            </View>
+            <View style={[styles.miniCard, { backgroundColor: colors.surfaceContainerHighest }, shadow('#000', 0.08, 2)]}>
+              <Text style={[styles.financialLabel, { color: colors.textSecondary }]}>NET PROFIT</Text>
+              <Text style={[styles.miniValue, { color: colors.primary }]}>${profit.toLocaleString()}.00</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Revenue Chart Placeholder */}
+        <View style={[styles.chartCard, { backgroundColor: colors.surfaceContainerLow }, shadow('#000', 0.08, 2)]}>
+          <View style={styles.chartHeader}>
+            <Text style={[styles.chartTitle, { color: colors.text }]}>Revenue Distribution</Text>
+            <View style={[styles.chartSelect, { backgroundColor: colors.surfaceContainer, borderColor: colors.border }]}>
+              <Text style={[styles.chartSelectText, { color: colors.text }]}>Last 30 Days</Text>
+            </View>
+          </View>
+          <View style={styles.chartPlaceholder}>
+            <View style={styles.barChartContainer}>
+              {[40, 60, 45, 80, 70, 90, 100].map((height, i) => (
+                <View key={i} style={styles.barWrapper}>
+                  <View style={[styles.bar, { 
+                    height: `${height}%`, 
+                    backgroundColor: i === 6 ? colors.primary : `${colors.primary}40`
+                  }]} />
+                </View>
+              ))}
+            </View>
+            <Text style={[styles.chartCaption, { color: colors.textSecondary }]}>
+              Daily membership activations showing steady growth.
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* Smart Fee Reminders Section */}
       <View style={styles.remindersSection}>
         <View style={styles.sectionHeader}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Smart Reminders</Text>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Smart Fee Reminders</Text>
           {dashboardStats.alerts.length > 0 && (
-            <View style={[styles.badge, { backgroundColor: colors.danger }]}>
-              <Text style={styles.badgeText}>{dashboardStats.alerts.length}</Text>
-            </View>
+            <TouchableOpacity style={styles.viewAllBtn}>
+              <Text style={[styles.viewAllText, { color: colors.primary }]}>View All Unpaid</Text>
+              <MaterialIcons name="arrow-forward" size={14} color={colors.primary} />
+            </TouchableOpacity>
           )}
         </View>
 
         {dashboardStats.alerts.length === 0 ? (
-          <View style={[styles.emptyCard, { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }]}>
+          <View style={[styles.emptyCard, { backgroundColor: colors.surfaceContainerLow, borderWidth: 0, borderColor: colors.border }]}>
             <Text style={{ fontSize: 36 }}>🎉</Text>
             <Text style={[styles.emptyTitle, { color: colors.text }]}>All caught up!</Text>
             <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>No unpaid fees at the moment.</Text>
           </View>
         ) : (
-          dashboardStats.alerts.map((alert) => (
-            <View key={alert.fee.id} style={[styles.alertCard, { backgroundColor: colors.card, borderLeftColor: alert.isOverdue ? colors.danger : '#F59E0B' }, shadow('#000', 0.06, 2)]}>
-              <View style={[styles.avatar, { backgroundColor: alert.isOverdue ? colors.dangerBg : '#FEF3C7' }]}>
-                <Text style={[styles.avatarText, { color: alert.isOverdue ? '#DC2626' : colors.warning }]}>
+          dashboardStats.alerts.slice(0, 5).map((alert) => (
+            <View 
+              key={alert.fee.id} 
+              style={[
+                styles.reminderCard, 
+                { 
+                  backgroundColor: alert.isOverdue ? `${colors.danger}20` : colors.surfaceContainerLow,
+                  borderColor: alert.isOverdue ? `${colors.danger}20` : 'transparent',
+                  borderWidth: alert.isOverdue ? 1 : 0,
+                }, 
+                shadow('#000', 0.08, 2)
+              ]}
+            >
+              <View style={[styles.memberAvatar, { backgroundColor: 'transparent', borderWidth: 2, borderColor: alert.isOverdue ? colors.danger : colors.primary }]}>
+                <Text style={[styles.avatarText, { color: colors.text }]}>
                   {alert.member.name.charAt(0).toUpperCase()}
                 </Text>
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.alertName, { color: colors.text }]}>{alert.member.name}</Text>
-                <Text style={[styles.alertPhone, { color: colors.textMuted }]}>{alert.member.phone}</Text>
-                <View style={styles.alertMeta}>
-                  <MaterialIcons name="calendar-today" size={11} color={alert.isOverdue ? colors.danger : '#F59E0B'} />
-                  <Text style={[styles.alertDue, { color: alert.isOverdue ? colors.danger : '#F59E0B' }]}>
-                    {alert.isOverdue ? 'OVERDUE · ' : 'Due '}{new Date(alert.fee.dueDate).toLocaleDateString()}
-                  </Text>
-                </View>
+                <Text style={[styles.memberName, { color: colors.text }]}>{alert.member.name}</Text>
+                <Text style={[styles.dueLabel, { color: alert.isOverdue ? colors.danger : colors.textSecondary, fontWeight: '600' }]}>
+                  {alert.isOverdue ? 'Overdue: ' : 'Due: '}{new Date(alert.fee.dueDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                </Text>
               </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <Text style={[styles.alertAmount, { color: colors.text }]}>{alert.fee.amount}</Text>
-                <TouchableOpacity onPress={() => handleMarkAsPaid(alert.fee.id)} style={[styles.paidBtn, { backgroundColor: colors.primary, borderRadius: radius.sm + 2 }]}>
-                  <Text style={styles.paidBtnText}>Mark Paid</Text>
+              <View style={{ alignItems: 'flex-end', gap: 8 }}>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Text style={[styles.balanceLabel, { color: colors.textSecondary }]}>BALANCE</Text>
+                  <Text style={[styles.balanceAmount, { color: colors.text }]}>${alert.fee.amount}.00</Text>
+                </View>
+                <TouchableOpacity 
+                  onPress={() => handleMarkAsPaid(alert.fee.id)} 
+                  style={[styles.markPaidBtn, { backgroundColor: colors.primary }]}
+                >
+                  <Text style={styles.markPaidText}>Mark as Paid</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -269,45 +295,231 @@ function StatCard({ icon, label, value, color, bg, iconColor }: { icon: any, lab
 const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  heroCard: { margin: AppSpacing.lg, marginBottom: AppSpacing.sm, borderRadius: AppRadius.xxl, padding: AppSpacing.xl, paddingTop: 56 },
-  heroHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: AppSpacing.xxl },
-  heroGreeting: { color: 'rgba(255,255,255,0.7)', fontSize: 13, fontWeight: '500' },
-  heroTitle: { color: '#FFFFFF', fontSize: 22, fontWeight: '800', marginTop: 2 },
-  heroAddBtn: { backgroundColor: 'rgba(255,255,255,0.2)', padding: AppSpacing.sm + 2, borderRadius: AppRadius.md + 2 },
-  profitBanner: { backgroundColor: 'rgba(0,0,0,0.2)', borderRadius: AppRadius.lg, padding: AppSpacing.lg },
-  profitLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 12, fontWeight: '600', letterSpacing: 1, textTransform: 'uppercase' },
-  profitValue: { fontSize: 38, fontWeight: '900', marginTop: 4, marginBottom: AppSpacing.md },
-  profitRow: { flexDirection: 'row', alignItems: 'center' },
-  profitItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  profitDivider: { width: 1, height: 24, backgroundColor: 'rgba(255,255,255,0.3)', marginHorizontal: AppSpacing.lg },
-  profitIncomeText: { color: '#A7F3D0', fontWeight: '700', fontSize: 14 },
-  profitExpenseText: { color: '#FCA5A5', fontWeight: '700', fontSize: 14 },
-  profitSubLabel: { color: 'rgba(255,255,255,0.6)', fontSize: 11, marginLeft: 2 },
-  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: AppSpacing.lg, gap: 10, marginBottom: AppSpacing.sm },
-  statCard: { flex: 1, minWidth: '45%', borderRadius: AppRadius.lg, padding: 14, gap: 6 },
-  statIcon: { width: 36, height: 36, borderRadius: AppRadius.sm + 2, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
-  statValue: { fontSize: 20, fontWeight: '800' },
-  statLabel: { fontSize: 11, fontWeight: '500' },
-  section: { margin: AppSpacing.lg, marginTop: AppSpacing.sm, padding: AppSpacing.lg },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: AppSpacing.md },
-  sectionTitle: { fontSize: 17, fontWeight: '700' },
-  segControl: { flexDirection: 'row', borderRadius: AppRadius.sm + 2, padding: 3 },
-  segBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: AppRadius.sm },
-  segText: { fontSize: 11, fontWeight: '600' },
-  remindersSection: { paddingHorizontal: AppSpacing.lg },
-  badge: { minWidth: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  badgeText: { color: '#FFF', fontSize: 11, fontWeight: '700' },
-  emptyCard: { borderRadius: AppRadius.xl, padding: AppSpacing.xxxl, alignItems: 'center', marginTop: AppSpacing.sm },
-  emptyTitle: { fontSize: 17, fontWeight: '700', marginTop: AppSpacing.md },
-  emptySubtitle: { fontSize: 13, marginTop: 4 },
-  alertCard: { borderRadius: AppRadius.lg, padding: 14, flexDirection: 'row', alignItems: 'center', marginBottom: AppSpacing.md - 2, borderLeftWidth: 4 },
-  avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginRight: AppSpacing.md },
-  avatarText: { fontSize: 18, fontWeight: '800' },
-  alertName: { fontSize: 15, fontWeight: '700' },
-  alertPhone: { fontSize: 12, marginTop: 1 },
-  alertMeta: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 4 },
-  alertDue: { fontSize: 11, fontWeight: '600' },
-  alertAmount: { fontWeight: '800', fontSize: 16, marginBottom: 6 },
-  paidBtn: { paddingHorizontal: AppSpacing.md, paddingVertical: 6, borderRadius: AppRadius.sm + 2 },
-  paidBtnText: { color: '#FFFFFF', fontSize: 11, fontWeight: '700' },
+  
+  // Welcome Section
+  welcomeSection: { 
+    paddingHorizontal: AppSpacing.xl, 
+    paddingTop: AppSpacing.xxl,
+    paddingBottom: AppSpacing.xl,
+  },
+  welcomeLabel: { 
+    fontSize: 12, 
+    fontWeight: '600', 
+    letterSpacing: 1.5, 
+    textTransform: 'uppercase',
+    marginBottom: AppSpacing.xs,
+  },
+  welcomeTitle: { 
+    fontSize: 28, 
+    fontWeight: '700', 
+    letterSpacing: -0.5,
+    marginBottom: AppSpacing.xs,
+  },
+  welcomeSubtitle: { 
+    fontSize: 15, 
+    fontWeight: '400',
+    lineHeight: 22,
+  },
+
+  // Bento Grid
+  bentoGrid: { 
+    paddingHorizontal: AppSpacing.xl,
+    gap: AppSpacing.md,
+    marginBottom: AppSpacing.xl,
+  },
+  bentoCard: { 
+    borderRadius: AppRadius.xxl, 
+    padding: AppSpacing.xl,
+  },
+  bentoLabel: { 
+    fontSize: 12, 
+    fontWeight: '600', 
+    letterSpacing: 1.5, 
+    textTransform: 'uppercase',
+    marginBottom: AppSpacing.sm,
+  },
+  bentoContent: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'flex-end',
+  },
+  bentoValue: { 
+    fontSize: 48, 
+    fontWeight: '800',
+    letterSpacing: -1,
+  },
+
+  // Financial Section
+  financialSection: { 
+    paddingHorizontal: AppSpacing.xl,
+    marginBottom: AppSpacing.xl,
+  },
+  financialRow: { 
+    flexDirection: 'row',
+    gap: AppSpacing.md,
+  },
+  incomeCard: { 
+    flex: 1,
+    borderRadius: AppRadius.xxl, 
+    padding: AppSpacing.xl,
+  },
+  financialLabel: { 
+    fontSize: 12, 
+    fontWeight: '600', 
+    letterSpacing: 1.5, 
+    textTransform: 'uppercase',
+  },
+  financialValue: { 
+    fontSize: 32, 
+    fontWeight: '700',
+    marginTop: AppSpacing.sm,
+    marginBottom: AppSpacing.md,
+  },
+  changeTag: { 
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignSelf: 'flex-start',
+    paddingHorizontal: AppSpacing.md,
+    paddingVertical: AppSpacing.xs,
+    borderRadius: AppRadius.pill,
+  },
+  changeText: { 
+    fontSize: 12, 
+    fontWeight: '600',
+  },
+  miniCard: { 
+    flex: 1,
+    borderRadius: AppRadius.xxl, 
+    padding: AppSpacing.lg,
+  },
+  miniValue: { 
+    fontSize: 20, 
+    fontWeight: '700',
+    marginTop: AppSpacing.sm,
+  },
+
+  // Chart Section
+  section: { 
+    marginHorizontal: AppSpacing.xl,
+    marginBottom: AppSpacing.xl,
+    padding: AppSpacing.xl, 
+    borderRadius: AppRadius.xxl,
+  },
+  sectionHeader: { 
+    flexDirection: 'row', 
+    justifyContent: 'space-between', 
+    alignItems: 'center', 
+    marginBottom: AppSpacing.lg,
+  },
+  sectionTitle: { 
+    fontSize: 20, 
+    fontWeight: '600',
+  },
+  segControl: { 
+    flexDirection: 'row', 
+    borderRadius: AppRadius.sm + 2, 
+    padding: 3,
+  },
+  segBtn: { 
+    paddingHorizontal: 10, 
+    paddingVertical: 5, 
+    borderRadius: AppRadius.sm,
+  },
+  segText: { 
+    fontSize: 11, 
+    fontWeight: '600',
+  },
+
+  // Reminders Section
+  remindersSection: { 
+    paddingHorizontal: AppSpacing.xl,
+  },
+  viewAllBtn: { 
+    flexDirection: 'row', 
+    alignItems: 'center',
+    gap: 4,
+  },
+  viewAllText: { 
+    fontSize: 12, 
+    fontWeight: '600',
+    letterSpacing: 0.5,
+  },
+  emptyCard: { 
+    borderRadius: AppRadius.xxl, 
+    padding: AppSpacing.xxxl, 
+    alignItems: 'center', 
+    marginTop: AppSpacing.sm,
+  },
+  emptyTitle: { 
+    fontSize: 17, 
+    fontWeight: '700', 
+    marginTop: AppSpacing.md,
+  },
+  emptySubtitle: { 
+    fontSize: 13, 
+    marginTop: 4,
+  },
+  reminderCard: { 
+    borderRadius: AppRadius.xxl, 
+    padding: AppSpacing.lg,
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    marginBottom: AppSpacing.md,
+  },
+  memberAvatar: { 
+    width: 48, 
+    height: 48, 
+    borderRadius: AppRadius.xl, 
+    alignItems: 'center', 
+    justifyContent: 'center', 
+    marginRight: AppSpacing.md,
+  },
+  avatarText: { 
+    fontSize: 20, 
+    fontWeight: '700',
+  },
+  memberName: { 
+    fontSize: 16, 
+    fontWeight: '700',
+  },
+  memberPhone: { 
+    fontSize: 14, 
+    marginTop: 2,
+  },
+  dueRow: { 
+    marginTop: 6,
+  },
+  dueLabel: { 
+    fontSize: 11, 
+    fontWeight: '600',
+    letterSpacing: 0.5,
+  },
+  balanceLabel: { 
+    fontSize: 12, 
+    fontWeight: '600', 
+    letterSpacing: 1.5, 
+    textTransform: 'uppercase',
+  },
+  balanceAmount: { 
+    fontSize: 16, 
+    fontWeight: '700',
+    marginTop: 2,
+    marginBottom: AppSpacing.sm,
+  },
+  markPaidBtn: { 
+    paddingHorizontal: AppSpacing.lg, 
+    paddingVertical: AppSpacing.sm,
+    borderRadius: AppRadius.xl,
+  },
+  markPaidText: { 
+    color: '#000', 
+    fontSize: 12, 
+    fontWeight: '700',
+  },
+
+  // Stats (removed - keeping for legacy compatibility)
+  statsGrid: { display: 'none' },
+  statCard: { display: 'none' },
+  statIcon: { display: 'none' },
+  statValue: { display: 'none' },
+  statLabel: { display: 'none' },
 });

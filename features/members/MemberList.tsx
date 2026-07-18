@@ -29,11 +29,12 @@ export function MemberList() {
 
       const latestFee = memberFees[0];
       let status = 'Unknown';
+      let monthlyFee = m.monthlyFee || 0;
       if (latestFee) {
+        monthlyFee = latestFee.amount;
         if (latestFee.status === 'Paid') {
           status = 'Paid';
         } else {
-          // Check if overdue (start of today)
           const today = new Date();
           today.setHours(0, 0, 0, 0);
           const dueDate = new Date(latestFee.dueDate);
@@ -46,7 +47,7 @@ export function MemberList() {
         }
       }
 
-      return { ...m, derivedStatus: status };
+      return { ...m, derivedStatus: status, monthlyFee };
     });
 
     return membersWithStatus.filter((m) => {
@@ -57,9 +58,9 @@ export function MemberList() {
   }, [membersData, feesData, searchQuery, filter]);
 
   const statusColors = (status: string) => {
-    if (status === 'Paid') return { bg: colors.successBg, fg: colors.success };
-    if (status === 'Overdue') return { bg: colors.dangerBg, fg: colors.danger };
-    return { bg: colors.warningBg, fg: colors.warning };
+    if (status === 'Paid') return { bg: colors.successBg, fg: colors.success, label: 'PAID' };
+    if (status === 'Overdue') return { bg: colors.dangerBg, fg: colors.danger, label: 'OVERDUE' };
+    return { bg: colors.warningBg, fg: colors.warning, label: 'UNPAID' };
   };
 
   const FilterChip = ({ label }: { label: 'All' | 'Paid' | 'Unpaid' | 'Overdue' }) => {
@@ -67,17 +68,17 @@ export function MemberList() {
     return (
       <TouchableOpacity
         onPress={() => setFilter(label)}
-        className="mr-2"
         style={{
-          paddingHorizontal: spacing.lg,
+          paddingHorizontal: spacing.lg + 4,
           paddingVertical: spacing.sm,
           borderRadius: radius.pill,
-          backgroundColor: active ? colors.primary : colors.surfaceAlt,
+          backgroundColor: active ? colors.primary : colors.surfaceContainerLow,
           borderWidth: active ? 0 : 1,
           borderColor: colors.border,
+          marginRight: spacing.sm,
         }}
       >
-        <Text style={{ color: active ? '#FFFFFF' : colors.textSecondary, fontWeight: active ? '700' : '500' }}>
+        <Text style={{ color: active ? '#000000' : colors.textSecondary, fontWeight: '600', fontSize: 12, letterSpacing: 0.3 }}>
           {label}
         </Text>
       </TouchableOpacity>
@@ -86,30 +87,35 @@ export function MemberList() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: colors.background }}>
-      <View style={{ padding: spacing.lg }}>
+      {/* Search & Filters */}
+      <View style={{ paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.md }}>
+        {/* Search Bar */}
         <View
-          className="flex-row items-center"
           style={{
-            backgroundColor: colors.surface,
-            borderRadius: radius.md,
-            paddingHorizontal: spacing.md,
-            paddingVertical: spacing.sm,
+            backgroundColor: colors.surfaceContainerLow,
+            borderRadius: radius.xl,
+            paddingHorizontal: spacing.lg,
+            paddingVertical: spacing.md,
             marginBottom: spacing.lg,
             borderWidth: 1,
             borderColor: colors.border,
+            flexDirection: 'row',
+            alignItems: 'center',
+            ...shadow('#000', 0.04, 1),
           }}
         >
-          <MaterialIcons name="search" size={22} color={colors.textMuted} />
+          <MaterialIcons name="search" size={24} color={colors.outline} />
           <TextInput
-            className="flex-1 ml-2"
-            style={{ color: colors.text }}
-            placeholder="Search members..."
+            style={{ flex: 1, marginLeft: spacing.md, color: colors.text, fontSize: 16 }}
+            placeholder="Search members by name or phone..."
             placeholderTextColor={colors.textMuted}
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
         </View>
-        <View className="flex-row">
+
+        {/* Filter Chips */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           <FilterChip label="All" />
           <FilterChip label="Paid" />
           <FilterChip label="Unpaid" />
@@ -133,43 +139,83 @@ export function MemberList() {
         <FlatList
           data={filteredMembers}
           keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={{ padding: 16, paddingTop: 0 }}
+          contentContainerStyle={{ padding: spacing.xl, paddingTop: 0 }}
           renderItem={({ item }) => {
             const sc = statusColors(item.derivedStatus);
             return (
-              <TouchableOpacity onPress={() => router.push(`/member/${item.id}`)} activeOpacity={0.8}>
-                <Card
-                  className="mb-4 flex-row items-center"
-                  style={[{ borderRadius: radius.lg, borderColor: colors.border, backgroundColor: colors.surface }, shadow('#000', 0.05, 2)]}
+              <TouchableOpacity 
+                onPress={() => router.push(`/member/${item.id}`)} 
+                activeOpacity={0.85}
+                style={{ marginBottom: spacing.md }}
+              >
+                <View
+                  style={[
+                    {
+                      backgroundColor: colors.surfaceContainerLow,
+                      borderRadius: radius.xxl,
+                      padding: spacing.lg,
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      borderWidth: 0,
+                      borderColor: 'transparent',
+                    },
+                    shadow('#000', 0.06, 2),
+                  ]}
                 >
+                  {/* Avatar */}
                   <View
                     style={{
-                      width: 48, height: 48, borderRadius: radius.pill,
-                      alignItems: 'center', justifyContent: 'center', marginRight: spacing.md,
-                      overflow: 'hidden', backgroundColor: colors.primaryMuted,
+                      width: 56, 
+                      height: 56, 
+                      borderRadius: radius.xl,
+                      alignItems: 'center', 
+                      justifyContent: 'center', 
+                      marginRight: spacing.lg,
+                      overflow: 'hidden',
+                      backgroundColor: colors.primaryMuted,
                     }}
                   >
                     {item.photo ? (
-                      <Image source={{ uri: item.photo }} className="w-full h-full" />
+                      <Image source={{ uri: item.photo }} style={{ width: '100%', height: '100%' }} />
                     ) : (
-                      <LinearGradient colors={gradients.avatar as unknown as [string, string, ...string[]]} style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}>
-                        <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 17 }}>{item.name.charAt(0).toUpperCase()}</Text>
+                      <LinearGradient 
+                        colors={gradients.avatar as unknown as [string, string, ...string[]]} 
+                        style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}
+                      >
+                        <Text style={{ color: '#000000', fontWeight: '700', fontSize: 20 }}>
+                          {item.name.charAt(0).toUpperCase()}
+                        </Text>
                       </LinearGradient>
                     )}
                   </View>
+
+                  {/* Info */}
                   <View className="flex-1">
-                    <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{item.name}</Text>
-                    <Text style={{ fontSize: 13, color: colors.textSecondary, marginTop: 2 }}>{item.phone}</Text>
+                    <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: 4 }}>
+                      {item.name}
+                    </Text>
+                    <Text style={{ fontSize: 14, color: colors.textMuted }}>
+                      {item.phone}
+                    </Text>
                   </View>
-                  <View className="items-end">
-                    <View style={{ paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.sm, marginBottom: spacing.xs, backgroundColor: sc.bg }}>
-                      <Text style={{ fontSize: 11, fontWeight: '800', color: sc.fg }}>
-                        {item.derivedStatus}
+
+                  {/* Status & Fee */}
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: colors.textSecondary, letterSpacing: 1, marginBottom: 4 }}>
+                      ${item.monthlyFee}/mo
+                    </Text>
+                    <View style={{ 
+                      paddingHorizontal: spacing.sm, 
+                      paddingVertical: 2, 
+                      borderRadius: radius.pill, 
+                      backgroundColor: sc.bg 
+                    }}>
+                      <Text style={{ fontSize: 10, fontWeight: '800', color: sc.fg, letterSpacing: 1 }}>
+                        {sc.label}
                       </Text>
                     </View>
-                    <MaterialIcons name="chevron-right" size={22} color={colors.textMuted} />
                   </View>
-                </Card>
+                </View>
               </TouchableOpacity>
             );
           }}
