@@ -7,7 +7,10 @@ import { eq, desc } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppTheme } from '../../constants/theme';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+
+import { useFocusEffect } from '@react-navigation/native';
+import { useCallback } from 'react';
 
 export default function MemberDetailScreen() {
   const { id } = useLocalSearchParams();
@@ -15,16 +18,32 @@ export default function MemberDetailScreen() {
   const { isDark, colors, gradients, radius, spacing, shadow } = useAppTheme();
   const memberId = Number(id);
 
-  const { data: memberData } = useLiveQuery(db.select().from(members).where(eq(members.id, memberId)));
-  const { data: feesData } = useLiveQuery(db.select().from(feeRecords).where(eq(feeRecords.memberId, memberId)).orderBy(desc(feeRecords.dueDate)));
+  const [memberData, setMemberData] = useState<any[]>([]);
+  const [feesData, setFeesData] = useState<any[]>([]);
 
-  // Subscribe to global refresh events
+  const fetchData = async () => {
+    try {
+      const m = await db.select().from(members).where(eq(members.id, memberId));
+      const f = await db.select().from(feeRecords).where(eq(feeRecords.memberId, memberId)).orderBy(desc(feeRecords.dueDate));
+      setMemberData(m);
+      setFeesData(f);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchData();
+    }, [memberId])
+  );
+
   useEffect(() => {
     const unsubscribe = subscribeToRefresh(() => {
-      // This will force a re-render when global refresh is called
+      fetchData();
     });
     return unsubscribe;
-  }, []);
+  }, [memberId]);
 
   const member = memberData?.[0];
 
@@ -52,6 +71,7 @@ export default function MemberDetailScreen() {
             headerShadowVisible: false,
             headerStyle: { backgroundColor: colors.background },
             headerTintColor: colors.text,
+            headerBackTitle: 'Back',
           }}
         />
         <View style={[styles.center, { backgroundColor: colors.background }]}>
@@ -64,17 +84,25 @@ export default function MemberDetailScreen() {
   const latestFee = feesData?.[0];
   let status = 'Unknown';
   if (latestFee) {
-    if (latestFee.status === 'Paid') status = 'Paid';
-    else {
+    if (latestFee.status === 'Paid') {
+      status = 'Active';
+    } else {
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       const dueDate = new Date(latestFee.dueDate);
-      status = dueDate < today ? 'Overdue' : 'Unpaid';
+      const timeDiff = dueDate.getTime() - today.getTime();
+      const daysUntilDue = timeDiff / (1000 * 3600 * 24);
+      
+      if (daysUntilDue > 5) {
+        status = 'Active';
+      } else {
+        status = dueDate < today ? 'Overdue' : 'Unpaid';
+      }
     }
   }
 
-  const statusColor = status === 'Paid' ? colors.success : status === 'Overdue' ? colors.danger : colors.warning;
-  const statusBg = status === 'Paid' ? colors.successBg : status === 'Overdue' ? colors.dangerBg : colors.warningBg;
+  const statusColor = status === 'Active' ? colors.primary : status === 'Overdue' ? colors.danger : colors.warning;
+  const statusBg = status === 'Active' ? `${colors.primary}20` : status === 'Overdue' ? `${colors.danger}20` : `${colors.warning}20`;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -85,7 +113,7 @@ export default function MemberDetailScreen() {
           headerShadowVisible: false,
           headerStyle: { backgroundColor: colors.background },
           headerTintColor: colors.text,
-          headerBackTitleVisible: false,
+          headerBackTitle: 'Back',
           headerRight: () => member ? (
             <View style={{ flexDirection: 'row', gap: spacing.lg, marginRight: spacing.sm }}>
               <TouchableOpacity onPress={() => router.push(`/edit-member?id=${memberId}`)}>
@@ -129,14 +157,24 @@ export default function MemberDetailScreen() {
           </View>
           <View style={[styles.detailRow, { borderBottomColor: colors.border }]}>
             <Text style={{ color: colors.textSecondary }}>Monthly Fee</Text>
-            <Text style={[styles.detailVal, { color: colors.text }]}>Rs {member.monthlyFee}</Text>
+            <Text style={[styles.detailVal, { color: colors.text }]}>PKR {member.monthlyFee}</Text>
           </View>
-          {latestFee && (
-            <View style={[styles.detailRow, { borderBottomWidth: 0 }]}>
-              <Text style={{ color: colors.textSecondary }}>Next Due Date</Text>
-              <Text style={[styles.detailVal, { color: colors.text }]}>{new Date(latestFee.dueDate).toLocaleDateString()}</Text>
-            </View>
-          )}
+          {latestFee && (() => {
+            const isPaid = latestFee.status === 'Paid';
+            const due = new Date(latestFee.dueDate).getTime();
+            const today = new Date().setHours(0,0,0,0);
+            const isActive = isPaid || (due - today > 5 * 86400000);
+            return (
+              <View style={[styles.detailRow, { borderBottomWidth: 0 }]}>
+                <Text style={{ color: colors.textSecondary }}>Status</Text>
+                <View style={[styles.statusBadge, { backgroundColor: isActive ? `${colors.primary}20` : `${colors.danger}20` }]}>
+                  <Text style={{ color: isActive ? colors.primary : colors.danger, fontWeight: '700', fontSize: 12 }}>
+                    {isActive ? 'ACTIVE' : 'UNPAID'}
+                  </Text>
+                </View>
+              </View>
+            );
+          })()}
         </View>
 
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Fee History</Text>
@@ -157,7 +195,7 @@ export default function MemberDetailScreen() {
                   <Text style={{ fontSize: 12, color: colors.textMuted }}>Due: {fee.dueDate}</Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
-                  <Text style={{ fontWeight: '800', fontSize: 15, color: colors.text, marginBottom: 4 }}>Rs {fee.amount}</Text>
+                  <Text style={{ fontWeight: '800', fontSize: 15, color: colors.text, marginBottom: 4 }}>PKR {fee.amount}</Text>
                   <View style={[styles.feeBadge, { backgroundColor: feeBg, borderRadius: radius.sm }]}>
                     <Text style={[styles.feeBadgeText, { color: feeColor }]}>{fee.status}</Text>
                   </View>

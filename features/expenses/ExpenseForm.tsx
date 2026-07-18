@@ -1,4 +1,4 @@
-import { View, ScrollView, Text, Alert, ActivityIndicator, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, ScrollView, Text, Alert, ActivityIndicator, TouchableOpacity, StyleSheet, Modal, FlatList } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -7,12 +7,30 @@ import { Button } from '../../components/Button';
 import { db, refreshDatabase } from '../../db/client';
 import { expenses, expenseCategories } from '../../db/schema';
 import { useRouter } from 'expo-router';
-import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-import { Picker } from '@react-native-picker/picker';
 import { useState, useEffect } from 'react';
 import { eq } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../../constants/theme';
+
+// Hardcoded gym categories — always available regardless of DB state
+const GYM_CATEGORIES = [
+  { id: 1,  name: 'Rent / Lease' },
+  { id: 2,  name: 'Electricity Bill' },
+  { id: 3,  name: 'Water Bill' },
+  { id: 4,  name: 'Gas Bill' },
+  { id: 5,  name: 'Internet & WiFi' },
+  { id: 6,  name: 'Equipment Purchase' },
+  { id: 7,  name: 'Equipment Repair' },
+  { id: 8,  name: 'Equipment Maintenance' },
+  { id: 9,  name: 'Supplements & Products' },
+  { id: 10, name: 'Staff Salaries' },
+  { id: 11, name: 'Trainer Fees' },
+  { id: 12, name: 'Cleaning & Hygiene' },
+  { id: 13, name: 'Marketing & Ads' },
+  { id: 14, name: 'Software & Apps' },
+  { id: 15, name: 'Insurance' },
+  { id: 16, name: 'Miscellaneous' },
+];
 
 const expenseSchema = z.object({
   title: z.string().min(1, 'Title is required'),
@@ -27,11 +45,11 @@ type ExpenseFormData = z.infer<typeof expenseSchema>;
 export function ExpenseForm({ expenseId }: { expenseId?: number }) {
   const router = useRouter();
   const { colors, radius, spacing, shadow } = useAppTheme();
-
-  const { data: categories } = useLiveQuery(db.select().from(expenseCategories));
   const [loading, setLoading] = useState(!!expenseId);
+  const [showCategoryModal, setShowCategoryModal] = useState(false);
+  const [selectedCategoryName, setSelectedCategoryName] = useState('');
 
-  const { control, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<ExpenseFormData>({
+  const { control, handleSubmit, reset, setValue, watch, formState: { errors, isSubmitting } } = useForm<ExpenseFormData>({
     resolver: zodResolver(expenseSchema),
     defaultValues: {
       title: '',
@@ -42,16 +60,21 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
     }
   });
 
+  const categoryId = watch('categoryId');
+
   useEffect(() => {
     if (expenseId) {
       const loadExpense = async () => {
         try {
           const res = await db.select().from(expenses).where(eq(expenses.id, expenseId));
           if (res.length > 0) {
+            const catId = res[0].categoryId;
+            const catName = GYM_CATEGORIES.find(c => c.id === catId)?.name || '';
+            setSelectedCategoryName(catName);
             reset({
               title: res[0].title,
               amount: res[0].amount.toString(),
-              categoryId: res[0].categoryId.toString(),
+              categoryId: catId.toString(),
               date: res[0].date,
               notes: res[0].notes || '',
             });
@@ -85,24 +108,20 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
           notes: data.notes || null,
         });
       }
-
-      // Force refresh live queries
       refreshDatabase();
-
       router.back();
     } catch (error) {
       console.error(error);
-      Alert.alert('Failed to Save Expense', error instanceof Error ? error.message : 'An unexpected error occurred. Please try again.');
+      Alert.alert('Failed to Save Expense', error instanceof Error ? error.message : 'An unexpected error occurred.');
     }
   };
 
   const handleDelete = () => {
-    Alert.alert('Delete Expense', 'Are you sure you want to delete this expense?', [
+    Alert.alert('Delete Expense', 'Are you sure?', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: async () => {
         if (expenseId) {
           await db.delete(expenses).where(eq(expenses.id, expenseId));
-          // Force refresh live queries
           refreshDatabase();
           router.back();
         }
@@ -146,42 +165,42 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
           control={control}
           name="amount"
           render={({ field: { onChange, value } }) => (
-            <Input label="Amount (Rs)" placeholder="1500" keyboardType="numeric" value={value} onChangeText={onChange} error={errors.amount?.message} />
+            <Input label="Amount (PKR)" placeholder="1500" keyboardType="numeric" value={value} onChangeText={onChange} error={errors.amount?.message} />
           )}
         />
 
+        {/* Category Selector */}
         <View style={{ marginBottom: spacing.lg }}>
           <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6, marginLeft: 2 }}>Category</Text>
-          <View
+          <TouchableOpacity
+            onPress={() => setShowCategoryModal(true)}
             style={[
-              styles.pickerWrap,
+              styles.categoryBtn,
               {
                 backgroundColor: colors.surface,
                 borderRadius: radius.md,
-                borderColor: errors.categoryId ? colors.danger : colors.border,
+                borderColor: errors.categoryId ? colors.danger : (categoryId ? colors.primary : colors.border),
+                borderWidth: 1.5,
               },
               shadow('#000', 0.02, 1),
             ]}
           >
-            <Controller
-              control={control}
-              name="categoryId"
-              render={({ field: { onChange, value } }) => (
-                <Picker
-                  selectedValue={value}
-                  onValueChange={onChange}
-                  style={{ color: colors.text, height: 52 }}
-                  dropdownIconColor={colors.textSecondary}
-                >
-                  <Picker.Item label="Select Category" value="" />
-                  {categories?.map((cat) => (
-                    <Picker.Item key={cat.id} label={cat.name} value={cat.id.toString()} />
-                  ))}
-                </Picker>
-              )}
+            <MaterialIcons
+              name="category"
+              size={18}
+              color={selectedCategoryName ? colors.primary : colors.textMuted}
+              style={{ marginRight: 8 }}
             />
-          </View>
-          {errors.categoryId && <Text style={{ fontSize: 11, color: colors.danger, marginTop: 4, marginLeft: 2, fontWeight: '500' }}>{errors.categoryId.message}</Text>}
+            <Text style={{ flex: 1, color: selectedCategoryName ? colors.text : colors.textMuted, fontSize: 15 }}>
+              {selectedCategoryName || 'Select a category...'}
+            </Text>
+            <MaterialIcons name="keyboard-arrow-down" size={22} color={colors.textSecondary} />
+          </TouchableOpacity>
+          {errors.categoryId && (
+            <Text style={{ fontSize: 11, color: colors.danger, marginTop: 4, marginLeft: 2, fontWeight: '500' }}>
+              {errors.categoryId.message}
+            </Text>
+          )}
         </View>
 
         <Controller
@@ -202,6 +221,58 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
 
         <Button title={expenseId ? "Update Expense" : "Save Expense"} onPress={handleSubmit(onSubmit)} loading={isSubmitting} style={{ marginTop: 12, marginBottom: 12 }} />
       </View>
+
+      {/* Category Modal */}
+      <Modal visible={showCategoryModal} transparent animationType="slide">
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalSheet, { backgroundColor: colors.card, borderRadius: radius.xxl }]}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.lg }}>
+              <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>Select Category</Text>
+              <TouchableOpacity onPress={() => setShowCategoryModal(false)}>
+                <MaterialIcons name="close" size={24} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+            <FlatList
+              data={GYM_CATEGORIES}
+              keyExtractor={(item) => item.id.toString()}
+              contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl }}
+              renderItem={({ item }) => {
+                const isSelected = categoryId === item.id.toString();
+                return (
+                  <TouchableOpacity
+                    onPress={() => {
+                      setValue('categoryId', item.id.toString(), { shouldValidate: true });
+                      setSelectedCategoryName(item.name);
+                      setShowCategoryModal(false);
+                    }}
+                    style={[
+                      styles.categoryRow,
+                      {
+                        backgroundColor: isSelected ? `${colors.primary}15` : colors.surfaceAlt,
+                        borderRadius: radius.lg,
+                        borderWidth: isSelected ? 1.5 : 1,
+                        borderColor: isSelected ? colors.primary : colors.border,
+                        marginBottom: spacing.sm,
+                      },
+                    ]}
+                  >
+                    <MaterialIcons
+                      name="label"
+                      size={18}
+                      color={isSelected ? colors.primary : colors.textMuted}
+                      style={{ marginRight: spacing.md }}
+                    />
+                    <Text style={{ flex: 1, fontSize: 15, fontWeight: '600', color: isSelected ? colors.primary : colors.text }}>
+                      {item.name}
+                    </Text>
+                    {isSelected && <MaterialIcons name="check-circle" size={20} color={colors.primary} />}
+                  </TouchableOpacity>
+                );
+              }}
+            />
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
@@ -209,8 +280,11 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   card: {},
-  pickerWrap: { borderWidth: 1.5, overflow: 'hidden', justifyContent: 'center' },
+  categoryBtn: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 14 },
   deleteWrap: { alignItems: 'flex-end' },
   deleteBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   deleteTxt: { fontWeight: '700', fontSize: 13 },
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
+  modalSheet: { maxHeight: '80%' },
+  categoryRow: { flexDirection: 'row', alignItems: 'center', padding: 14 },
 });

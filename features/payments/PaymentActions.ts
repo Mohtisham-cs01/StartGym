@@ -1,7 +1,7 @@
 import { db, refreshDatabase } from '../../db/client';
 import { feeRecords, members } from '../../db/schema';
 import { eq } from 'drizzle-orm';
-import { cancelFeeReminder, scheduleFeeReminder } from '../../utils/notifications';
+
 
 export async function markFeeAsPaid(feeRecordId: number) {
   const records = await db.select().from(feeRecords).where(eq(feeRecords.id, feeRecordId));
@@ -13,27 +13,27 @@ export async function markFeeAsPaid(feeRecordId: number) {
   const member = memberResult[0];
   if (!member) throw new Error('Member not found');
 
-  await cancelFeeReminder(record);
+
 
   await db.update(feeRecords)
     .set({ status: 'Paid', paidAt: new Date().toISOString() })
-    .where(eq(feeRecords.id, feeRecordId));
+    .where(eq(feeRecords.id, feeRecordId))
+    .returning({ id: feeRecords.id });
 
   const nextDueDate = new Date(record.dueDate);
   nextDueDate.setMonth(nextDueDate.getMonth() + 1);
-  const dueMonth = nextDueDate.toLocaleString('default', { month: 'long' });
+  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const dueMonth = monthNames[nextDueDate.getMonth()];
   const dueYear = nextDueDate.getFullYear();
 
-  const [nextRecord] = await db.insert(feeRecords).values({
+  await db.insert(feeRecords).values({
     memberId: record.memberId,
     month: dueMonth,
     year: dueYear,
     amount: member.monthlyFee,
     status: 'Unpaid',
     dueDate: nextDueDate.toISOString().split('T')[0],
-  }).returning();
-
-  await scheduleFeeReminder(nextRecord, member.name);
+  }).returning({ id: feeRecords.id });
 
   // Force refresh live queries
   refreshDatabase();

@@ -9,11 +9,12 @@ import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { markFeeAsPaid } from '../../features/payments/PaymentActions';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { useFocusEffect } from '@react-navigation/native';
 import { BarChart } from 'react-native-chart-kit';
 import { Dimensions, StyleSheet, Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppTheme, spacing as AppSpacing, radius as AppRadius } from '../../constants/theme';
-import { syncFeeReminders } from '../../utils/notifications';
+
 import { AppHeader } from '../../components/AppHeader';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
@@ -26,15 +27,33 @@ export default function DashboardScreen() {
   const [chartTimeframe, setChartTimeframe] = useState<'Daily' | 'Weekly' | 'Monthly'>('Monthly');
   const [refreshing, setRefreshing] = useState(false);
 
-  const { data: membersData } = useLiveQuery(db.select().from(members));
-  const { data: feesData } = useLiveQuery(db.select().from(feeRecords));
-  const { data: expensesData } = useLiveQuery(db.select().from(expenses));
+  const [membersData, setMembersData] = useState<any[]>([]);
+  const [feesData, setFeesData] = useState<any[]>([]);
+  const [expensesData, setExpensesData] = useState<any[]>([]);
+
+  const fetchData = async () => {
+    try {
+      const m = await db.select().from(members);
+      const f = await db.select().from(feeRecords);
+      const e = await db.select().from(expenses);
+      setMembersData(m);
+      setFeesData(f);
+      setExpensesData(e);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchData();
+    }, [])
+  );
 
   // Subscribe to global refresh events
   useEffect(() => {
     const unsubscribe = subscribeToRefresh(() => {
-      // Force re-render when global refresh is called
-      setRefreshing(false);
+      fetchData();
     });
     return unsubscribe;
   }, []);
@@ -44,7 +63,7 @@ export default function DashboardScreen() {
     try {
       // Refresh database and sync notifications
       refreshDatabase();
-      await syncFeeReminders();
+
     } catch (error) {
       console.error('Refresh error:', error);
     } finally {
@@ -65,13 +84,29 @@ export default function DashboardScreen() {
         await db.insert(settings).values({});
       }
       const categoriesCount = await db.select({ value: count() }).from(expenseCategories);
-      if (categoriesCount[0].value === 0) {
+      if (categoriesCount[0].value < 15) {
+        // Clear and re-seed with full gym category list
+        await db.delete(expenseCategories);
         await db.insert(expenseCategories).values([
-          { name: 'Rent' }, { name: 'Electricity' }, { name: 'Equipment Purchase' },
-          { name: 'Equipment Repair' }, { name: 'Cleaning' }, { name: 'Miscellaneous' },
+          { name: 'Rent / Lease' },
+          { name: 'Electricity Bill' },
+          { name: 'Water Bill' },
+          { name: 'Gas Bill' },
+          { name: 'Internet & WiFi' },
+          { name: 'Equipment Purchase' },
+          { name: 'Equipment Repair' },
+          { name: 'Equipment Maintenance' },
+          { name: 'Supplements & Products' },
+          { name: 'Staff Salaries' },
+          { name: 'Trainer Fees' },
+          { name: 'Cleaning & Hygiene' },
+          { name: 'Marketing & Ads' },
+          { name: 'Software & Apps' },
+          { name: 'Insurance' },
+          { name: 'Miscellaneous' },
         ]);
       }
-      await syncFeeReminders();
+
     } catch (e) { console.error('Error seeding DB:', e); }
   };
 
@@ -101,11 +136,17 @@ export default function DashboardScreen() {
       const memberFees = feesData.filter(f => f.memberId === m.id).sort((a, b) => new Date(b.dueDate).getTime() - new Date(a.dueDate).getTime());
       const latestFee = memberFees[0];
       if (latestFee) {
-        if (latestFee.status === 'Paid') { paidCount++; }
-        else {
+        const dueDate = new Date(latestFee.dueDate);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const timeDiff = dueDate.getTime() - today.getTime();
+        const daysUntilDue = timeDiff / (1000 * 3600 * 24);
+
+        if (latestFee.status === 'Paid' || (latestFee.status === 'Unpaid' && daysUntilDue > 5)) {
+          paidCount++;
+        } else {
           unpaidCount++;
-          const dueDate = new Date(latestFee.dueDate);
-          alerts.push({ member: m, fee: latestFee, isOverdue: dueDate < todayDate });
+          alerts.push({ member: m, fee: latestFee, isOverdue: dueDate < today });
         }
       }
     });
@@ -210,7 +251,7 @@ export default function DashboardScreen() {
           {/* Total Income Card */}
           <View style={[styles.incomeCard, { backgroundColor: colors.primaryContainer }, shadow('#000', 0.08, 3)]}>
             <Text style={[styles.financialLabel, { color: colors.onPrimaryContainer, opacity: 0.8 }]}>TOTAL INCOME</Text>
-            <Text style={[styles.financialValue, { color: colors.onPrimaryContainer }]}>${dashboardStats.monthlyIncome.toLocaleString()}.00</Text>
+            <Text style={[styles.financialValue, { color: colors.onPrimaryContainer }]}>PKR {dashboardStats.monthlyIncome.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.00</Text>
             <View style={styles.changeTag}>
               <Text style={[styles.changeText, { color: colors.onPrimaryContainer }]}>+12% from last month</Text>
             </View>
@@ -220,11 +261,11 @@ export default function DashboardScreen() {
           <View style={{ flex: 1, gap: spacing.md }}>
             <View style={[styles.miniCard, { backgroundColor: colors.surfaceContainerLow }, shadow('#000', 0.08, 2)]}>
               <Text style={[styles.financialLabel, { color: colors.textSecondary }]}>TOTAL EXPENSES</Text>
-              <Text style={[styles.miniValue, { color: colors.text }]}>${dashboardStats.expenses.toLocaleString()}.00</Text>
+              <Text style={[styles.miniValue, { color: colors.text }]}>PKR {dashboardStats.expenses.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.00</Text>
             </View>
-            <View style={[styles.miniCard, { backgroundColor: colors.surfaceContainerHighest }, shadow('#000', 0.08, 2)]}>
+            <View style={[styles.miniCard, { backgroundColor: colors.surfaceContainerHigh }, shadow('#000', 0.08, 2)]}>
               <Text style={[styles.financialLabel, { color: colors.textSecondary }]}>NET PROFIT</Text>
-              <Text style={[styles.miniValue, { color: colors.primary }]}>${profit.toLocaleString()}.00</Text>
+              <Text style={[styles.miniValue, { color: colors.primary }]}>PKR {profit.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.00</Text>
             </View>
           </View>
         </View>
@@ -301,7 +342,7 @@ export default function DashboardScreen() {
               <View style={{ alignItems: 'flex-end', gap: 8 }}>
                 <View style={{ alignItems: 'flex-end' }}>
                   <Text style={[styles.balanceLabel, { color: colors.textSecondary }]}>BALANCE</Text>
-                  <Text style={[styles.balanceAmount, { color: colors.text }]}>${alert.fee.amount}.00</Text>
+                  <Text style={[styles.balanceAmount, { color: colors.text }]}>PKR {alert.fee.amount}.00</Text>
                 </View>
                 <TouchableOpacity 
                   onPress={() => handleMarkAsPaid(alert.fee.id)} 

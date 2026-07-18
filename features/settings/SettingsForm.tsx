@@ -8,7 +8,7 @@ import { db } from '../../db/client';
 import { settings } from '../../db/schema';
 import { eq } from 'drizzle-orm';
 import { useEffect, useState } from 'react';
-import { cancelAllReminders, scheduleDailyReminder, syncFeeReminders } from '../../utils/notifications';
+
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../../constants/theme';
 
@@ -64,12 +64,7 @@ export function SettingsForm() {
         notificationEnabled: data.notificationEnabled,
       }).where(eq(settings.id, settingsId));
 
-      if (data.notificationEnabled) {
-        await scheduleDailyReminder(9, 0);
-        await syncFeeReminders();
-      } else {
-        await cancelAllReminders();
-      }
+
 
       Alert.alert('✅ Settings Saved', 'Your gym settings have been updated successfully.');
     }

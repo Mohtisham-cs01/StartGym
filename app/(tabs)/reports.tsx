@@ -1,16 +1,14 @@
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, Platform } from 'react-native';
-import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-import { db, refreshDatabase, subscribeToRefresh } from '../../db/client';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
+import { db, subscribeToRefresh } from '../../db/client';
 import { expenses, expenseCategories, feeRecords } from '../../db/schema';
 import { desc } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useMemo, useEffect } from 'react';
-import { LinearGradient } from 'expo-linear-gradient';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useAppTheme, palette } from '../../constants/theme';
+import { useMemo, useEffect, useState, useCallback } from 'react';
+import { useAppTheme } from '../../constants/theme';
 import { AppHeader } from '../../components/AppHeader';
 import { Link } from 'expo-router';
+import { useFocusEffect } from '@react-navigation/native';
 
 const CATEGORY_COLORS: Record<string, string> = {
   'Rent': '#F59E0B',
@@ -25,17 +23,35 @@ export default function ReportsScreen() {
   const router = useRouter();
   const { colors, radius, spacing, shadow } = useAppTheme();
 
-  const { data: expensesData } = useLiveQuery(db.select().from(expenses).orderBy(desc(expenses.date)));
-  const { data: categoriesData } = useLiveQuery(db.select().from(expenseCategories));
-  const { data: feesData } = useLiveQuery(db.select().from(feeRecords));
+  const [expensesData, setExpensesData] = useState<any[]>([]);
+  const [categoriesData, setCategoriesData] = useState<any[]>([]);
+  const [feesData, setFeesData] = useState<any[]>([]);
 
-  // Subscribe to global refresh events
+  const fetchData = useCallback(async () => {
+    try {
+      const e = await db.select().from(expenses).orderBy(desc(expenses.date));
+      const c = await db.select().from(expenseCategories);
+      const f = await db.select().from(feeRecords);
+      setExpensesData(e);
+      setCategoriesData(c);
+      setFeesData(f);
+    } catch (err) {
+      console.error(err);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchData();
+    }, [fetchData])
+  );
+
   useEffect(() => {
     const unsubscribe = subscribeToRefresh(() => {
-      // This will force a re-render when global refresh is called
+      fetchData();
     });
     return unsubscribe;
-  }, []);
+  }, [fetchData]);
 
   const financialSummary = useMemo(() => {
     let totalIncome = 0, totalExpenses = 0;
@@ -93,7 +109,7 @@ export default function ReportsScreen() {
                   </View>
                 </View>
                 <View style={styles.expenseAmountWrap}>
-                  <Text style={[styles.expenseAmount, { color: colors.danger }]}>-${item.amount.toLocaleString()}</Text>
+                  <Text style={[styles.expenseAmount, { color: colors.danger }]}>-PKR {item.amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")}</Text>
                   <MaterialIcons name="chevron-right" size={16} color={colors.border} />
                 </View>
               </TouchableOpacity>

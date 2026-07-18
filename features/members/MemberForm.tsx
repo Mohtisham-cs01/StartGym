@@ -8,7 +8,7 @@ import { db, refreshDatabase } from '../../db/client';
 import { members, feeRecords } from '../../db/schema';
 import { useRouter } from 'expo-router';
 import { pickMemberPhoto } from '../../utils/imagePicker';
-import { scheduleFeeReminder } from '../../utils/notifications';
+
 import { MaterialIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { useAppTheme } from '../../constants/theme';
@@ -57,19 +57,18 @@ export function MemberForm() {
       }).returning({ id: members.id });
 
       const newMemberId = insertResult[0].id;
-      const dueMonth = new Date(data.dueDate).toLocaleString('default', { month: 'long' });
+      const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      const dueMonth = monthNames[new Date(data.dueDate).getMonth()];
       const dueYear = new Date(data.dueDate).getFullYear();
 
-      const [feeRecord] = await db.insert(feeRecords).values({
+      await db.insert(feeRecords).values({
         memberId: newMemberId,
         month: dueMonth,
         year: dueYear,
         amount: Number(data.monthlyFee),
         status: 'Unpaid',
         dueDate: data.dueDate,
-      }).returning();
-
-      await scheduleFeeReminder(feeRecord, data.name);
+      }).returning({ id: feeRecords.id });
 
       // Force refresh live queries
       refreshDatabase();
@@ -127,7 +126,7 @@ export function MemberForm() {
           control={control}
           name="monthlyFee"
           render={({ field: { onChange, value } }) => (
-            <Input label="Monthly Fee (Rs)" placeholder="5000" keyboardType="numeric" value={value ? value.toString() : ''} onChangeText={onChange} error={errors.monthlyFee?.message} />
+            <Input label="Monthly Fee (PKR)" placeholder="5000" keyboardType="numeric" value={value ? value.toString() : ''} onChangeText={onChange} error={errors.monthlyFee?.message} />
           )}
         />
 

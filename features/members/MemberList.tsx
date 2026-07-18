@@ -10,19 +10,38 @@ import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppTheme } from '../../constants/theme';
 
+import { useFocusEffect } from '@react-navigation/native';
+import { useCallback } from 'react';
+
 export function MemberList() {
   const router = useRouter();
   const { colors, gradients, radius, spacing, shadow } = useAppTheme();
   const [searchQuery, setSearchQuery] = useState('');
-  const [filter, setFilter] = useState<'All' | 'Paid' | 'Unpaid' | 'Overdue'>('All');
+  const [filter, setFilter] = useState<'All' | 'Active' | 'Unpaid' | 'Overdue'>('All');
 
-  const { data: membersData } = useLiveQuery(db.select().from(members).orderBy(desc(members.createdAt)));
-  const { data: feesData } = useLiveQuery(db.select().from(feeRecords));
+  const [membersData, setMembersData] = useState<any[]>([]);
+  const [feesData, setFeesData] = useState<any[]>([]);
 
-  // Subscribe to global refresh events
+  const fetchData = async () => {
+    try {
+      const m = await db.select().from(members).orderBy(desc(members.createdAt));
+      const f = await db.select().from(feeRecords);
+      setMembersData(m);
+      setFeesData(f);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchData();
+    }, [])
+  );
+
   useEffect(() => {
     const unsubscribe = subscribeToRefresh(() => {
-      // This will force a re-render when global refresh is called
+      fetchData();
     });
     return unsubscribe;
   }, []);
@@ -41,13 +60,17 @@ export function MemberList() {
       if (latestFee) {
         monthlyFee = latestFee.amount;
         if (latestFee.status === 'Paid') {
-          status = 'Paid';
+          status = 'Active';
         } else {
           const today = new Date();
           today.setHours(0, 0, 0, 0);
           const dueDate = new Date(latestFee.dueDate);
+          const timeDiff = dueDate.getTime() - today.getTime();
+          const daysUntilDue = timeDiff / (1000 * 3600 * 24);
 
-          if (dueDate < today) {
+          if (daysUntilDue > 5) {
+            status = 'Active';
+          } else if (dueDate < today) {
             status = 'Overdue';
           } else {
             status = 'Unpaid';
@@ -66,12 +89,12 @@ export function MemberList() {
   }, [membersData, feesData, searchQuery, filter]);
 
   const statusColors = (status: string) => {
-    if (status === 'Paid') return { bg: colors.successBg, fg: colors.success, label: 'PAID' };
-    if (status === 'Overdue') return { bg: colors.dangerBg, fg: colors.danger, label: 'OVERDUE' };
-    return { bg: colors.warningBg, fg: colors.warning, label: 'UNPAID' };
+    if (status === 'Active' || status === 'Paid') return { bg: `${colors.primary}20`, fg: colors.primary, label: 'ACTIVE' };
+    if (status === 'Overdue') return { bg: `${colors.danger}20`, fg: colors.danger, label: 'OVERDUE' };
+    return { bg: `${colors.danger}20`, fg: colors.danger, label: 'UNPAID' };
   };
 
-  const FilterChip = ({ label }: { label: 'All' | 'Paid' | 'Unpaid' | 'Overdue' }) => {
+  const FilterChip = ({ label }: { label: 'All' | 'Active' | 'Unpaid' | 'Overdue' }) => {
     const active = filter === label;
     return (
       <TouchableOpacity
@@ -111,7 +134,7 @@ export function MemberList() {
             ...shadow('#000', 0.04, 1),
           }}
         >
-          <MaterialIcons name="search" size={24} color={colors.outline} />
+          <MaterialIcons name="search" size={24} color={colors.border} />
           <TextInput
             style={{ flex: 1, marginLeft: spacing.md, color: colors.text, fontSize: 16 }}
             placeholder="Search members by name or phone..."
@@ -124,7 +147,7 @@ export function MemberList() {
         {/* Filter Chips */}
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           <FilterChip label="All" />
-          <FilterChip label="Paid" />
+          <FilterChip label="Active" />
           <FilterChip label="Unpaid" />
           <FilterChip label="Overdue" />
         </View>
@@ -209,15 +232,19 @@ export function MemberList() {
                   {/* Status & Fee */}
                   <View style={{ alignItems: 'flex-end' }}>
                     <Text style={{ fontSize: 12, fontWeight: '600', color: colors.textSecondary, letterSpacing: 1, marginBottom: 4 }}>
-                      ${item.monthlyFee}/mo
+                      PKR {item.monthlyFee}/mo
                     </Text>
+                    {/* Status Badge */}
                     <View style={{ 
                       paddingHorizontal: spacing.sm, 
                       paddingVertical: 2, 
                       borderRadius: radius.pill, 
                       backgroundColor: sc.bg 
                     }}>
-                      <Text style={{ fontSize: 10, fontWeight: '800', color: sc.fg, letterSpacing: 1 }}>
+                      <Text style={{ 
+                        color: sc.fg, 
+                        fontSize: 10, fontWeight: '700', letterSpacing: 1
+                      }}>
                         {sc.label}
                       </Text>
                     </View>

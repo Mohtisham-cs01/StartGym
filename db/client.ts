@@ -24,8 +24,10 @@ export const subscribeToRefresh = (callback: () => void) => {
 
 // Helper function to force refresh live queries globally
 export const refreshDatabase = () => {
-  // This will trigger a re-render for live query components
-  expoDb.execSync('PRAGMA schema_version');
+  // This forces expo-sqlite to emit an onDatabaseChange event, which Drizzle's useLiveQuery listens to!
+  try {
+    expoDb.execSync('UPDATE settings SET id = id WHERE id = 1');
+  } catch(e) {}
   
   // Trigger all registered refresh callbacks
   refreshCallbacks.forEach(callback => {
