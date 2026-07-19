@@ -46,17 +46,23 @@ export default function DashboardScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      fetchData();
-    }, [])
+      // Only fetch data after migrations are successful
+      if (success && !isSeeding) {
+        fetchData();
+      }
+    }, [success, isSeeding])
   );
 
   // Subscribe to global refresh events
   useEffect(() => {
-    const unsubscribe = subscribeToRefresh(() => {
-      fetchData();
-    });
-    return unsubscribe;
-  }, []);
+    // Only subscribe after migrations are successful
+    if (success && !isSeeding) {
+      const unsubscribe = subscribeToRefresh(() => {
+        fetchData();
+      });
+      return unsubscribe;
+    }
+  }, [success, isSeeding]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);

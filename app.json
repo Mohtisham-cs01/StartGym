@@ -9,17 +9,14 @@
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.muhtasham_ansari.LiftDesk"
     },
     "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/images/loogo.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
-        "monochromeImage": "./assets/images/loogo.png"
-      },
+      "icon": "./assets/images/loogo.png",
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
+      "package": "com.muhtasham_ansari.LiftDesk",
       "permissions": [
         "android.permission.RECORD_AUDIO"
       ]
@@ -33,13 +30,9 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/loogo.png",
-          "imageWidth": 200,
-          "resizeMode": "contain",
           "backgroundColor": "#000000",
-          "dark": {
-            "backgroundColor": "#000000"
-          }
+          "image": "./assets/images/loogo.png",
+          "imageWidth": 200
         }
       ],
       "expo-sqlite",
@@ -62,12 +55,12 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
+    "owner": "hmzahmza",
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "22b4f26b-bff2-409e-b3e6-9898627da26d"
+        "projectId": "14684728-2217-4f4f-a0d3-7132226d2dde"
       }
-    },
-    "owner": "muhtasham_ansari"
+    }
   }
 }
