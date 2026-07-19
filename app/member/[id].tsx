@@ -66,15 +66,13 @@ export default function MemberDetailScreen() {
   if (!member) {
     return (
       <>
-        <Stack.Screen
-          options={{
-            title: 'Member Profile',
-            headerShadowVisible: false,
-            headerStyle: { backgroundColor: colors.background },
-            headerTintColor: colors.text,
-            headerBackTitle: 'Back',
-          }}
-        />
+        <Stack.Screen options={{ headerShown: false }} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 55, paddingBottom: spacing.md, paddingHorizontal: spacing.lg, backgroundColor: colors.background }}>
+          <TouchableOpacity onPress={() => router.back()} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surfaceContainerLow, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border }}>
+            <MaterialIcons name="arrow-back" size={20} color={colors.text} />
+          </TouchableOpacity>
+          <Text style={{ fontSize: 17, fontWeight: '700', color: colors.text, marginLeft: spacing.md }}>Member Profile</Text>
+        </View>
         <View style={[styles.center, { backgroundColor: colors.background }]}>
           <Text style={{ color: colors.textSecondary }}>Member not found</Text>
         </View>
@@ -107,28 +105,67 @@ export default function MemberDetailScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <Stack.Screen
-        options={{
-          title: member?.name || 'Member Profile',
-          headerShown: true,
-          headerShadowVisible: false,
-          headerStyle: { backgroundColor: colors.background },
-          headerTintColor: colors.text,
-          headerBackTitle: 'Back',
-          headerBackTitleVisible: true,
-          presentation: 'card',
-          headerRight: () => member ? (
-            <View style={{ flexDirection: 'row', gap: spacing.lg, marginRight: spacing.sm }}>
-              <TouchableOpacity onPress={() => router.push(`/edit-member?id=${memberId}`)}>
-                <MaterialIcons name="edit" size={24} color={colors.primary} />
-              </TouchableOpacity>
-              <TouchableOpacity onPress={handleDelete}>
-                <MaterialIcons name="delete" size={24} color={colors.danger} />
-              </TouchableOpacity>
-            </View>
-          ) : undefined,
-        }}
-      />
+      <Stack.Screen options={{ headerShown: false }} />
+
+      {/* Custom Header */}
+      <View style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingTop: 55,
+        paddingBottom: spacing.md,
+        paddingHorizontal: spacing.lg,
+        backgroundColor: colors.background,
+      }}>
+        {/* Back Button */}
+        <TouchableOpacity
+          onPress={() => router.back()}
+          style={{
+            width: 38, height: 38,
+            borderRadius: 19,
+            backgroundColor: colors.surfaceContainerLow,
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderWidth: 1,
+            borderColor: colors.border,
+          }}
+        >
+          <MaterialIcons name="arrow-back" size={20} color={colors.text} />
+        </TouchableOpacity>
+
+        {/* Title */}
+        <Text style={{ fontSize: 17, fontWeight: '700', color: colors.text, flex: 1, textAlign: 'center' }}>
+          {member?.name || 'Member Profile'}
+        </Text>
+
+        {/* Edit & Delete */}
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <TouchableOpacity
+            onPress={() => router.push(`/edit-member?id=${memberId}`)}
+            style={{
+              width: 38, height: 38,
+              borderRadius: 19,
+              backgroundColor: `${colors.primary}15`,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <MaterialIcons name="edit" size={18} color={colors.primary} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={handleDelete}
+            style={{
+              width: 38, height: 38,
+              borderRadius: 19,
+              backgroundColor: `${colors.danger}15`,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <MaterialIcons name="delete" size={18} color={colors.danger} />
+          </TouchableOpacity>
+        </View>
+      </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg }}>
 
         <View style={styles.profileHero}>

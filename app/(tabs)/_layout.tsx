@@ -1,6 +1,6 @@
 import { MaterialIcons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
-import { Platform, StyleSheet, useColorScheme, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useAppTheme } from '../../constants/theme';
 
 export default function TabLayout() {
@@ -14,24 +14,32 @@ export default function TabLayout() {
         headerShown: false,
         tabBarStyle: {
           position: 'absolute',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          elevation: 5,
+          bottom: 40,
+          left: 20,
+          right: 20,
+          elevation: 10,
           zIndex: 100,
-          backgroundColor: colors.surfaceContainerLow,
-          borderTopColor: colors.border,
-          borderTopWidth: 1,
-          height: Platform.OS === 'ios' ? 88 : 64,
-          paddingBottom: Platform.OS === 'ios' ? 28 : 12,
+          backgroundColor: isDark ? 'rgba(18,18,18,0.95)' : 'rgba(255,255,255,0.95)',
+          borderTopColor: 'transparent',
+          borderTopWidth: 0,
+          borderRadius: 30,
+          height: 65,
+          paddingBottom: 8,
           paddingTop: 8,
-          marginBottom: Platform.OS === 'ios' ? 0 : 8,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: 8 },
+          shadowOpacity: 0.2,
+          shadowRadius: 16,
+          borderWidth: 1,
+          borderColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)',
         },
         tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '600',
+          fontSize: 10,
+          fontWeight: '700',
           marginTop: 2,
+          letterSpacing: 0.3,
         },
+        tabBarShowLabel: true,
       }}>
       <Tabs.Screen
         name="index"
@@ -87,6 +95,6 @@ const styles = StyleSheet.create({
     height: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 8,
+    borderRadius: 10,
   },
 });

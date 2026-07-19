@@ -1,4 +1,4 @@
-import { View, Text, FlatList, TouchableOpacity, TextInput, Image } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, TextInput, Image, ScrollView } from 'react-native';
 import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
 import { db, refreshDatabase, subscribeToRefresh } from '../../db/client';
 import { members, feeRecords } from '../../db/schema';
@@ -100,15 +100,15 @@ export function MemberList() {
       <TouchableOpacity
         onPress={() => setFilter(label)}
         style={{
-          paddingHorizontal: spacing.lg,
-          paddingVertical: spacing.sm,
+          paddingHorizontal: spacing.sm,
+          paddingVertical: 8,
           borderRadius: radius.pill,
           backgroundColor: active ? colors.primary : colors.surfaceContainerLow,
           borderWidth: active ? 0 : 1,
           borderColor: colors.border,
         }}
       >
-        <Text style={{ color: active ? '#000000' : colors.textSecondary, fontWeight: '600', fontSize: 12, letterSpacing: 0.3 }}>
+        <Text style={{ color: active ? '#000000' : colors.textSecondary, fontWeight: '600', fontSize: 11, letterSpacing: 0.3 }}>
           {label}
         </Text>
       </TouchableOpacity>
@@ -145,12 +145,17 @@ export function MemberList() {
         </View>
 
         {/* Filter Chips */}
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+        <ScrollView 
+          horizontal 
+          showsHorizontalScrollIndicator={false}
+          style={{ flexDirection: 'row' }}
+          contentContainerStyle={{ gap: spacing.sm }}
+        >
           <FilterChip label="All" />
           <FilterChip label="Active" />
           <FilterChip label="Unpaid" />
           <FilterChip label="Overdue" />
-        </View>
+        </ScrollView>
       </View>
 
       {filteredMembers.length === 0 ? (

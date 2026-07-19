@@ -14,7 +14,7 @@ export default function SettingsScreen() {
       
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: 32 }}
+        contentContainerStyle={{ paddingBottom: 120 }}
         showsVerticalScrollIndicator={false}
       >
         <View style={[styles.card, { backgroundColor: colors.surfaceContainerLow, borderRadius: radius.xxl, marginHorizontal: 20, marginTop: 8 }, shadow('#000', 0.08, 3)]}>

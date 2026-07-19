@@ -10,19 +10,16 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.muhtasham_ansari.LiftDesk"
+      "bundleIdentifier": "com.hmzahmza.liftdesk"
     },
     "android": {
       "icon": "./assets/images/loogo.png",
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.muhtasham_ansari.LiftDesk",
-      "permissions": [
-        "android.permission.RECORD_AUDIO"
-      ]
+      "package": "com.hmzahmza.LiftDesk"
     },
     "web": {
-      "output": "static",
+      "output": "single",
       "favicon": "./assets/images/loogo.png"
     },
     "plugins": [

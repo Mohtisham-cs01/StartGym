@@ -1,3 +1,5 @@
+import 'expo-dev-client';
+
 // Polyfill DOMException — required by some libs but Hermes has a read-only stub
 try {
   if (typeof global.DOMException === 'undefined') {
