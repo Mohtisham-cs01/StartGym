@@ -1,4 +1,4 @@
-import { View, Text, FlatList, TouchableOpacity, TextInput, Image, ScrollView } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, TextInput, Image, ScrollView, ActivityIndicator } from 'react-native';
 import { db, subscribeToRefresh } from '../../db/client';
 import { members, freezes, payments } from '../../db/schema';
 import { like, desc } from 'drizzle-orm';
@@ -23,6 +23,7 @@ export function MemberList() {
   const [membersData, setMembersData] = useState<any[]>([]);
   const [freezesData, setFreezesData] = useState<any[]>([]);
   const [receiptMatchMemberIds, setReceiptMatchMemberIds] = useState<Set<number>>(new Set());
+  const [loaded, setLoaded] = useState(false);
 
   const fetchData = async () => {
     try {
@@ -32,6 +33,8 @@ export function MemberList() {
       setFreezesData(f);
     } catch (error) {
       console.error(error);
+    } finally {
+      setLoaded(true);
     }
   };
 
@@ -166,7 +169,11 @@ export function MemberList() {
         </ScrollView>
       </View>
 
-      {filteredMembers.length === 0 ? (
+      {!loaded ? (
+        <View className="flex-1 items-center justify-center py-10">
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      ) : filteredMembers.length === 0 ? (
         <View className="flex-1 items-center justify-center py-10">
           <View style={{
             width: 88, height: 88, borderRadius: radius.pill,
@@ -175,8 +182,12 @@ export function MemberList() {
           }}>
             <MaterialIcons name="group-off" size={44} color={colors.textMuted} />
           </View>
-          <Text style={{ color: colors.textSecondary, fontSize: 16, fontWeight: '600' }}>No members found</Text>
-          <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: 4 }}>Try a different search or filter</Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 16, fontWeight: '600' }}>
+            {membersData.length === 0 ? 'No members yet' : 'No members found'}
+          </Text>
+          <Text style={{ color: colors.textMuted, fontSize: 13, marginTop: 4 }}>
+            {membersData.length === 0 ? 'Tap the + button to add your first member' : 'Try a different search or filter'}
+          </Text>
         </View>
       ) : (
         <FlatList

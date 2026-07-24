@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, Alert, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, Alert, ActivityIndicator, TouchableOpacity, ScrollView } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -27,7 +27,7 @@ const settingsSchema = z.object({
 type SettingsFormData = z.infer<typeof settingsSchema>;
 
 export function SettingsForm() {
-  const { colors, radius, spacing } = useAppTheme();
+  const { colors, radius, spacing, shadow } = useAppTheme();
   const [loading, setLoading] = useState(true);
   const [settingsId, setSettingsId] = useState<number | null>(null);
   const [exporting, setExporting] = useState<string | null>(null);
@@ -99,64 +99,59 @@ export function SettingsForm() {
   }
 
   return (
-    <View style={{ padding: spacing.lg }}>
-      <SectionLabel icon="storefront" text="Gym Information" color={colors.textSecondary} />
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+      <SettingsSection icon="storefront" title="Gym Information" colors={colors} radius={radius} spacing={spacing} shadow={shadow}>
+        <Controller control={control} name="gymName"
+          render={({ field: { onChange, value } }) => (
+            <Input label="Gym Name" placeholder="Enter gym name" value={value} onChangeText={onChange} error={errors.gymName?.message} />
+          )}
+        />
+        <Controller control={control} name="ownerName"
+          render={({ field: { onChange, value } }) => (
+            <Input label="Owner Name" placeholder="Enter owner name" value={value} onChangeText={onChange} error={errors.ownerName?.message} />
+          )}
+        />
+        <Controller control={control} name="phone"
+          render={({ field: { onChange, value } }) => (
+            <Input label="Phone (Optional)" placeholder="0300 1234567" keyboardType="phone-pad" value={value} onChangeText={onChange} />
+          )}
+        />
+        <Controller control={control} name="address"
+          render={({ field: { onChange, value } }) => (
+            <Input label="Address (Optional)" placeholder="Street, City" value={value} onChangeText={onChange} />
+          )}
+        />
+        <Controller control={control} name="currency"
+          render={({ field: { onChange, value } }) => (
+            <Input label="Currency" placeholder="e.g. PKR, USD, INR" value={value} onChangeText={onChange} error={errors.currency?.message} />
+          )}
+        />
+        <Controller control={control} name="receiptPrefix"
+          render={({ field: { onChange, value } }) => (
+            <Input label="Receipt Prefix" placeholder="e.g. GYM" value={value} onChangeText={onChange} error={errors.receiptPrefix?.message} autoCapitalize="characters" />
+          )}
+        />
+        <Button title="Save Settings" onPress={handleSubmit(onSubmit)} loading={isSubmitting} style={{ marginTop: 4 }} />
+      </SettingsSection>
 
-      <Controller control={control} name="gymName"
-        render={({ field: { onChange, value } }) => (
-          <Input label="Gym Name" placeholder="Enter gym name" value={value} onChangeText={onChange} error={errors.gymName?.message} />
-        )}
-      />
-      <Controller control={control} name="ownerName"
-        render={({ field: { onChange, value } }) => (
-          <Input label="Owner Name" placeholder="Enter owner name" value={value} onChangeText={onChange} error={errors.ownerName?.message} />
-        )}
-      />
-      <Controller control={control} name="phone"
-        render={({ field: { onChange, value } }) => (
-          <Input label="Phone (Optional)" placeholder="0300 1234567" keyboardType="phone-pad" value={value} onChangeText={onChange} />
-        )}
-      />
-      <Controller control={control} name="address"
-        render={({ field: { onChange, value } }) => (
-          <Input label="Address (Optional)" placeholder="Street, City" value={value} onChangeText={onChange} />
-        )}
-      />
-      <Controller control={control} name="currency"
-        render={({ field: { onChange, value } }) => (
-          <Input label="Currency" placeholder="e.g. PKR, USD, INR" value={value} onChangeText={onChange} error={errors.currency?.message} />
-        )}
-      />
-      <Controller control={control} name="receiptPrefix"
-        render={({ field: { onChange, value } }) => (
-          <Input label="Receipt Prefix" placeholder="e.g. GYM" value={value} onChangeText={onChange} error={errors.receiptPrefix?.message} autoCapitalize="characters" />
-        )}
-      />
+      <SettingsSection icon="lock" title="App Lock" colors={colors} radius={radius} spacing={spacing} shadow={shadow}>
+        <AppLockSettings />
+      </SettingsSection>
 
-      <Button
-        title="Save Settings"
-        onPress={handleSubmit(onSubmit)}
-        loading={isSubmitting}
-        style={{ marginTop: spacing.xl, marginBottom: spacing.xl }}
-      />
+      <SettingsSection icon="backup" title="Backup & Restore" colors={colors} radius={radius} spacing={spacing} shadow={shadow}>
+        <BackupSettings />
+      </SettingsSection>
 
-      <SectionLabel icon="lock" text="App Lock" color={colors.textSecondary} />
-      <AppLockSettings />
-
-      <SectionLabel icon="backup" text="Backup & Restore" color={colors.textSecondary} />
-      <BackupSettings />
-
-      <SectionLabel icon="file-download" text="Export Data" color={colors.textSecondary} />
-      <View style={{ gap: spacing.sm, marginBottom: spacing.xl }}>
-        <ExportButton label="Export Members (CSV)" busy={exporting === 'members'} onPress={() => runExport('members', exportMembersCsv)} colors={colors} radius={radius} />
-        <ExportButton label="Export Payments (CSV)" busy={exporting === 'payments'} onPress={() => runExport('payments', exportPaymentsCsv)} colors={colors} radius={radius} />
-        <ExportButton label="Export Expenses (CSV)" busy={exporting === 'expenses'} onPress={() => runExport('expenses', exportExpensesCsv)} colors={colors} radius={radius} />
-      </View>
-      <Text style={{ fontSize: 11, color: colors.textMuted, marginBottom: spacing.xl }}>
-        CSV files open directly in Excel, Google Sheets, and Numbers.
-      </Text>
-
-      <SectionLabel icon="info" text="App Information" color={colors.textSecondary} />
+      <SettingsSection icon="file-download" title="Export Data" colors={colors} radius={radius} spacing={spacing} shadow={shadow}>
+        <View style={{ gap: spacing.sm }}>
+          <ExportButton label="Export Members (CSV)" busy={exporting === 'members'} onPress={() => runExport('members', exportMembersCsv)} colors={colors} radius={radius} />
+          <ExportButton label="Export Payments (CSV)" busy={exporting === 'payments'} onPress={() => runExport('payments', exportPaymentsCsv)} colors={colors} radius={radius} />
+          <ExportButton label="Export Expenses (CSV)" busy={exporting === 'expenses'} onPress={() => runExport('expenses', exportExpensesCsv)} colors={colors} radius={radius} />
+        </View>
+        <Text style={{ fontSize: 11, color: colors.textMuted, marginTop: spacing.sm }}>
+          CSV files open directly in Excel, Google Sheets, and Numbers.
+        </Text>
+      </SettingsSection>
 
       <View style={[styles.infoCard, { backgroundColor: colors.surfaceAlt, borderColor: colors.border, borderRadius: radius.lg }]}>
         <Text style={[styles.infoText, { color: colors.textSecondary }]}>
@@ -165,6 +160,26 @@ export function SettingsForm() {
           © 2026 LiftDesk
         </Text>
       </View>
+    </ScrollView>
+  );
+}
+
+function SettingsSection({ icon, title, colors, radius, spacing, shadow, children }: { icon: any; title: string; colors: any; radius: any; spacing: any; shadow: any; children: React.ReactNode }) {
+  return (
+    <View
+      style={[
+        styles.sectionCard,
+        { backgroundColor: colors.surfaceContainerLow, borderRadius: radius.xxl, padding: spacing.lg, marginBottom: spacing.lg },
+        shadow('#000', 0.06, 2),
+      ]}
+    >
+      <View style={styles.sectionHeaderRow}>
+        <View style={[styles.sectionIconBadge, { backgroundColor: `${colors.primary}18` }]}>
+          <MaterialIcons name={icon} size={16} color={colors.primary} />
+        </View>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>{title}</Text>
+      </View>
+      {children}
     </View>
   );
 }
@@ -182,19 +197,12 @@ function ExportButton({ label, busy, onPress, colors, radius }: { label: string;
   );
 }
 
-function SectionLabel({ icon, text, color }: { icon: any; text: string; color: string }) {
-  return (
-    <View style={styles.sectionLabelRow}>
-      <MaterialIcons name={icon} size={14} color={color} />
-      <Text style={[styles.sectionLabelText, { color }]}>{text.toUpperCase()}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  loadingWrap: { padding: 32, alignItems: 'center', justifyContent: 'center' },
-  sectionLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12, marginTop: 20 },
-  sectionLabelText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.5 },
+  loadingWrap: { flex: 1, padding: 32, alignItems: 'center', justifyContent: 'center' },
+  sectionCard: {},
+  sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 },
+  sectionIconBadge: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
+  sectionTitle: { fontSize: 15, fontWeight: '800' },
 
   infoCard: {
     padding: 16,

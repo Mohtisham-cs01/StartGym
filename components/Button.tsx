@@ -14,9 +14,9 @@ export function Button({ title, variant = 'primary', loading, style, ...props }:
   const content = (
     <View style={{ height: 52, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, ...(variant === 'secondary' ? { backgroundColor: colors.border } : variant === 'danger' ? { backgroundColor: colors.danger } : {}) }}>
       {loading ? (
-        <ActivityIndicator color={variant === 'secondary' ? colors.text : '#FFFFFF'} />
+        <ActivityIndicator color={variant === 'secondary' ? colors.text : variant === 'danger' ? '#FFFFFF' : '#000000'} />
       ) : (
-        <Text style={{ color: variant === 'secondary' ? colors.text : '#FFFFFF', fontWeight: '800', fontSize: 16 }}>{title}</Text>
+        <Text style={{ color: variant === 'secondary' ? colors.text : variant === 'danger' ? '#FFFFFF' : '#000000', fontWeight: '800', fontSize: 16 }}>{title}</Text>
       )}
     </View>
   );

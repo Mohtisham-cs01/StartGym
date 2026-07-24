@@ -1,4 +1,4 @@
-import { View, Text, FlatList, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { db, subscribeToRefresh } from '../../db/client';
 import { expenses, expenseCategories } from '../../db/schema';
 import { desc } from 'drizzle-orm';
@@ -22,6 +22,7 @@ export function ExpenseList() {
 
   const [expensesData, setExpensesData] = useState<any[]>([]);
   const [categoriesData, setCategoriesData] = useState<any[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
@@ -31,6 +32,8 @@ export function ExpenseList() {
       setCategoriesData(c);
     } catch (err) {
       console.error(err);
+    } finally {
+      setLoaded(true);
     }
   }, []);
 
@@ -46,6 +49,14 @@ export function ExpenseList() {
     categoriesData?.forEach((c) => { map[c.id] = c.name; });
     return map;
   }, [categoriesData]);
+
+  if (!loaded) {
+    return (
+      <View style={styles.empty}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
 
   if (!expensesData || expensesData.length === 0) {
     return (

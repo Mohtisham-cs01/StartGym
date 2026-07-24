@@ -1,4 +1,4 @@
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { db } from '../../db/client';
@@ -28,7 +28,14 @@ export default function ReceiptScreen() {
     })();
   }, [id]);
 
-  if (!payment || !gym) return null;
+  if (!payment || !gym) {
+    return (
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <Stack.Screen options={{ headerShown: false }} />
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
 
   const data: ReceiptData = {
     gymName: gym.gymName,
@@ -148,4 +155,5 @@ const styles = StyleSheet.create({
   thankYou: { textAlign: 'center', fontWeight: '700', marginTop: 4 },
   actionBtn: { flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingVertical: 14, marginBottom: 12 },
   actionText: { fontWeight: '800', fontSize: 14 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

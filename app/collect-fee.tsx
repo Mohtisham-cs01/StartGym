@@ -1,5 +1,5 @@
-import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet, ActivityIndicator } from 'react-native';
+import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { db } from '../db/client';
 import { members } from '../db/schema';
@@ -39,7 +39,14 @@ export default function CollectFeeScreen() {
     })();
   }, [memberId]);
 
-  if (!member) return null;
+  if (!member) {
+    return (
+      <View style={[styles.center, { backgroundColor: colors.background }]}>
+        <Stack.Screen options={{ title: 'Collect Fee', presentation: 'modal' }} />
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
 
   const payableFee = calculatePayableFee(member.monthlyFee, member.discountType, member.discountValue);
   const expected = payableFee * (Number(monthsPaid) || 0);
@@ -90,6 +97,7 @@ export default function CollectFeeScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled">
+      <Stack.Screen options={{ title: 'Collect Fee', presentation: 'modal' }} />
       <View style={[styles.card, { backgroundColor: colors.card, borderRadius: radius.xxl, borderWidth: 1, borderColor: colors.border, padding: spacing.xl }, shadow('#000', 0.05, 3)]}>
         <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: 4 }}>Collect Fee</Text>
         <Text style={{ fontSize: 13, color: colors.textSecondary, marginBottom: spacing.xl }}>{member.name} · {member.memberCode}</Text>
@@ -130,4 +138,5 @@ export default function CollectFeeScreen() {
 const styles = StyleSheet.create({
   card: {},
   hintBox: { padding: 10, borderWidth: 1 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

@@ -1,5 +1,5 @@
 import { View, Text, ScrollView, Alert, StyleSheet } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Input } from '../components/Input';
 import { Button } from '../components/Button';
@@ -39,6 +39,7 @@ export default function FreezeMemberScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled">
+      <Stack.Screen options={{ title: 'Freeze Membership', presentation: 'modal' }} />
       <View style={[styles.card, { backgroundColor: colors.card, borderRadius: radius.xxl, borderWidth: 1, borderColor: colors.border, padding: spacing.xl }, shadow('#000', 0.05, 3)]}>
         <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: spacing.md }}>Freeze Membership</Text>
         <Text style={{ fontSize: 13, color: colors.textSecondary, marginBottom: spacing.xl }}>
