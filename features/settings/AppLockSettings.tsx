@@ -1,4 +1,4 @@
-import { View, Text, Switch, TouchableOpacity, Alert, StyleSheet } from 'react-native';
+import { View, Text, Switch, Alert, StyleSheet } from 'react-native';
 import { useEffect, useState } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../../constants/theme';
@@ -7,7 +7,7 @@ import { Button } from '../../components/Button';
 import { db } from '../../db/client';
 import { settings } from '../../db/schema';
 import { eq } from 'drizzle-orm';
-import { hasPin, setPin, removePin, isBiometricAvailable } from '../security/lockStore';
+import { setPin, removePin, isBiometricAvailable } from '../security/lockStore';
 
 export function AppLockSettings() {
   const { colors, radius, spacing } = useAppTheme();

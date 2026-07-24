@@ -9,7 +9,7 @@ import { settings } from '../db/schema';
 import { verifyPin, isBiometricAvailable, authenticateWithBiometrics } from '../features/security/lockStore';
 
 export function AppLockGate({ children }: { children: React.ReactNode }) {
-  const { colors, radius, spacing } = useAppTheme();
+  const { colors, spacing } = useAppTheme();
   const [pinEnabled, setPinEnabled] = useState<boolean | null>(null);
   const [locked, setLocked] = useState(false);
   const [pin, setPin] = useState('');

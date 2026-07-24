@@ -8,7 +8,7 @@ import { useAppTheme } from '../../constants/theme';
 import { formatMoney, todayStr } from '../../utils/feeCalculations';
 
 export function ReportsView() {
-  const { colors, radius, spacing, shadow } = useAppTheme();
+  const { colors, spacing, shadow } = useAppTheme();
 
   const [membersData, setMembersData] = useState<any[]>([]);
   const [freezesData, setFreezesData] = useState<any[]>([]);
@@ -72,7 +72,6 @@ export function ReportsView() {
 
     const sumIncome = (from: string, to: string) => paymentsData.filter((p) => p.paymentDate >= from && p.paymentDate <= to).reduce((s, p) => s + p.amount, 0);
     const sumExpenses = (from: string, to: string) => expensesData.filter((e) => e.date >= from && e.date <= to).reduce((s, e) => s + e.amount, 0);
-    const monthStart = new Date(currentYear, currentMonth, 1).toISOString().split('T')[0];
 
     const cashFlow = {
       today: sumIncome(today, today) - sumExpenses(today, today),

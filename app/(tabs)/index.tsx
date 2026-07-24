@@ -188,7 +188,7 @@ export default function DashboardScreen() {
         }
       >
         <View style={styles.welcomeSection}>
-          <Text style={[styles.welcomeSubtitle, { color: colors.textMuted }]}>Welcome back. Here is your gym's performance overview.</Text>
+          <Text style={[styles.welcomeSubtitle, { color: colors.textMuted }]}>Welcome back. Here is your gym&apos;s performance overview.</Text>
         </View>
 
         {/* Bento Grid: Summary Cards */}

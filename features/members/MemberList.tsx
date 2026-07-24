@@ -1,10 +1,8 @@
 import { View, Text, FlatList, TouchableOpacity, TextInput, Image, ScrollView } from 'react-native';
 import { db, subscribeToRefresh } from '../../db/client';
 import { members, freezes, payments } from '../../db/schema';
-import { like } from 'drizzle-orm';
-import { Card } from '../../components/Card';
+import { like, desc } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
-import { desc } from 'drizzle-orm';
 import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';

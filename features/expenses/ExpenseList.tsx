@@ -54,7 +54,7 @@ export function ExpenseList() {
           <Text style={{ fontSize: 40 }}>🧾</Text>
         </View>
         <Text style={[styles.emptyTitle, { color: colors.text }]}>No expenses yet</Text>
-        <Text style={[styles.emptySub, { color: colors.textMuted }]}>Tap "Add Expense" to log your first expense.</Text>
+        <Text style={[styles.emptySub, { color: colors.textMuted }]}>Tap &quot;Add Expense&quot; to log your first expense.</Text>
       </View>
     );
   }
