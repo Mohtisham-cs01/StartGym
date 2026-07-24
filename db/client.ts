@@ -2,8 +2,11 @@ import { drizzle } from 'drizzle-orm/expo-sqlite';
 import * as SQLite from 'expo-sqlite';
 import * as schema from './schema';
 
-// Open the database synchronously
-export const expoDb = SQLite.openDatabaseSync('liftdesk.db');
+// Filename bumped to v2 for the v3 spec schema rewrite (members/freezes/
+// payments/activityLogs) — guarantees every dev environment (Expo Go, dev
+// client, simulators) starts from a clean file instead of colliding with
+// tables left over from the old schema or earlier migration-baseline resets.
+export const expoDb = SQLite.openDatabaseSync('liftdesk-v2.db');
 
 // Create the Drizzle instance with live queries enabled
 export const db = drizzle(expoDb, { 

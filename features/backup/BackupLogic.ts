@@ -8,7 +8,7 @@ import { eq } from 'drizzle-orm';
 import { logActivity } from '../../db/activityLog';
 import { PHOTOS_DIR } from '../../utils/imagePicker';
 
-const DB_PATH = `${FileSystem.documentDirectory}SQLite/liftdesk.db`;
+const DB_PATH = `${FileSystem.documentDirectory}SQLite/liftdesk-v2.db`;
 
 async function listPhotoFiles(): Promise<string[]> {
   const info = await FileSystem.getInfoAsync(PHOTOS_DIR);
