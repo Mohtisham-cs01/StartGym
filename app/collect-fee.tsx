@@ -1,0 +1,133 @@
+import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { db } from '../db/client';
+import { members } from '../db/schema';
+import { eq } from 'drizzle-orm';
+import { Input } from '../components/Input';
+import { Button } from '../components/Button';
+import { useAppTheme } from '../constants/theme';
+import { calculatePayableFee, todayStr } from '../utils/feeCalculations';
+import { collectFee, PaymentMethod, PaymentType } from '../features/payments/PaymentActions';
+
+const PAYMENT_METHODS: PaymentMethod[] = ['cash', 'jazzcash', 'easypaisa'];
+const PAYMENT_TYPES: PaymentType[] = ['full', 'partial', 'advance'];
+
+export default function CollectFeeScreen() {
+  const { memberId } = useLocalSearchParams();
+  const router = useRouter();
+  const { colors, radius, spacing, shadow } = useAppTheme();
+
+  const [member, setMember] = useState<any>(null);
+  const [amountReceived, setAmountReceived] = useState('');
+  const [monthsPaid, setMonthsPaid] = useState('1');
+  const [paymentDate, setPaymentDate] = useState(todayStr());
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const [paymentType, setPaymentType] = useState<PaymentType>('full');
+  const [notes, setNotes] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      const rows = await db.select().from(members).where(eq(members.id, Number(memberId)));
+      if (rows.length > 0) {
+        const m = rows[0];
+        setMember(m);
+        const payable = calculatePayableFee(m.monthlyFee, m.discountType, m.discountValue);
+        setAmountReceived(String(Math.round(payable)));
+      }
+    })();
+  }, [memberId]);
+
+  if (!member) return null;
+
+  const payableFee = calculatePayableFee(member.monthlyFee, member.discountType, member.discountValue);
+  const expected = payableFee * (Number(monthsPaid) || 0);
+
+  const onSubmit = async () => {
+    const amount = Number(amountReceived);
+    const months = Number(monthsPaid);
+    if (!amount || amount <= 0) {
+      Alert.alert('Invalid Amount', 'Enter the amount received.');
+      return;
+    }
+    if (!months || months <= 0) {
+      Alert.alert('Invalid Months', 'Enter how many months this payment covers.');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const { paymentId } = await collectFee({
+        memberId: member.id,
+        amountReceived: amount,
+        monthsPaid: months,
+        paymentDate,
+        paymentMethod,
+        paymentType,
+        notes: notes || null,
+      });
+      router.replace(`/receipt/${paymentId}`);
+    } catch (error) {
+      Alert.alert('Failed to Collect Fee', error instanceof Error ? error.message : 'Unexpected error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const Chip = ({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) => (
+    <TouchableOpacity
+      onPress={onPress}
+      style={{
+        flex: 1, paddingVertical: 10, alignItems: 'center',
+        borderRadius: radius.md,
+        backgroundColor: active ? colors.primary : colors.surfaceAlt,
+        borderWidth: 1, borderColor: active ? colors.primary : colors.border,
+      }}
+    >
+      <Text style={{ fontWeight: '700', fontSize: 12, color: active ? '#000' : colors.textSecondary, textTransform: 'capitalize' }}>{label}</Text>
+    </TouchableOpacity>
+  );
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled">
+      <View style={[styles.card, { backgroundColor: colors.card, borderRadius: radius.xxl, borderWidth: 1, borderColor: colors.border, padding: spacing.xl }, shadow('#000', 0.05, 3)]}>
+        <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: 4 }}>Collect Fee</Text>
+        <Text style={{ fontSize: 13, color: colors.textSecondary, marginBottom: spacing.xl }}>{member.name} · {member.memberCode}</Text>
+
+        <View style={[styles.hintBox, { backgroundColor: `${colors.primary}12`, borderColor: `${colors.primary}30`, borderRadius: radius.md, marginBottom: spacing.lg }]}>
+          <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '600' }}>
+            Monthly payable fee: PKR {Math.round(payableFee)}{'\n'}Expected for {monthsPaid || 0} month(s): PKR {Math.round(expected)}
+            {member.creditBalance !== 0 ? `\nCurrent ${member.creditBalance > 0 ? 'credit' : 'balance due'}: PKR ${Math.abs(member.creditBalance)}` : ''}
+          </Text>
+        </View>
+
+        <Input label="Amount Received (PKR)" keyboardType="numeric" value={amountReceived} onChangeText={setAmountReceived} />
+        <Input label="Months Paid" keyboardType="numeric" value={monthsPaid} onChangeText={setMonthsPaid} />
+        <Input label="Payment Date (YYYY-MM-DD)" value={paymentDate} onChangeText={setPaymentDate} />
+
+        <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 }}>Payment Method</Text>
+        <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
+          {PAYMENT_METHODS.map((m) => (
+            <Chip key={m} label={m} active={paymentMethod === m} onPress={() => setPaymentMethod(m)} />
+          ))}
+        </View>
+
+        <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 }}>Payment Type</Text>
+        <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
+          {PAYMENT_TYPES.map((t) => (
+            <Chip key={t} label={t} active={paymentType === t} onPress={() => setPaymentType(t)} />
+          ))}
+        </View>
+
+        <Input label="Notes (Optional)" value={notes} onChangeText={setNotes} multiline style={{ height: 80, paddingTop: 14 }} />
+
+        <Button title="Collect Fee & Generate Receipt" onPress={onSubmit} loading={submitting} style={{ marginTop: 12 }} />
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {},
+  hintBox: { padding: 10, borderWidth: 1 },
+});

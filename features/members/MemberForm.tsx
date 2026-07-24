@@ -1,26 +1,31 @@
-import { View, ScrollView, Text, TouchableOpacity, Image, StyleSheet, Alert, Modal, FlatList } from 'react-native';
+import { View, ScrollView, Text, TouchableOpacity, Image, StyleSheet, Alert, Modal } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Input } from '../../components/Input';
 import { Button } from '../../components/Button';
 import { db, refreshDatabase } from '../../db/client';
-import { members, feeRecords } from '../../db/schema';
+import { members } from '../../db/schema';
+import { generateMemberCode } from '../../db/idGenerators';
+import { logActivity } from '../../db/activityLog';
 import { useRouter } from 'expo-router';
 import { pickMemberPhoto } from '../../utils/imagePicker';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { useAppTheme } from '../../constants/theme';
+import { addMonths } from '../../utils/feeCalculations';
+import type { DiscountType } from '../../utils/feeCalculations';
 
-const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-const shortMonths = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const memberSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   phone: z.string().min(1, 'Phone is required'),
-  email: z.string().email('Invalid email').optional().or(z.literal('')),
+  address: z.string().optional(),
   monthlyFee: z.string().min(1, 'Monthly fee is required'),
   joinDate: z.string().min(1, 'Joining date is required'),
+  discountValue: z.string().optional(),
+  notes: z.string().optional(),
 });
 
 type MemberFormData = z.infer<typeof memberSchema>;
@@ -49,7 +54,7 @@ function DatePickerModal({
   const [selectedDay, setSelectedDay] = useState(initial.getDate());
 
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-  const firstDayOfWeek = new Date(viewYear, viewMonth, 1).getDay(); // 0=Sun
+  const firstDayOfWeek = new Date(viewYear, viewMonth, 1).getDay();
   const days: (number | null)[] = [...Array(firstDayOfWeek).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
 
   const prevMonth = () => {
@@ -76,8 +81,6 @@ function DatePickerModal({
     <Modal visible={visible} transparent animationType="slide">
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' }}>
         <View style={{ backgroundColor: colors.card, borderTopLeftRadius: radius.xxl, borderTopRightRadius: radius.xxl, padding: spacing.xl, paddingBottom: spacing.xxl }}>
-          
-          {/* Header */}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xl }}>
             <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>Select Joining Date</Text>
             <TouchableOpacity onPress={onClose}>
@@ -85,7 +88,6 @@ function DatePickerModal({
             </TouchableOpacity>
           </View>
 
-          {/* Month/Year navigation */}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.lg }}>
             <TouchableOpacity onPress={prevMonth} style={{ padding: 8, borderRadius: radius.md, backgroundColor: colors.surfaceAlt }}>
               <MaterialIcons name="chevron-left" size={22} color={colors.text} />
@@ -98,14 +100,12 @@ function DatePickerModal({
             </TouchableOpacity>
           </View>
 
-          {/* Day of week labels */}
           <View style={{ flexDirection: 'row', marginBottom: 6 }}>
-            {['Su','Mo','Tu','We','Th','Fr','Sa'].map(d => (
+            {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => (
               <Text key={d} style={{ flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '700', color: colors.textMuted }}>{d}</Text>
             ))}
           </View>
 
-          {/* Days grid */}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
             {days.map((day, idx) => {
               const isSelected = day === selectedDay;
@@ -134,13 +134,12 @@ function DatePickerModal({
             })}
           </View>
 
-          {/* Confirm button */}
           <TouchableOpacity
             onPress={confirm}
             style={{ marginTop: spacing.lg, backgroundColor: colors.primary, borderRadius: radius.xl, padding: spacing.lg, alignItems: 'center' }}
           >
             <Text style={{ fontWeight: '800', fontSize: 15, color: '#000' }}>
-              Confirm — {String(selectedDay).padStart(2,'0')} {shortMonths[viewMonth]} {viewYear}
+              Confirm — {String(selectedDay).padStart(2, '0')} {shortMonths[viewMonth]} {viewYear}
             </Text>
           </TouchableOpacity>
         </View>
@@ -155,19 +154,32 @@ export function MemberForm() {
   const { colors, radius, spacing, shadow } = useAppTheme();
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [showDatePicker, setShowDatePicker] = useState(false);
+  const [discountType, setDiscountType] = useState<DiscountType>('none');
 
   const { control, handleSubmit, setValue, watch, formState: { errors, isSubmitting } } = useForm<MemberFormData>({
     resolver: zodResolver(memberSchema),
     defaultValues: {
       name: '',
       phone: '',
-      email: '',
+      address: '',
       monthlyFee: '',
       joinDate: new Date().toISOString().split('T')[0],
+      discountValue: '',
+      notes: '',
     }
   });
 
   const joinDate = watch('joinDate');
+  const monthlyFee = watch('monthlyFee');
+  const discountValue = watch('discountValue');
+
+  const payableFee = (() => {
+    const fee = Number(monthlyFee) || 0;
+    const disc = Number(discountValue) || 0;
+    if (discountType === 'flat') return Math.max(0, fee - disc);
+    if (discountType === 'percent') return Math.max(0, fee - (fee * disc) / 100);
+    return fee;
+  })();
 
   const formatDisplayDate = (dateStr: string) => {
     if (!dateStr) return 'Select date...';
@@ -182,32 +194,26 @@ export function MemberForm() {
 
   const onSubmit = async (data: MemberFormData) => {
     try {
-      const joinDateObj = new Date(data.joinDate);
-      const dueDateObj = new Date(joinDateObj);
-      dueDateObj.setMonth(dueDateObj.getMonth() + 1);
-      const dueDate = dueDateObj.toISOString().split('T')[0];
-      const dueMonth = monthNames[dueDateObj.getMonth()];
-      const dueYear = dueDateObj.getFullYear();
+      const dueDate = addMonths(data.joinDate, 1);
+      const memberCode = await generateMemberCode();
 
       const insertResult = await db.insert(members).values({
+        memberCode,
         name: data.name,
         phone: data.phone,
-        email: data.email || null,
+        address: data.address || null,
+        joinDate: data.joinDate,
         monthlyFee: Number(data.monthlyFee),
-        joinDate: joinDateObj.toISOString(),
-        photo: photoUri,
+        discountType,
+        discountValue: Number(data.discountValue) || 0,
+        dueDate,
+        status: 'active',
+        isArchived: false,
+        notes: data.notes || null,
+        photoUri,
       }).returning({ id: members.id });
 
-      const newMemberId = insertResult[0].id;
-
-      await db.insert(feeRecords).values({
-        memberId: newMemberId,
-        month: dueMonth,
-        year: dueYear,
-        amount: Number(data.monthlyFee),
-        status: 'Unpaid',
-        dueDate,
-      }).returning({ id: feeRecords.id });
+      await logActivity('member_added', `${data.name} (${memberCode}) added`, 'member', insertResult[0].id);
 
       refreshDatabase();
       router.back();
@@ -221,7 +227,6 @@ export function MemberForm() {
     <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled">
       <View style={[styles.card, { backgroundColor: colors.card, borderRadius: radius.xxl, borderWidth: 1, borderColor: colors.border }, shadow('#000', 0.05, 3)]}>
 
-        {/* Photo */}
         <View style={styles.photoContainer}>
           <TouchableOpacity onPress={pickImage} style={[styles.photoBtn, { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border }]}>
             {photoUri
@@ -241,9 +246,9 @@ export function MemberForm() {
             <Input label="Phone Number" placeholder="0300 1234567" keyboardType="phone-pad" value={value} onChangeText={onChange} error={errors.phone?.message} />
           )}
         />
-        <Controller control={control} name="email"
+        <Controller control={control} name="address"
           render={({ field: { onChange, value } }) => (
-            <Input label="Email (Optional)" placeholder="ali@example.com" keyboardType="email-address" value={value} onChangeText={onChange} error={errors.email?.message} autoCapitalize="none" />
+            <Input label="Address (Optional)" placeholder="Street, City" value={value} onChangeText={onChange} error={errors.address?.message} />
           )}
         />
 
@@ -254,6 +259,53 @@ export function MemberForm() {
             <Input label="Monthly Fee (PKR)" placeholder="5000" keyboardType="numeric" value={value ? value.toString() : ''} onChangeText={onChange} error={errors.monthlyFee?.message} />
           )}
         />
+
+        {/* Discount */}
+        <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6, marginLeft: 2 }}>Discount</Text>
+        <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
+          {(['none', 'flat', 'percent'] as DiscountType[]).map((type) => {
+            const active = discountType === type;
+            return (
+              <TouchableOpacity
+                key={type}
+                onPress={() => setDiscountType(type)}
+                style={{
+                  flex: 1, paddingVertical: 10, alignItems: 'center',
+                  borderRadius: radius.md,
+                  backgroundColor: active ? colors.primary : colors.surfaceAlt,
+                  borderWidth: 1, borderColor: active ? colors.primary : colors.border,
+                }}
+              >
+                <Text style={{ fontWeight: '700', fontSize: 12, color: active ? '#000' : colors.textSecondary }}>
+                  {type === 'none' ? 'No Discount' : type === 'flat' ? 'Flat (Rs)' : 'Percent (%)'}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {discountType !== 'none' && (
+          <Controller control={control} name="discountValue"
+            render={({ field: { onChange, value } }) => (
+              <Input
+                label={discountType === 'flat' ? 'Discount Amount (Rs)' : 'Discount (%)'}
+                placeholder={discountType === 'flat' ? '500' : '10'}
+                keyboardType="numeric"
+                value={value}
+                onChangeText={onChange}
+              />
+            )}
+          />
+        )}
+
+        {Number(monthlyFee) > 0 && (
+          <View style={[styles.hintBox, { backgroundColor: `${colors.primary}12`, borderColor: `${colors.primary}30`, borderRadius: radius.md, marginBottom: spacing.lg }]}>
+            <MaterialIcons name="payments" size={15} color={colors.primary} />
+            <Text style={[styles.hintText, { color: colors.primary }]}>
+              Payable Fee: PKR {Math.round(payableFee)}
+            </Text>
+          </View>
+        )}
 
         {/* Date Picker Button */}
         <View style={{ marginBottom: spacing.lg }}>
@@ -284,7 +336,12 @@ export function MemberForm() {
           )}
         </View>
 
-        {/* Info hint */}
+        <Controller control={control} name="notes"
+          render={({ field: { onChange, value } }) => (
+            <Input label="Notes (Optional)" placeholder="Additional details..." value={value} onChangeText={onChange} multiline style={{ height: 90, paddingTop: 14 }} />
+          )}
+        />
+
         <View style={[styles.hintBox, { backgroundColor: `${colors.primary}12`, borderColor: `${colors.primary}30`, borderRadius: radius.md }]}>
           <MaterialIcons name="info-outline" size={15} color={colors.primary} />
           <Text style={[styles.hintText, { color: colors.primary }]}>
@@ -295,7 +352,6 @@ export function MemberForm() {
         <Button title="Save Member" onPress={handleSubmit(onSubmit)} loading={isSubmitting} style={{ marginTop: 12, marginBottom: 12 }} />
       </View>
 
-      {/* Date Picker Modal */}
       <DatePickerModal
         visible={showDatePicker}
         value={joinDate}

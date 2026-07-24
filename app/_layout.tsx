@@ -23,6 +23,9 @@ export default function RootLayout() {
         <Stack.Screen name="edit-member" options={{ presentation: 'modal' }} />
         <Stack.Screen name="add-expense" options={{ presentation: 'modal' }} />
         <Stack.Screen name="edit-expense" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="freeze-member" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="collect-fee" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="receipt/[id]" options={{ headerShown: false }} />
       </Stack>
       <StatusBar style="auto" />
     </ThemeProvider>

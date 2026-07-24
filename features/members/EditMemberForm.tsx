@@ -6,6 +6,7 @@ import { Input } from '../../components/Input';
 import { Button } from '../../components/Button';
 import { db, refreshDatabase } from '../../db/client';
 import { members } from '../../db/schema';
+import { logActivity } from '../../db/activityLog';
 import { useRouter } from 'expo-router';
 import { pickMemberPhoto } from '../../utils/imagePicker';
 import { MaterialIcons } from '@expo/vector-icons';
@@ -13,12 +14,15 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useState, useEffect } from 'react';
 import { eq } from 'drizzle-orm';
 import { useAppTheme } from '../../constants/theme';
+import type { DiscountType } from '../../utils/feeCalculations';
 
 const editMemberSchema = z.object({
   name: z.string().min(1, 'Name is required'),
   phone: z.string().min(1, 'Phone is required'),
-  email: z.string().email('Invalid email').optional().or(z.literal('')),
+  address: z.string().optional(),
   monthlyFee: z.string().min(1, 'Monthly fee is required'),
+  discountValue: z.string().optional(),
+  notes: z.string().optional(),
 });
 
 type EditMemberFormData = z.infer<typeof editMemberSchema>;
@@ -28,6 +32,8 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
   const { colors, gradients, radius, spacing } = useAppTheme();
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [discountType, setDiscountType] = useState<DiscountType>('none');
+  const [status, setStatus] = useState<'active' | 'inactive'>('active');
 
   const { control, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<EditMemberFormData>({
     resolver: zodResolver(editMemberSchema),
@@ -42,10 +48,14 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
           reset({
             name: member.name,
             phone: member.phone,
-            email: member.email || '',
+            address: member.address || '',
             monthlyFee: member.monthlyFee.toString(),
+            discountValue: member.discountValue ? member.discountValue.toString() : '',
+            notes: member.notes || '',
           });
-          setPhotoUri(member.photo);
+          setDiscountType(member.discountType as DiscountType);
+          setStatus(member.status as 'active' | 'inactive');
+          setPhotoUri(member.photoUri);
         } else {
           Alert.alert('Error', 'Member not found');
           router.back();
@@ -70,15 +80,19 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
         .set({
           name: data.name,
           phone: data.phone,
-          email: data.email || null,
+          address: data.address || null,
           monthlyFee: Number(data.monthlyFee),
-          photo: photoUri,
+          discountType,
+          discountValue: Number(data.discountValue) || 0,
+          notes: data.notes || null,
+          status,
+          photoUri,
+          updatedAt: new Date().toISOString(),
         })
         .where(eq(members.id, memberId));
 
-      // Force refresh live queries globally
+      await logActivity('member_updated', `${data.name} updated`, 'member', memberId);
       refreshDatabase();
-
       router.back();
     } catch (error) {
       console.error(error);
@@ -116,35 +130,85 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
         <Text style={{ color: colors.textSecondary, marginTop: spacing.sm, fontSize: 13 }}>Change Photo</Text>
       </View>
 
-      <Controller
-        control={control}
-        name="name"
+      <Controller control={control} name="name"
         render={({ field: { onChange, value } }) => (
           <Input label="Full Name" placeholder="Ali Raza" value={value} onChangeText={onChange} error={errors.name?.message} />
         )}
       />
-
-      <Controller
-        control={control}
-        name="phone"
+      <Controller control={control} name="phone"
         render={({ field: { onChange, value } }) => (
           <Input label="Phone Number" placeholder="0300 1234567" keyboardType="phone-pad" value={value} onChangeText={onChange} error={errors.phone?.message} />
         )}
       />
-
-      <Controller
-        control={control}
-        name="email"
+      <Controller control={control} name="address"
         render={({ field: { onChange, value } }) => (
-          <Input label="Email (Optional)" placeholder="ali@example.com" keyboardType="email-address" value={value} onChangeText={onChange} error={errors.email?.message} autoCapitalize="none" />
+          <Input label="Address (Optional)" placeholder="Street, City" value={value} onChangeText={onChange} error={errors.address?.message} />
+        )}
+      />
+      <Controller control={control} name="monthlyFee"
+        render={({ field: { onChange, value } }) => (
+          <Input label="Monthly Fee" placeholder="5000" keyboardType="numeric" value={value} onChangeText={onChange} error={errors.monthlyFee?.message} />
         )}
       />
 
-      <Controller
-        control={control}
-        name="monthlyFee"
+      {/* Discount */}
+      <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 }}>Discount</Text>
+      <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
+        {(['none', 'flat', 'percent'] as DiscountType[]).map((type) => {
+          const active = discountType === type;
+          return (
+            <TouchableOpacity
+              key={type}
+              onPress={() => setDiscountType(type)}
+              style={{
+                flex: 1, paddingVertical: 10, alignItems: 'center',
+                borderRadius: radius.md,
+                backgroundColor: active ? colors.primary : colors.surfaceAlt,
+                borderWidth: 1, borderColor: active ? colors.primary : colors.border,
+              }}
+            >
+              <Text style={{ fontWeight: '700', fontSize: 12, color: active ? '#000' : colors.textSecondary }}>
+                {type === 'none' ? 'No Discount' : type === 'flat' ? 'Flat (Rs)' : 'Percent (%)'}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+      {discountType !== 'none' && (
+        <Controller control={control} name="discountValue"
+          render={({ field: { onChange, value } }) => (
+            <Input label={discountType === 'flat' ? 'Discount Amount (Rs)' : 'Discount (%)'} keyboardType="numeric" value={value} onChangeText={onChange} />
+          )}
+        />
+      )}
+
+      {/* Status */}
+      <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 }}>Status</Text>
+      <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
+        {(['active', 'inactive'] as const).map((s) => {
+          const active = status === s;
+          return (
+            <TouchableOpacity
+              key={s}
+              onPress={() => setStatus(s)}
+              style={{
+                flex: 1, paddingVertical: 10, alignItems: 'center',
+                borderRadius: radius.md,
+                backgroundColor: active ? colors.primary : colors.surfaceAlt,
+                borderWidth: 1, borderColor: active ? colors.primary : colors.border,
+              }}
+            >
+              <Text style={{ fontWeight: '700', fontSize: 12, color: active ? '#000' : colors.textSecondary }}>
+                {s === 'active' ? 'Active' : 'Inactive'}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+
+      <Controller control={control} name="notes"
         render={({ field: { onChange, value } }) => (
-          <Input label="Monthly Fee" placeholder="5000" keyboardType="numeric" value={value} onChangeText={onChange} error={errors.monthlyFee?.message} />
+          <Input label="Notes (Optional)" value={value} onChangeText={onChange} multiline style={{ height: 90, paddingTop: 14 }} />
         )}
       />
 

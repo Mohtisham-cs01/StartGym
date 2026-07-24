@@ -46,7 +46,8 @@
           "icon": "./assets/images/loogo.png",
           "color": "#4F46E5"
         }
-      ]
+      ],
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

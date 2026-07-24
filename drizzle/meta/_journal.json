@@ -5,22 +5,8 @@
     {
       "idx": 0,
       "version": "6",
-      "when": 1784282169967,
-      "tag": "0000_lively_silk_fever",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "6",
-      "when": 1784325114219,
-      "tag": "0001_far_marvex",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "6",
-      "when": 1784366163987,
-      "tag": "0002_fast_nitro",
+      "when": 1784908593548,
+      "tag": "0000_striped_shinko_yamashiro",
       "breakpoints": true
     }
   ]

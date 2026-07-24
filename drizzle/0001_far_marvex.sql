@@ -1,1 +1,0 @@
-ALTER TABLE `fee_records` ADD `notification_id` text;

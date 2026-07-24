@@ -1,1 +1,0 @@
-ALTER TABLE `fee_records` DROP COLUMN `notification_id`;

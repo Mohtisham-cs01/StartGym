@@ -1,7 +1,6 @@
 import { View, Text, FlatList, TouchableOpacity, TextInput, Image, ScrollView } from 'react-native';
-import { useLiveQuery } from 'drizzle-orm/expo-sqlite';
-import { db, refreshDatabase, subscribeToRefresh } from '../../db/client';
-import { members, feeRecords } from '../../db/schema';
+import { db, subscribeToRefresh } from '../../db/client';
+import { members, freezes } from '../../db/schema';
 import { Card } from '../../components/Card';
 import { MaterialIcons } from '@expo/vector-icons';
 import { desc } from 'drizzle-orm';
@@ -9,25 +8,28 @@ import { useState, useMemo, useEffect } from 'react';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppTheme } from '../../constants/theme';
+import { todayStr } from '../../utils/feeCalculations';
 
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback } from 'react';
+
+type FilterType = 'All' | 'Active' | 'Inactive' | 'Overdue' | 'Frozen' | 'Archived';
 
 export function MemberList() {
   const router = useRouter();
   const { colors, gradients, radius, spacing, shadow } = useAppTheme();
   const [searchQuery, setSearchQuery] = useState('');
-  const [filter, setFilter] = useState<'All' | 'Active' | 'Unpaid' | 'Overdue'>('All');
+  const [filter, setFilter] = useState<FilterType>('All');
 
   const [membersData, setMembersData] = useState<any[]>([]);
-  const [feesData, setFeesData] = useState<any[]>([]);
+  const [freezesData, setFreezesData] = useState<any[]>([]);
 
   const fetchData = async () => {
     try {
       const m = await db.select().from(members).orderBy(desc(members.createdAt));
-      const f = await db.select().from(feeRecords);
+      const f = await db.select().from(freezes);
       setMembersData(m);
-      setFeesData(f);
+      setFreezesData(f);
     } catch (error) {
       console.error(error);
     }
@@ -46,55 +48,42 @@ export function MemberList() {
     return unsubscribe;
   }, []);
 
+  const today = todayStr();
+
   const filteredMembers = useMemo(() => {
-    if (!membersData || !feesData) return [];
+    if (!membersData) return [];
 
     const membersWithStatus = membersData.map((m) => {
-      const memberFees = feesData
-        .filter((f) => f.memberId === m.id)
-        .sort((a, b) => new Date(b.dueDate).getTime() - new Date(a.dueDate).getTime());
+      const isFrozen = freezesData.some((fz) => fz.memberId === m.id && fz.startDate <= today && fz.endDate >= today);
+      const isOverdue = !m.isArchived && m.status === 'active' && !isFrozen && m.dueDate < today;
+      let derivedStatus: FilterType = 'Active';
+      if (m.isArchived) derivedStatus = 'Archived';
+      else if (isFrozen) derivedStatus = 'Frozen';
+      else if (isOverdue) derivedStatus = 'Overdue';
+      else if (m.status === 'inactive') derivedStatus = 'Inactive';
 
-      const latestFee = memberFees[0];
-      let status = 'Unknown';
-      let monthlyFee = m.monthlyFee || 0;
-      if (latestFee) {
-        monthlyFee = latestFee.amount;
-        if (latestFee.status === 'Paid') {
-          status = 'Active';
-        } else {
-          const today = new Date();
-          today.setHours(0, 0, 0, 0);
-          const dueDate = new Date(latestFee.dueDate);
-          const timeDiff = dueDate.getTime() - today.getTime();
-          const daysUntilDue = timeDiff / (1000 * 3600 * 24);
-
-          if (daysUntilDue > 5) {
-            status = 'Active';
-          } else if (dueDate < today) {
-            status = 'Overdue';
-          } else {
-            status = 'Unpaid';
-          }
-        }
-      }
-
-      return { ...m, derivedStatus: status, monthlyFee };
+      return { ...m, derivedStatus, isFrozen, isOverdue };
     });
 
     return membersWithStatus.filter((m) => {
-      const matchesSearch = m.name.toLowerCase().includes(searchQuery.toLowerCase()) || m.phone.includes(searchQuery);
-      const matchesFilter = filter === 'All' || m.derivedStatus === filter;
+      const q = searchQuery.toLowerCase();
+      const matchesSearch =
+        m.name.toLowerCase().includes(q) || m.phone.includes(searchQuery) || (m.memberCode || '').toLowerCase().includes(q);
+      const matchesFilter =
+        filter === 'All' ? m.derivedStatus !== 'Archived' : m.derivedStatus === filter;
       return matchesSearch && matchesFilter;
     });
-  }, [membersData, feesData, searchQuery, filter]);
+  }, [membersData, freezesData, searchQuery, filter, today]);
 
-  const statusColors = (status: string) => {
-    if (status === 'Active' || status === 'Paid') return { bg: `${colors.primary}20`, fg: colors.primary, label: 'ACTIVE' };
+  const statusColors = (status: FilterType) => {
+    if (status === 'Active') return { bg: `${colors.primary}20`, fg: colors.primary, label: 'ACTIVE' };
     if (status === 'Overdue') return { bg: `${colors.danger}20`, fg: colors.danger, label: 'OVERDUE' };
-    return { bg: `${colors.danger}20`, fg: colors.danger, label: 'UNPAID' };
+    if (status === 'Frozen') return { bg: `${colors.warning}20`, fg: colors.warning, label: 'FROZEN' };
+    if (status === 'Archived') return { bg: `${colors.textMuted}20`, fg: colors.textMuted, label: 'ARCHIVED' };
+    return { bg: `${colors.textMuted}20`, fg: colors.textMuted, label: 'INACTIVE' };
   };
 
-  const FilterChip = ({ label }: { label: 'All' | 'Active' | 'Unpaid' | 'Overdue' }) => {
+  const FilterChip = ({ label }: { label: FilterType }) => {
     const active = filter === label;
     return (
       <TouchableOpacity
@@ -117,9 +106,7 @@ export function MemberList() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: colors.background }}>
-      {/* Search & Filters */}
       <View style={{ paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.md }}>
-        {/* Search Bar */}
         <View
           style={{
             backgroundColor: colors.surfaceContainerLow,
@@ -137,24 +124,25 @@ export function MemberList() {
           <MaterialIcons name="search" size={24} color={colors.border} />
           <TextInput
             style={{ flex: 1, marginLeft: spacing.md, color: colors.text, fontSize: 16 }}
-            placeholder="Search members by name or phone..."
+            placeholder="Search by name, phone, or member ID..."
             placeholderTextColor={colors.textMuted}
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
         </View>
 
-        {/* Filter Chips */}
-        <ScrollView 
-          horizontal 
+        <ScrollView
+          horizontal
           showsHorizontalScrollIndicator={false}
           style={{ flexDirection: 'row' }}
           contentContainerStyle={{ gap: spacing.sm }}
         >
           <FilterChip label="All" />
           <FilterChip label="Active" />
-          <FilterChip label="Unpaid" />
           <FilterChip label="Overdue" />
+          <FilterChip label="Frozen" />
+          <FilterChip label="Inactive" />
+          <FilterChip label="Archived" />
         </ScrollView>
       </View>
 
@@ -178,8 +166,8 @@ export function MemberList() {
           renderItem={({ item }) => {
             const sc = statusColors(item.derivedStatus);
             return (
-              <TouchableOpacity 
-                onPress={() => router.push(`/member/${item.id}`)} 
+              <TouchableOpacity
+                onPress={() => router.push(`/member/${item.id}`)}
                 activeOpacity={0.85}
                 style={{ marginBottom: spacing.md }}
               >
@@ -197,24 +185,23 @@ export function MemberList() {
                     shadow('#000', 0.06, 2),
                   ]}
                 >
-                  {/* Avatar */}
                   <View
                     style={{
-                      width: 56, 
-                      height: 56, 
+                      width: 56,
+                      height: 56,
                       borderRadius: radius.xl,
-                      alignItems: 'center', 
-                      justifyContent: 'center', 
+                      alignItems: 'center',
+                      justifyContent: 'center',
                       marginRight: spacing.lg,
                       overflow: 'hidden',
                       backgroundColor: colors.primaryMuted,
                     }}
                   >
-                    {item.photo ? (
-                      <Image source={{ uri: item.photo }} style={{ width: '100%', height: '100%' }} />
+                    {item.photoUri ? (
+                      <Image source={{ uri: item.photoUri }} style={{ width: '100%', height: '100%' }} />
                     ) : (
-                      <LinearGradient 
-                        colors={gradients.avatar as unknown as [string, string, ...string[]]} 
+                      <LinearGradient
+                        colors={gradients.avatar as unknown as [string, string, ...string[]]}
                         style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}
                       >
                         <Text style={{ color: '#000000', fontWeight: '700', fontSize: 20 }}>
@@ -224,30 +211,30 @@ export function MemberList() {
                     )}
                   </View>
 
-                  {/* Info */}
                   <View className="flex-1">
-                    <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: 4 }}>
+                    <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: 2 }}>
                       {item.name}
                     </Text>
-                    <Text style={{ fontSize: 14, color: colors.textMuted }}>
-                      {item.phone}
+                    <Text style={{ fontSize: 12, color: colors.textMuted, marginBottom: 4 }}>
+                      {item.memberCode} · {item.phone}
                     </Text>
+                    {item.creditBalance > 0 ? (
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primary }}>Credit: PKR {item.creditBalance}</Text>
+                    ) : null}
                   </View>
 
-                  {/* Status & Fee */}
                   <View style={{ alignItems: 'flex-end' }}>
                     <Text style={{ fontSize: 12, fontWeight: '600', color: colors.textSecondary, letterSpacing: 1, marginBottom: 4 }}>
                       PKR {item.monthlyFee}/mo
                     </Text>
-                    {/* Status Badge */}
-                    <View style={{ 
-                      paddingHorizontal: spacing.sm, 
-                      paddingVertical: 2, 
-                      borderRadius: radius.pill, 
-                      backgroundColor: sc.bg 
+                    <View style={{
+                      paddingHorizontal: spacing.sm,
+                      paddingVertical: 2,
+                      borderRadius: radius.pill,
+                      backgroundColor: sc.bg
                     }}>
-                      <Text style={{ 
-                        color: sc.fg, 
+                      <Text style={{
+                        color: sc.fg,
                         fontSize: 10, fontWeight: '700', letterSpacing: 1
                       }}>
                         {sc.label}
