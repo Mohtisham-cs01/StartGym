@@ -180,13 +180,15 @@ export default function MemberDetailScreen() {
         {/* Quick actions */}
         <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xl }}>
           <TouchableOpacity
+            activeOpacity={0.85}
             onPress={() => router.push(`/collect-fee?memberId=${memberId}` as any)}
-            style={[styles.actionBtn, { backgroundColor: colors.primary, borderRadius: radius.lg }]}
+            style={[styles.actionBtn, { backgroundColor: colors.primary, borderRadius: radius.lg }, shadow(colors.primary, 0.25, 4)]}
           >
             <MaterialIcons name="payments" size={18} color="#000" />
             <Text style={[styles.actionBtnText, { color: '#000' }]}>Collect Fee</Text>
           </TouchableOpacity>
           <TouchableOpacity
+            activeOpacity={0.85}
             onPress={() => router.push(`/freeze-member?memberId=${memberId}` as any)}
             style={[styles.actionBtn, { backgroundColor: colors.surfaceContainerLow, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border }]}
           >

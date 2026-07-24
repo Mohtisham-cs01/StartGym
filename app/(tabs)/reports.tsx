@@ -13,7 +13,7 @@ export default function ReportsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <AppHeader title="Reports" icon="bar-chart" />
+      <AppHeader title="Reports" subtitle="Income, expenses, and cash flow" icon="bar-chart" />
 
       <View style={{ flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.xl, marginBottom: spacing.md }}>
         {(['reports', 'expenses'] as const).map((t) => {

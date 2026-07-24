@@ -12,7 +12,7 @@ export default function MembersScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <AppHeader title="Members" icon="people" />
+      <AppHeader title="Members" subtitle="Manage members, fees, and freezes" icon="people" />
 
       {/* Member List */}
       <MemberList />

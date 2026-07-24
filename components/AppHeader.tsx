@@ -6,21 +6,25 @@ import { useRouter } from 'expo-router';
 
 type AppHeaderProps = {
   title: string;
+  subtitle?: string;
   icon?: keyof typeof MaterialIcons.glyphMap;
   showAddButton?: boolean;
   addRoute?: string;
   addButtonLabel?: string;
 };
 
-export function AppHeader({ title, icon = 'dashboard', showAddButton = false, addRoute, addButtonLabel = 'Add' }: AppHeaderProps) {
+export function AppHeader({ title, subtitle, icon = 'dashboard', showAddButton = false, addRoute, addButtonLabel = 'Add' }: AppHeaderProps) {
   const { colors, radius, spacing } = useAppTheme();
   const router = useRouter();
 
   return (
-    <View style={[styles.header, { backgroundColor: colors.surfaceContainerLow }]}>
+    <View style={[styles.header, { backgroundColor: colors.surfaceContainerLow, borderBottomColor: colors.border }]}>
       <SafeAreaView edges={['top']} style={styles.headerInner}>
         <View style={styles.headerLeft}>
           <Text style={[styles.headerTitle, { color: colors.text }]}>{title}</Text>
+          {subtitle ? (
+            <Text style={[styles.headerSubtitle, { color: colors.textMuted }]} numberOfLines={2}>{subtitle}</Text>
+          ) : null}
         </View>
         <View style={styles.headerRight}>
           {showAddButton && addRoute && (
@@ -46,6 +50,7 @@ const styles = StyleSheet.create({
   header: {
     paddingBottom: 16,
     paddingTop: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   headerInner: {
     flexDirection: 'row',
@@ -55,11 +60,17 @@ const styles = StyleSheet.create({
   },
   headerLeft: {
     flex: 1,
+    paddingRight: 12,
   },
   headerTitle: {
     fontSize: 24,
     fontWeight: '700',
     letterSpacing: -0.5,
+  },
+  headerSubtitle: {
+    fontSize: 13,
+    marginTop: 3,
+    lineHeight: 18,
   },
   headerRight: {
     flexDirection: 'row',

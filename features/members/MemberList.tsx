@@ -226,6 +226,8 @@ export function MemberList() {
                       marginRight: spacing.lg,
                       overflow: 'hidden',
                       backgroundColor: colors.primaryMuted,
+                      borderWidth: 1.5,
+                      borderColor: sc.fg + '40',
                     }}
                   >
                     {item.photoUri ? (
@@ -272,6 +274,7 @@ export function MemberList() {
                       </Text>
                     </View>
                   </View>
+                  <MaterialIcons name="chevron-right" size={20} color={colors.textMuted} style={{ marginLeft: spacing.xs }} />
                 </View>
               </TouchableOpacity>
             );

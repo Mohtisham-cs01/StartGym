@@ -178,18 +178,15 @@ export default function DashboardScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <AppHeader title="Dashboard" icon="dashboard" />
+      <AppHeader title="Dashboard" subtitle="Here's your gym's performance overview" icon="dashboard" />
 
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={{ paddingBottom: 120, paddingTop: AppSpacing.lg }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} tintColor={colors.primary} />
         }
       >
-        <View style={styles.welcomeSection}>
-          <Text style={[styles.welcomeSubtitle, { color: colors.textMuted }]}>Welcome back. Here is your gym&apos;s performance overview.</Text>
-        </View>
 
         {/* Bento Grid: Summary Cards */}
         <View style={styles.bentoGrid}>
@@ -317,9 +314,6 @@ export default function DashboardScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-
-  welcomeSection: { paddingHorizontal: AppSpacing.xl, paddingTop: AppSpacing.md, paddingBottom: AppSpacing.lg },
-  welcomeSubtitle: { fontSize: 16, fontWeight: '400', lineHeight: 24 },
 
   bentoGrid: { paddingHorizontal: AppSpacing.xl, gap: AppSpacing.md, marginBottom: AppSpacing.xl },
   bentoRow: { flexDirection: 'row', gap: AppSpacing.md },
