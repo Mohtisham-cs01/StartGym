@@ -180,14 +180,14 @@ export default function MemberDetailScreen() {
         {/* Quick actions */}
         <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.xl }}>
           <TouchableOpacity
-            onPress={() => router.push(`/collect-fee?memberId=${memberId}`)}
+            onPress={() => router.push(`/collect-fee?memberId=${memberId}` as any)}
             style={[styles.actionBtn, { backgroundColor: colors.primary, borderRadius: radius.lg }]}
           >
             <MaterialIcons name="payments" size={18} color="#000" />
             <Text style={[styles.actionBtnText, { color: '#000' }]}>Collect Fee</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            onPress={() => router.push(`/freeze-member?memberId=${memberId}`)}
+            onPress={() => router.push(`/freeze-member?memberId=${memberId}` as any)}
             style={[styles.actionBtn, { backgroundColor: colors.surfaceContainerLow, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border }]}
           >
             <MaterialIcons name="ac-unit" size={18} color={colors.text} />
@@ -259,7 +259,7 @@ export default function MemberDetailScreen() {
           paymentsData.map((p) => (
             <TouchableOpacity
               key={p.id}
-              onPress={() => router.push(`/receipt/${p.id}`)}
+              onPress={() => router.push(`/receipt/${p.id}` as any)}
               style={[styles.feeCard, { backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border }, shadow('#000', 0.04, 2)]}
             >
               <View>

@@ -1,6 +1,7 @@
 import { View, Text, FlatList, TouchableOpacity, TextInput, Image, ScrollView } from 'react-native';
 import { db, subscribeToRefresh } from '../../db/client';
-import { members, freezes } from '../../db/schema';
+import { members, freezes, payments } from '../../db/schema';
+import { like } from 'drizzle-orm';
 import { Card } from '../../components/Card';
 import { MaterialIcons } from '@expo/vector-icons';
 import { desc } from 'drizzle-orm';
@@ -23,6 +24,7 @@ export function MemberList() {
 
   const [membersData, setMembersData] = useState<any[]>([]);
   const [freezesData, setFreezesData] = useState<any[]>([]);
+  const [receiptMatchMemberIds, setReceiptMatchMemberIds] = useState<Set<number>>(new Set());
 
   const fetchData = async () => {
     try {
@@ -34,6 +36,22 @@ export function MemberList() {
       console.error(error);
     }
   };
+
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q) {
+      setReceiptMatchMemberIds(new Set());
+      return;
+    }
+    (async () => {
+      try {
+        const matches = await db.select({ memberId: payments.memberId }).from(payments).where(like(payments.receiptNumber, `%${q}%`));
+        setReceiptMatchMemberIds(new Set(matches.map((r) => r.memberId)));
+      } catch (error) {
+        console.error(error);
+      }
+    })();
+  }, [searchQuery]);
 
   useFocusEffect(
     useCallback(() => {
@@ -68,12 +86,16 @@ export function MemberList() {
     return membersWithStatus.filter((m) => {
       const q = searchQuery.toLowerCase();
       const matchesSearch =
-        m.name.toLowerCase().includes(q) || m.phone.includes(searchQuery) || (m.memberCode || '').toLowerCase().includes(q);
+        !q ||
+        m.name.toLowerCase().includes(q) ||
+        m.phone.includes(searchQuery) ||
+        (m.memberCode || '').toLowerCase().includes(q) ||
+        receiptMatchMemberIds.has(m.id);
       const matchesFilter =
         filter === 'All' ? m.derivedStatus !== 'Archived' : m.derivedStatus === filter;
       return matchesSearch && matchesFilter;
     });
-  }, [membersData, freezesData, searchQuery, filter, today]);
+  }, [membersData, freezesData, searchQuery, filter, today, receiptMatchMemberIds]);
 
   const statusColors = (status: FilterType) => {
     if (status === 'Active') return { bg: `${colors.primary}20`, fg: colors.primary, label: 'ACTIVE' };
@@ -124,7 +146,7 @@ export function MemberList() {
           <MaterialIcons name="search" size={24} color={colors.border} />
           <TextInput
             style={{ flex: 1, marginLeft: spacing.md, color: colors.text, fontSize: 16 }}
-            placeholder="Search by name, phone, or member ID..."
+            placeholder="Search by name, phone, member ID, or receipt no..."
             placeholderTextColor={colors.textMuted}
             value={searchQuery}
             onChangeText={setSearchQuery}

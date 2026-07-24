@@ -66,7 +66,7 @@ export default function CollectFeeScreen() {
         paymentType,
         notes: notes || null,
       });
-      router.replace(`/receipt/${paymentId}`);
+      router.replace(`/receipt/${paymentId}` as any);
     } catch (error) {
       Alert.alert('Failed to Collect Fee', error instanceof Error ? error.message : 'Unexpected error');
     } finally {

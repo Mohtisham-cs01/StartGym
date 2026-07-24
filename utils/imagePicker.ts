@@ -1,5 +1,6 @@
 import { Alert, Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import * as FileSystem from 'expo-file-system/legacy';
 
 const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
   mediaTypes: ['images'],
@@ -7,6 +8,18 @@ const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
   aspect: [1, 1],
   quality: 0.5,
 };
+
+export const PHOTOS_DIR = `${FileSystem.documentDirectory}photos/`;
+
+// Copies a picked image out of the OS's temporary picker cache into the app's
+// own document directory so it survives cache clears and can be backed up.
+async function persistPhoto(tempUri: string): Promise<string> {
+  await FileSystem.makeDirectoryAsync(PHOTOS_DIR, { intermediates: true }).catch(() => {});
+  const ext = tempUri.split('.').pop()?.split('?')[0] || 'jpg';
+  const dest = `${PHOTOS_DIR}${Date.now()}.${ext}`;
+  await FileSystem.copyAsync({ from: tempUri, to: dest });
+  return dest;
+}
 
 async function launchCamera(): Promise<string | null> {
   const { status } = await ImagePicker.requestCameraPermissionsAsync();
@@ -18,7 +31,7 @@ async function launchCamera(): Promise<string | null> {
     return null;
   }
   const result = await ImagePicker.launchCameraAsync(PICKER_OPTIONS);
-  return result.canceled ? null : result.assets[0].uri;
+  return result.canceled ? null : persistPhoto(result.assets[0].uri);
 }
 
 async function launchGallery(): Promise<string | null> {
@@ -31,7 +44,7 @@ async function launchGallery(): Promise<string | null> {
     return null;
   }
   const result = await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS);
-  return result.canceled ? null : result.assets[0].uri;
+  return result.canceled ? null : persistPhoto(result.assets[0].uri);
 }
 
 // Presents a Camera / Gallery choice and returns the picked photo URI, or null if cancelled/denied.

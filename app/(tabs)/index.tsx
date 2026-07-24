@@ -300,7 +300,7 @@ export default function DashboardScreen() {
                   </Text>
                 </View>
                 <TouchableOpacity
-                  onPress={() => router.push(`/collect-fee?memberId=${member.id}`)}
+                  onPress={() => router.push(`/collect-fee?memberId=${member.id}` as any)}
                   style={[styles.markPaidBtn, { backgroundColor: colors.primary }]}
                 >
                   <Text style={styles.markPaidText}>Collect Fee</Text>

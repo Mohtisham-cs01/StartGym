@@ -6,31 +6,12 @@ import { Input } from '../../components/Input';
 import { Button } from '../../components/Button';
 import { db, refreshDatabase } from '../../db/client';
 import { expenses, expenseCategories } from '../../db/schema';
+import { logActivity } from '../../db/activityLog';
 import { useRouter } from 'expo-router';
 import { useState, useEffect } from 'react';
 import { eq } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../../constants/theme';
-
-// Hardcoded gym categories — always available regardless of DB state
-const GYM_CATEGORIES = [
-  { id: 1,  name: 'Rent / Lease' },
-  { id: 2,  name: 'Electricity Bill' },
-  { id: 3,  name: 'Water Bill' },
-  { id: 4,  name: 'Gas Bill' },
-  { id: 5,  name: 'Internet & WiFi' },
-  { id: 6,  name: 'Equipment Purchase' },
-  { id: 7,  name: 'Equipment Repair' },
-  { id: 8,  name: 'Equipment Maintenance' },
-  { id: 9,  name: 'Supplements & Products' },
-  { id: 10, name: 'Staff Salaries' },
-  { id: 11, name: 'Trainer Fees' },
-  { id: 12, name: 'Cleaning & Hygiene' },
-  { id: 13, name: 'Marketing & Ads' },
-  { id: 14, name: 'Software & Apps' },
-  { id: 15, name: 'Insurance' },
-  { id: 16, name: 'Miscellaneous' },
-];
 
 const expenseSchema = z.object({
   title: z.string().min(1, 'Title is required'),
@@ -45,9 +26,11 @@ type ExpenseFormData = z.infer<typeof expenseSchema>;
 export function ExpenseForm({ expenseId }: { expenseId?: number }) {
   const router = useRouter();
   const { colors, radius, spacing, shadow } = useAppTheme();
-  const [loading, setLoading] = useState(!!expenseId);
+  const [loading, setLoading] = useState(true);
+  const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
   const [showCategoryModal, setShowCategoryModal] = useState(false);
   const [selectedCategoryName, setSelectedCategoryName] = useState('');
+  const [newCategoryName, setNewCategoryName] = useState('');
 
   const { control, handleSubmit, reset, setValue, watch, formState: { errors, isSubmitting } } = useForm<ExpenseFormData>({
     resolver: zodResolver(expenseSchema),
@@ -63,13 +46,16 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
   const categoryId = watch('categoryId');
 
   useEffect(() => {
-    if (expenseId) {
-      const loadExpense = async () => {
-        try {
+    const load = async () => {
+      try {
+        const cats = await db.select().from(expenseCategories);
+        setCategories(cats);
+
+        if (expenseId) {
           const res = await db.select().from(expenses).where(eq(expenses.id, expenseId));
           if (res.length > 0) {
             const catId = res[0].categoryId;
-            const catName = GYM_CATEGORIES.find(c => c.id === catId)?.name || '';
+            const catName = cats.find((c) => c.id === catId)?.name || '';
             setSelectedCategoryName(catName);
             reset({
               title: res[0].title,
@@ -79,15 +65,30 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
               notes: res[0].notes || '',
             });
           }
-        } catch (e) {
-          console.error(e);
-        } finally {
-          setLoading(false);
         }
-      };
-      loadExpense();
-    }
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
   }, [expenseId, reset]);
+
+  const addCategory = async () => {
+    const name = newCategoryName.trim();
+    if (!name) return;
+    try {
+      const inserted = await db.insert(expenseCategories).values({ name }).returning({ id: expenseCategories.id, name: expenseCategories.name });
+      setCategories((prev) => [...prev, inserted[0]]);
+      setValue('categoryId', inserted[0].id.toString(), { shouldValidate: true });
+      setSelectedCategoryName(inserted[0].name);
+      setNewCategoryName('');
+      setShowCategoryModal(false);
+    } catch (e) {
+      Alert.alert('Category Exists', 'A category with this name already exists.');
+    }
+  };
 
   const onSubmit = async (data: ExpenseFormData) => {
     try {
@@ -99,14 +100,16 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
           date: data.date,
           notes: data.notes || null,
         }).where(eq(expenses.id, expenseId));
+        await logActivity('expense_updated', `${data.title} updated`, 'expense', expenseId);
       } else {
-        await db.insert(expenses).values({
+        const inserted = await db.insert(expenses).values({
           title: data.title,
           amount: Number(data.amount),
           categoryId: Number(data.categoryId),
           date: data.date,
           notes: data.notes || null,
-        });
+        }).returning({ id: expenses.id });
+        await logActivity('expense_added', `${data.title} (PKR ${data.amount}) added`, 'expense', inserted[0].id);
       }
       refreshDatabase();
       router.back();
@@ -122,6 +125,7 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
       { text: 'Delete', style: 'destructive', onPress: async () => {
         if (expenseId) {
           await db.delete(expenses).where(eq(expenses.id, expenseId));
+          await logActivity('expense_deleted', `Expense #${expenseId} deleted`, 'expense', expenseId);
           refreshDatabase();
           router.back();
         }
@@ -169,7 +173,6 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
           )}
         />
 
-        {/* Category Selector */}
         <View style={{ marginBottom: spacing.lg }}>
           <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6, marginLeft: 2 }}>Category</Text>
           <TouchableOpacity
@@ -222,7 +225,6 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
         <Button title={expenseId ? "Update Expense" : "Save Expense"} onPress={handleSubmit(onSubmit)} loading={isSubmitting} style={{ marginTop: 12, marginBottom: 12 }} />
       </View>
 
-      {/* Category Modal */}
       <Modal visible={showCategoryModal} transparent animationType="slide">
         <View style={styles.modalOverlay}>
           <View style={[styles.modalSheet, { backgroundColor: colors.card, borderRadius: radius.xxl }]}>
@@ -232,8 +234,21 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
                 <MaterialIcons name="close" size={24} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>
+
+            <View style={{ flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg, marginBottom: spacing.md }}>
+              <View style={{ flex: 1 }}>
+                <Input placeholder="New category name..." value={newCategoryName} onChangeText={setNewCategoryName} />
+              </View>
+              <TouchableOpacity
+                onPress={addCategory}
+                style={{ width: 52, height: 52, borderRadius: radius.md, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}
+              >
+                <MaterialIcons name="add" size={24} color="#000" />
+              </TouchableOpacity>
+            </View>
+
             <FlatList
-              data={GYM_CATEGORIES}
+              data={categories}
               keyExtractor={(item) => item.id.toString()}
               contentContainerStyle={{ paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl }}
               renderItem={({ item }) => {
