@@ -7,7 +7,7 @@ import { ActivityIndicator, FlatList, Image, ListRenderItemInfo, RefreshControl,
 import { useAppTheme } from '../../constants/theme';
 import { db } from '../../db/client';
 import { freezes, members, payments } from '../../db/schema';
-import { formatCurrency, todayStr } from '../../utils/feeCalculations';
+import { calculatePayableFee, formatCurrency, todayStr } from '../../utils/feeCalculations';
 import { useSettings } from '../../hooks/useSettings';
 import { useLiveQuery } from '../../hooks/useLiveQuery';
 
@@ -221,7 +221,8 @@ export function MemberList() {
 
 interface MemberRowItem {
   id: number; name: string; memberCode: string; phone: string; photoUri: string | null;
-  monthlyFee: number; creditBalance: number; derivedStatus: FilterType;
+  monthlyFee: number; discountType: string; discountValue: number; creditBalance: number;
+  derivedStatus: FilterType; isOverdue: boolean;
 }
 
 const MemberRow = memo(function MemberRow({ item, currency, colors, gradients, radius, spacing, shadow, router }: {
@@ -232,6 +233,10 @@ const MemberRow = memo(function MemberRow({ item, currency, colors, gradients, r
   // handler's identity only changes when this row's own id changes, instead
   // of on every parent re-render — otherwise it defeats this component's memo.
   const onPress = useCallback(() => router.push(`/member/${item.id}`), [router, item.id]);
+  // creditBalance is always >= 0 (banked toward the next fee); "owed" is
+  // only meaningful once the member is actually overdue.
+  const payableFee = calculatePayableFee(item.monthlyFee, item.discountType as any, item.discountValue);
+  const owed = item.isOverdue ? Math.max(0, payableFee - item.creditBalance) : 0;
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.85} style={{ marginBottom: spacing.md }}>
       <View
@@ -277,9 +282,13 @@ const MemberRow = memo(function MemberRow({ item, currency, colors, gradients, r
           <Text style={{ fontSize: 12, color: colors.textMuted }}>
             {item.memberCode} · {item.phone}
           </Text>
-          {item.creditBalance !== 0 ? (
-            <Text style={{ fontSize: 11, fontWeight: '700', color: item.creditBalance > 0 ? colors.success : colors.danger, marginTop: 2 }}>
-              {item.creditBalance > 0 ? `Credit ${formatCurrency(item.creditBalance, currency)}` : `Owes ${formatCurrency(-item.creditBalance, currency)}`}
+          {owed > 0 ? (
+            <Text style={{ fontSize: 11, fontWeight: '700', color: colors.danger, marginTop: 2 }}>
+              Owes {formatCurrency(owed, currency)}
+            </Text>
+          ) : item.creditBalance > 0 ? (
+            <Text style={{ fontSize: 11, fontWeight: '700', color: colors.success, marginTop: 2 }}>
+              Credit {formatCurrency(item.creditBalance, currency)}
             </Text>
           ) : null}
         </View>

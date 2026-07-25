@@ -3,41 +3,54 @@ import { members, payments, settings } from '../../db/schema';
 import { eq } from 'drizzle-orm';
 import { generateReceiptNumberSync } from '../../db/idGenerators';
 import { logActivity } from '../../db/activityLog';
-import { calculatePayableFee, addMonths, formatCurrency } from '../../utils/feeCalculations';
+import { calculatePayableFee, formatCurrency, planPayment, PaymentType } from '../../utils/feeCalculations';
 
-export type PaymentType = 'full' | 'partial' | 'advance';
+export type { PaymentType };
 export type PaymentMethod = 'cash' | 'jazzcash' | 'easypaisa';
 
 export interface CollectFeeInput {
   memberId: number;
-  /** Integer minor units (paisa) — convert with toMinorUnits() before calling. */
+  /** Integer minor units (paisa) — convert with toMinorUnits() before calling. May be 0 to apply existing credit only. */
   amountReceived: number;
-  monthsPaid: number;
   paymentDate: string;
   paymentMethod: PaymentMethod;
-  paymentType: PaymentType;
   notes?: string | null;
 }
 
-// Records a fee payment: applies any prior credit/debt, computes the new
-// balance and (for full/advance payments) advances the member's due date.
-// `creditBalance` on the member is a signed running ledger — positive means
-// the gym owes the member (overpayment), negative means the member still owes.
-export async function collectFee(input: CollectFeeInput): Promise<{ paymentId: number; receiptNumber: string }> {
+export interface CollectFeeResult {
+  paymentId: number;
+  receiptNumber: string;
+  monthsCovered: number;
+  paymentType: PaymentType;
+}
+
+// Records a fee payment. The actual balance/due-date math lives in
+// utils/feeCalculations.ts's planPayment() — shared with the Collect Fee
+// screen's live preview so the number the owner sees before submitting is
+// guaranteed to match what actually gets written, not a parallel
+// reimplementation that could drift out of sync.
+export async function collectFee(input: CollectFeeInput): Promise<CollectFeeResult> {
   const memberRows = await db.select().from(members).where(eq(members.id, input.memberId));
   const member = memberRows[0];
   if (!member) throw new Error('Member not found');
+  if (input.amountReceived < 0) throw new Error('Amount received cannot be negative.');
 
   const payableFee = calculatePayableFee(member.monthlyFee, member.discountType as any, member.discountValue);
-  const expectedAmount = payableFee * input.monthsPaid;
+  if (payableFee <= 0) throw new Error('This member has no payable fee to collect (fully discounted).');
 
-  const due = expectedAmount - member.creditBalance;
-  const balanceBefore = due;
-  const remaining = due - input.amountReceived;
-  const balanceAfter = remaining;
-  const newCreditBalance = -remaining;
+  const plan = planPayment(member.creditBalance, input.amountReceived, payableFee, member.dueDate);
 
-  const newDueDate = input.paymentType === 'partial' ? member.dueDate : addMonths(member.dueDate, input.monthsPaid);
+  if (plan.monthsCovered === 0 && plan.legacyShift === 0 && input.amountReceived === 0) {
+    throw new Error('Existing credit is not enough to cover the monthly fee — enter an amount to collect.');
+  }
+
+  const monthsPaid = Math.max(plan.monthsCovered, 1);
+
+  // Receipt-display balance snapshot (positive = still owed, negative =
+  // credit banked ahead) — kept in this sign convention for backward
+  // compatibility with existing receipt/PDF rendering.
+  const balanceBefore = payableFee - plan.basePool;
+  const balanceAfter = plan.monthsCovered > 0 ? -plan.newCreditBalance : payableFee - plan.newCreditBalance;
 
   // The payment insert, member balance/due-date update, and receipt-counter
   // bump must all succeed or all fail together — otherwise a crash mid-write
@@ -54,11 +67,11 @@ export async function collectFee(input: CollectFeeInput): Promise<{ paymentId: n
       amount: input.amountReceived,
       balanceBefore,
       balanceAfter,
-      paymentType: input.paymentType,
-      monthsPaid: input.monthsPaid,
+      paymentType: plan.paymentType,
+      monthsPaid,
       paymentMethod: input.paymentMethod,
       paymentDate: input.paymentDate,
-      coveredFrom: member.dueDate,
+      coveredFrom: plan.baseDueDate,
       notes: input.notes || null,
       memberNameAtPayment: member.name,
       feeAtPayment: member.monthlyFee,
@@ -66,7 +79,7 @@ export async function collectFee(input: CollectFeeInput): Promise<{ paymentId: n
     }).returning({ id: payments.id }).get();
 
     tx.update(members)
-      .set({ dueDate: newDueDate, creditBalance: newCreditBalance, updatedAt: new Date().toISOString() })
+      .set({ dueDate: plan.newDueDate, creditBalance: plan.newCreditBalance, updatedAt: new Date().toISOString() })
       .where(eq(members.id, input.memberId))
       .run();
 
@@ -78,5 +91,5 @@ export async function collectFee(input: CollectFeeInput): Promise<{ paymentId: n
   await logActivity('fee_collected', `${member.name} paid ${formatCurrency(input.amountReceived, currency)} (${receiptNumber})`, 'payment', paymentId);
 
   refreshDatabase();
-  return { paymentId, receiptNumber };
+  return { paymentId, receiptNumber, monthsCovered: plan.monthsCovered, paymentType: plan.paymentType };
 }

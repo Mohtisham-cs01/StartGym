@@ -40,6 +40,66 @@ export function calculatePayableFee(monthlyFeeMinor: number, discountType: Disco
   return monthlyFeeMinor;
 }
 
+export type PaymentType = 'full' | 'partial' | 'advance';
+
+export interface PaymentPlan {
+  /** Whole months this payment (plus any existing/legacy balance) covers — 0 for a partial payment. */
+  monthsCovered: number;
+  /** Leftover after consuming whole months, always in [0, payableFee) — banked ahead if > 0. */
+  newCreditBalance: number;
+  newDueDate: string;
+  paymentType: PaymentType;
+  /** Months a pre-existing out-of-range balance implied the due date should shift by, before this payment (0 for a normal balance). See collectFee's comment for why this exists. */
+  legacyShift: number;
+  /** creditBalance normalized into [0, payableFee) before this payment is applied — what was truly banked toward the due-date period ending at the (possibly legacy-shifted) starting due date. */
+  basePool: number;
+  /** `dueDate` after applying `legacyShift` but before this payment's own months — the period this payment is "for". */
+  baseDueDate: string;
+}
+
+// The single rule collectFee() uses to turn a payment into a new balance and
+// due date — pulled out here so the Collect Fee screen's live preview can
+// call the exact same function the transaction itself uses, instead of a
+// parallel reimplementation that could quietly drift out of sync.
+//
+// `creditBalance` is a "banked pool" toward the member's NEXT due fee(s) and
+// is meant to always stay in [0, payableFee) — never negative. A payment
+// greedily consumes whole payableFee-sized chunks from
+// (creditBalance + amountReceived); each whole chunk advances the due date
+// by one month. Whatever's left over (always < payableFee) is banked as the
+// new creditBalance. This one rule handles every combination with no
+// special-casing: exact/partial/advance payments, existing credit or
+// shortfall, discounts (already folded into payableFee), and freezes
+// (orthogonal — a freeze only shifts dueDate, never touches creditBalance).
+//
+// If `creditBalance` is ever found outside [0, payableFee) — e.g. a
+// negative "debt" value from an older signed-ledger design, or an
+// overpayment an older buggy version banked as credit without advancing the
+// due date far enough — it's normalized first (adjusting dueDate to
+// compensate) so any such legacy record self-heals the next time it's paid,
+// with no data migration needed. `legacyShift` reports how much of the
+// returned due-date movement (if any) came from this normalization rather
+// than the new payment itself.
+export function planPayment(creditBalance: number, amountReceived: number, payableFee: number, dueDate: string): PaymentPlan {
+  let basePool = creditBalance;
+  let legacyShift = 0;
+  while (basePool < 0) { basePool += payableFee; legacyShift--; }
+  while (basePool >= payableFee) { basePool -= payableFee; legacyShift++; }
+  const baseDueDate = legacyShift !== 0 ? addMonths(dueDate, legacyShift) : dueDate;
+
+  let pool = basePool + amountReceived;
+  let monthsCovered = 0;
+  while (pool >= payableFee) {
+    pool -= payableFee;
+    monthsCovered++;
+  }
+  const newCreditBalance = pool;
+  const newDueDate = monthsCovered > 0 ? addMonths(baseDueDate, monthsCovered) : baseDueDate;
+  const paymentType: PaymentType = monthsCovered === 0 ? 'partial' : monthsCovered === 1 ? 'full' : 'advance';
+
+  return { monthsCovered, newCreditBalance, newDueDate, paymentType, legacyShift, basePool, baseDueDate };
+}
+
 export function addMonths(dateStr: string, months: number): string {
   const d = new Date(dateStr);
   d.setMonth(d.getMonth() + months);

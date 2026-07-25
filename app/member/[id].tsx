@@ -47,7 +47,7 @@ export default function MemberDetailScreen() {
   const handleArchiveToggle = () => {
     if (!member) return;
     const willArchive = !member.isArchived;
-    const owesMoney = willArchive && member.creditBalance < 0;
+    const owesMoney = willArchive && isOverdue && payableFee - member.creditBalance > 0;
     Alert.alert(
       willArchive ? 'Archive Member' : 'Unarchive Member',
       willArchive
@@ -194,6 +194,12 @@ export default function MemberDetailScreen() {
             <Text style={{ color: colors.textSecondary }}>Due Date</Text>
             <Text style={[styles.detailVal, { color: isOverdue ? colors.overdue : colors.text }]}>{member.dueDate}</Text>
           </View>
+          {isOverdue && (
+            <View style={[styles.detailRow, { borderBottomColor: colors.border }]}>
+              <Text style={{ color: colors.textSecondary }}>Outstanding Balance</Text>
+              <Text style={[styles.detailVal, { color: colors.overdue }]}>{formatCurrency(Math.max(0, payableFee - member.creditBalance), currency)}</Text>
+            </View>
+          )}
           {member.creditBalance > 0 && (
             <View style={[styles.detailRow, { borderBottomColor: colors.border }]}>
               <Text style={{ color: colors.textSecondary }}>Credit Balance</Text>

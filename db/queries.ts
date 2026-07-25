@@ -1,7 +1,7 @@
 import { and, asc, eq, gte, lte, lt, notExists, sql, sum, count } from 'drizzle-orm';
 import { db } from './client';
 import { members, payments, expenses, freezes } from './schema';
-import { addDays, daysBetween, todayStr } from '../utils/feeCalculations';
+import { addDays, calculatePayableFee, daysBetween, todayStr } from '../utils/feeCalculations';
 
 // Every function here does its filtering/aggregation in SQL (COUNT/SUM/
 // GROUP BY/WHERE/BETWEEN/LIMIT) instead of pulling entire tables into JS —
@@ -17,6 +17,30 @@ function notFrozenOn(date: string) {
       and(eq(freezes.memberId, members.id), lte(freezes.startDate, date), gte(freezes.endDate, date))
     )
   );
+}
+
+// creditBalance is a non-negative "banked pool" toward each member's next
+// fee (see utils/feeCalculations.ts planPayment) — it can never be negative,
+// so "how much is owed" isn't a column to SUM directly. It only exists for
+// members who are actually overdue, and depends on each member's own
+// discount (flat vs percent), which isn't simple to replicate correctly as
+// a raw SQL CASE expression. Fetching just the (typically small) overdue
+// subset and reducing with the same calculatePayableFee() the rest of the
+// app uses avoids a second, easy-to-get-subtly-wrong implementation of that
+// math in SQL.
+async function sumOverdueShortfall(today: string): Promise<number> {
+  const overdueMembers = await db.select({
+    monthlyFee: members.monthlyFee,
+    discountType: members.discountType,
+    discountValue: members.discountValue,
+    creditBalance: members.creditBalance,
+  }).from(members).where(
+    and(eq(members.isArchived, false), eq(members.status, 'active'), lt(members.dueDate, today), notFrozenOn(today))
+  );
+  return overdueMembers.reduce((sum, m) => {
+    const payableFee = calculatePayableFee(m.monthlyFee, m.discountType as any, m.discountValue);
+    return sum + Math.max(0, payableFee - m.creditBalance);
+  }, 0);
 }
 
 export interface DashboardStats {
@@ -68,9 +92,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     and(gte(expenses.date, firstOfMonth), lte(expenses.date, lastOfMonth))
   );
 
-  const [pendingRow] = await db.select({
-    total: sum(sql`CASE WHEN ${members.creditBalance} < 0 THEN -${members.creditBalance} ELSE 0 END`),
-  }).from(members).where(eq(members.isArchived, false));
+  const pendingBalance = await sumOverdueShortfall(today);
 
   // Must group by the same expression used in the select list, not the JS
   // result key — drizzle's `{ ym: sql\`...\` }` only names the field in the
@@ -114,7 +136,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     thisMonthIncome,
     thisMonthExpenses,
     profit: thisMonthIncome - thisMonthExpenses,
-    pendingBalance: Number(pendingRow?.total) || 0,
+    pendingBalance,
     overdue: overdueRows.map((m) => ({ member: m, daysOverdue: daysBetween(m.dueDate, today) })).sort((a, b) => b.daysOverdue - a.daysOverdue),
     trend: { labels, income: trendIncome, expenses: trendExpenses },
   };
@@ -155,9 +177,7 @@ export async function getReportsStats(): Promise<ReportsStats> {
   const [overdueRow] = await db.select({ n: count() }).from(members).where(
     and(eq(members.isArchived, false), eq(members.status, 'active'), lt(members.dueDate, today), notFrozenOn(today))
   );
-  const [pendingRow] = await db.select({
-    total: sum(sql`CASE WHEN ${members.creditBalance} < 0 THEN -${members.creditBalance} ELSE 0 END`),
-  }).from(members).where(eq(members.isArchived, false));
+  const pendingBalance = await sumOverdueShortfall(today);
 
   const sumRange = async (table: 'payments' | 'expenses', from: string, to: string) => {
     if (table === 'payments') {
@@ -182,7 +202,7 @@ export async function getReportsStats(): Promise<ReportsStats> {
     monthlyIncome,
     monthlyExpenses,
     profit: monthlyIncome - monthlyExpenses,
-    pendingBalance: Number(pendingRow?.total) || 0,
+    pendingBalance,
     newMembers: newMembersRow?.n ?? 0,
     inactiveMembers: inactiveRow?.n ?? 0,
     collectedFees: incomeRow?.n ?? 0,

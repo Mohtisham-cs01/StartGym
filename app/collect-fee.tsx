@@ -9,12 +9,11 @@ import { Button } from '../components/Button';
 import { DateField } from '../components/DatePicker';
 import { AppHeader } from '../components/AppHeader';
 import { useAppTheme } from '../constants/theme';
-import { calculatePayableFee, formatCurrency, fromMinorUnits, toMinorUnits, todayStr } from '../utils/feeCalculations';
-import { collectFee, PaymentMethod, PaymentType } from '../features/payments/PaymentActions';
+import { calculatePayableFee, formatCurrency, fromMinorUnits, planPayment, toMinorUnits, todayStr } from '../utils/feeCalculations';
+import { collectFee, PaymentMethod } from '../features/payments/PaymentActions';
 import { useSettings } from '../hooks/useSettings';
 
 const PAYMENT_METHODS: PaymentMethod[] = ['cash', 'jazzcash', 'easypaisa'];
-const PAYMENT_TYPES: PaymentType[] = ['full', 'partial', 'advance'];
 
 export default function CollectFeeScreen() {
   const { memberId } = useLocalSearchParams();
@@ -24,10 +23,8 @@ export default function CollectFeeScreen() {
 
   const [member, setMember] = useState<any>(null);
   const [amountReceived, setAmountReceived] = useState('');
-  const [monthsPaid, setMonthsPaid] = useState('1');
   const [paymentDate, setPaymentDate] = useState(todayStr());
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
-  const [paymentType, setPaymentType] = useState<PaymentType>('full');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -38,11 +35,12 @@ export default function CollectFeeScreen() {
         const m = rows[0];
         setMember(m);
         const payableMinor = calculatePayableFee(m.monthlyFee, m.discountType, m.discountValue);
-        // Prefill with what's actually owed for one month, including any
-        // existing balance — not just the flat monthly fee — so the owner
-        // doesn't under-collect from a member who was short last time.
-        const dueMinor = payableMinor - m.creditBalance;
-        setAmountReceived(String(Math.max(0, Math.round(fromMinorUnits(dueMinor)))));
+        // Prefill with exactly what's owed for the next month, after
+        // applying any existing banked credit — the owner can still edit it
+        // freely (e.g. to pay less, or several months at once).
+        const plan = planPayment(m.creditBalance, 0, payableMinor, m.dueDate);
+        const due = payableMinor - plan.basePool;
+        setAmountReceived(String(Math.max(0, Math.round(fromMinorUnits(due)))));
       }
     })();
   }, [memberId]);
@@ -60,20 +58,16 @@ export default function CollectFeeScreen() {
   }
 
   const payableFee = calculatePayableFee(member.monthlyFee, member.discountType, member.discountValue);
-  const expected = payableFee * (Number(monthsPaid) || 0);
-  // What's actually owed once the member's existing credit/debt is applied —
-  // matches the same `due` math collectFee() itself uses (PaymentActions.ts).
-  const due = expected - member.creditBalance;
+  const amountMinor = toMinorUnits(Number(amountReceived) || 0);
+  // Live preview — uses the exact same function collectFee() itself calls,
+  // so what the owner sees here is guaranteed to match what gets recorded.
+  const plan = planPayment(member.creditBalance, amountMinor, payableFee, member.dueDate);
+  const stillOwed = plan.monthsCovered === 0 ? Math.max(0, payableFee - plan.newCreditBalance) : 0;
 
   const onSubmit = async () => {
     const amount = Number(amountReceived);
-    const months = Number(monthsPaid);
-    if (!amount || amount <= 0) {
+    if (amount < 0 || Number.isNaN(amount)) {
       Alert.alert('Invalid Amount', 'Enter the amount received.');
-      return;
-    }
-    if (!months || months <= 0) {
-      Alert.alert('Invalid Months', 'Enter how many months this payment covers.');
       return;
     }
     setSubmitting(true);
@@ -81,10 +75,8 @@ export default function CollectFeeScreen() {
       const { paymentId } = await collectFee({
         memberId: member.id,
         amountReceived: toMinorUnits(amount),
-        monthsPaid: months,
         paymentDate,
         paymentMethod,
-        paymentType,
         notes: notes || null,
       });
       router.replace(`/receipt/${paymentId}` as any);
@@ -120,21 +112,35 @@ export default function CollectFeeScreen() {
 
         <View style={[styles.hintBox, { backgroundColor: `${colors.primary}12`, borderColor: `${colors.primary}30`, borderRadius: radius.md, marginBottom: spacing.lg }]}>
           <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '600' }}>
-            Monthly payable fee: {formatCurrency(payableFee, currency)}{'\n'}Expected for {monthsPaid || 0} month(s): {formatCurrency(expected, currency)}
-            {member.creditBalance !== 0 ? `\nCurrent ${member.creditBalance > 0 ? 'credit' : 'balance due'}: ${formatCurrency(Math.abs(member.creditBalance), currency)}` : ''}
-            {member.creditBalance !== 0 ? `\nTotal due now (incl. balance): ${formatCurrency(Math.max(0, due), currency)}` : ''}
+            Monthly payable fee: {formatCurrency(payableFee, currency)}
+            {plan.basePool > 0 ? `\nExisting credit banked: ${formatCurrency(plan.basePool, currency)}` : ''}
           </Text>
         </View>
 
-        <Input label={`Amount Received (${currency})`} keyboardType="numeric" value={amountReceived} onChangeText={setAmountReceived} />
+        <Input
+          label={`Amount Received (${currency}) — 0 to apply credit only`}
+          keyboardType="numeric"
+          value={amountReceived}
+          onChangeText={setAmountReceived}
+        />
 
-        <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 }}>Months Paid</Text>
-        <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm }}>
-          {['1', '2', '3', '6', '12'].map((m) => (
-            <Chip key={m} label={m} active={monthsPaid === m} onPress={() => setMonthsPaid(m)} />
-          ))}
+        {/* Live preview — the months/due-date/credit outcome the owner will
+            get on submit, computed by the exact same rule collectFee() uses.
+            No manual "months paid" or "payment type" picker: both are
+            derived from the amount, not chosen — the due date only ever
+            advances when the money on the books actually covers it. */}
+        <View style={[styles.previewBox, { backgroundColor: colors.surfaceAlt, borderColor: colors.border, borderRadius: radius.md, marginBottom: spacing.md }]}>
+          {plan.monthsCovered === 0 ? (
+            <Text style={{ color: colors.overdue, fontSize: 12, fontWeight: '700' }}>
+              Partial — due date stays {plan.newDueDate}. Still short {formatCurrency(stillOwed, currency)}.
+            </Text>
+          ) : (
+            <Text style={{ color: colors.success, fontSize: 12, fontWeight: '700' }}>
+              Covers {plan.monthsCovered} month{plan.monthsCovered > 1 ? 's' : ''} — due date moves to {plan.newDueDate}.
+              {plan.newCreditBalance > 0 ? ` ${formatCurrency(plan.newCreditBalance, currency)} banked as credit for next time.` : ''}
+            </Text>
+          )}
         </View>
-        <Input keyboardType="numeric" value={monthsPaid} onChangeText={setMonthsPaid} placeholder="Custom months" />
 
         <DateField label="Payment Date" value={paymentDate} onChange={setPaymentDate} />
 
@@ -142,13 +148,6 @@ export default function CollectFeeScreen() {
         <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
           {PAYMENT_METHODS.map((m) => (
             <Chip key={m} label={m} active={paymentMethod === m} onPress={() => setPaymentMethod(m)} />
-          ))}
-        </View>
-
-        <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 }}>Payment Type</Text>
-        <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
-          {PAYMENT_TYPES.map((t) => (
-            <Chip key={t} label={t} active={paymentType === t} onPress={() => setPaymentType(t)} />
           ))}
         </View>
 
@@ -164,5 +163,6 @@ export default function CollectFeeScreen() {
 const styles = StyleSheet.create({
   card: {},
   hintBox: { padding: 10, borderWidth: 1 },
+  previewBox: { padding: 10, borderWidth: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

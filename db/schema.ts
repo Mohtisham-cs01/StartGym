@@ -21,6 +21,10 @@ export const members = sqliteTable('members', {
   dueDate: text('due_date').notNull(),
   status: text('status', { enum: ['active', 'inactive'] }).notNull().default('active'),
   isArchived: integer('is_archived', { mode: 'boolean' }).notNull().default(false),
+  // Non-negative "banked pool" toward this member's next due fee(s) — see
+  // utils/feeCalculations.ts planPayment(). Never negative; a member being
+  // behind isn't stored here, it's derived on demand from
+  // (payableFee - creditBalance) once they're actually overdue.
   creditBalance: integer('credit_balance').notNull().default(0),
   notes: text('notes'),
   createdAt: text('created_at')
