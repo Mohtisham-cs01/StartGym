@@ -3,13 +3,14 @@ import { members, payments, settings } from '../../db/schema';
 import { eq } from 'drizzle-orm';
 import { generateReceiptNumberSync } from '../../db/idGenerators';
 import { logActivity } from '../../db/activityLog';
-import { calculatePayableFee, addMonths, formatMoney } from '../../utils/feeCalculations';
+import { calculatePayableFee, addMonths, formatCurrency } from '../../utils/feeCalculations';
 
 export type PaymentType = 'full' | 'partial' | 'advance';
 export type PaymentMethod = 'cash' | 'jazzcash' | 'easypaisa';
 
 export interface CollectFeeInput {
   memberId: number;
+  /** Integer minor units (paisa) — convert with toMinorUnits() before calling. */
   amountReceived: number;
   monthsPaid: number;
   paymentDate: string;
@@ -74,7 +75,7 @@ export async function collectFee(input: CollectFeeInput): Promise<{ paymentId: n
 
   const settingsRows = await db.select().from(settings).limit(1);
   const currency = settingsRows[0]?.currency ?? 'PKR';
-  await logActivity('fee_collected', `${member.name} paid ${formatMoney(input.amountReceived, currency)} (${receiptNumber})`, 'payment', paymentId);
+  await logActivity('fee_collected', `${member.name} paid ${formatCurrency(input.amountReceived, currency)} (${receiptNumber})`, 'payment', paymentId);
 
   refreshDatabase();
   return { paymentId, receiptNumber };

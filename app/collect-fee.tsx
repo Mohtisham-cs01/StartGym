@@ -9,7 +9,7 @@ import { Button } from '../components/Button';
 import { DateField } from '../components/DatePicker';
 import { AppHeader } from '../components/AppHeader';
 import { useAppTheme } from '../constants/theme';
-import { calculatePayableFee, formatMoney, todayStr } from '../utils/feeCalculations';
+import { calculatePayableFee, formatCurrency, fromMinorUnits, toMinorUnits, todayStr } from '../utils/feeCalculations';
 import { collectFee, PaymentMethod, PaymentType } from '../features/payments/PaymentActions';
 import { useSettings } from '../hooks/useSettings';
 
@@ -37,8 +37,8 @@ export default function CollectFeeScreen() {
       if (rows.length > 0) {
         const m = rows[0];
         setMember(m);
-        const payable = calculatePayableFee(m.monthlyFee, m.discountType, m.discountValue);
-        setAmountReceived(String(Math.round(payable)));
+        const payableMinor = calculatePayableFee(m.monthlyFee, m.discountType, m.discountValue);
+        setAmountReceived(String(Math.round(fromMinorUnits(payableMinor))));
       }
     })();
   }, [memberId]);
@@ -73,7 +73,7 @@ export default function CollectFeeScreen() {
     try {
       const { paymentId } = await collectFee({
         memberId: member.id,
-        amountReceived: amount,
+        amountReceived: toMinorUnits(amount),
         monthsPaid: months,
         paymentDate,
         paymentMethod,
@@ -113,8 +113,8 @@ export default function CollectFeeScreen() {
 
         <View style={[styles.hintBox, { backgroundColor: `${colors.primary}12`, borderColor: `${colors.primary}30`, borderRadius: radius.md, marginBottom: spacing.lg }]}>
           <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '600' }}>
-            Monthly payable fee: {formatMoney(payableFee, currency)}{'\n'}Expected for {monthsPaid || 0} month(s): {formatMoney(expected, currency)}
-            {member.creditBalance !== 0 ? `\nCurrent ${member.creditBalance > 0 ? 'credit' : 'balance due'}: ${formatMoney(Math.abs(member.creditBalance), currency)}` : ''}
+            Monthly payable fee: {formatCurrency(payableFee, currency)}{'\n'}Expected for {monthsPaid || 0} month(s): {formatCurrency(expected, currency)}
+            {member.creditBalance !== 0 ? `\nCurrent ${member.creditBalance > 0 ? 'credit' : 'balance due'}: ${formatCurrency(Math.abs(member.creditBalance), currency)}` : ''}
           </Text>
         </View>
 

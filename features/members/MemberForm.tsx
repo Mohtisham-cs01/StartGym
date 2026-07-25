@@ -14,7 +14,7 @@ import { pickMemberPhoto } from '../../utils/imagePicker';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { useAppTheme } from '../../constants/theme';
-import { addMonths, formatMoney } from '../../utils/feeCalculations';
+import { addMonths, calculatePayableFee, formatCurrency, toMinorUnits } from '../../utils/feeCalculations';
 import type { DiscountType } from '../../utils/feeCalculations';
 import { useSettings } from '../../hooks/useSettings';
 
@@ -55,12 +55,12 @@ export function MemberForm() {
   const monthlyFee = watch('monthlyFee');
   const discountValue = watch('discountValue');
 
-  const payableFee = (() => {
-    const fee = Number(monthlyFee) || 0;
-    const disc = Number(discountValue) || 0;
-    if (discountType === 'flat') return Math.max(0, fee - disc);
-    if (discountType === 'percent') return Math.max(0, fee - (fee * disc) / 100);
-    return fee;
+  // Computed in minor units via the same helper production code uses, so the
+  // preview always matches what will actually be stored.
+  const payableFeeMinor = (() => {
+    const feeMinor = toMinorUnits(Number(monthlyFee) || 0);
+    const discMinor = discountType === 'flat' ? toMinorUnits(Number(discountValue) || 0) : Number(discountValue) || 0;
+    return calculatePayableFee(feeMinor, discountType, discMinor);
   })();
 
   const pickImage = async () => {
@@ -79,9 +79,9 @@ export function MemberForm() {
         phone: data.phone,
         address: data.address || null,
         joinDate: data.joinDate,
-        monthlyFee: Number(data.monthlyFee),
+        monthlyFee: toMinorUnits(Number(data.monthlyFee)),
         discountType,
-        discountValue: Number(data.discountValue) || 0,
+        discountValue: discountType === 'flat' ? toMinorUnits(Number(data.discountValue) || 0) : Math.round(Number(data.discountValue) || 0),
         dueDate,
         status: 'active',
         isArchived: false,
@@ -178,7 +178,7 @@ export function MemberForm() {
           <View style={[styles.hintBox, { backgroundColor: `${colors.primary}12`, borderColor: `${colors.primary}30`, borderRadius: radius.md, marginBottom: spacing.lg }]}>
             <MaterialIcons name="payments" size={15} color={colors.primary} />
             <Text style={[styles.hintText, { color: colors.primary }]}>
-              Payable Fee: {formatMoney(payableFee, currency)}
+              Payable Fee: {formatCurrency(payableFeeMinor, currency)}
             </Text>
           </View>
         )}

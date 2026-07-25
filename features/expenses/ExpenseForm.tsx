@@ -13,7 +13,7 @@ import { useState, useEffect } from 'react';
 import { eq } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../../constants/theme';
-import { formatMoney } from '../../utils/feeCalculations';
+import { formatCurrency, fromMinorUnits, toMinorUnits } from '../../utils/feeCalculations';
 import { useSettings } from '../../hooks/useSettings';
 
 const expenseSchema = z.object({
@@ -67,7 +67,7 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
             setSelectedCategoryName(catName);
             reset({
               title: res[0].title,
-              amount: res[0].amount.toString(),
+              amount: fromMinorUnits(res[0].amount).toString(),
               categoryId: catId.toString(),
               date: res[0].date,
               notes: res[0].notes || '',
@@ -100,10 +100,11 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
 
   const onSubmit = async (data: ExpenseFormData) => {
     try {
+      const amountMinor = toMinorUnits(Number(data.amount));
       if (expenseId) {
         await db.update(expenses).set({
           title: data.title,
-          amount: Number(data.amount),
+          amount: amountMinor,
           categoryId: Number(data.categoryId),
           date: data.date,
           notes: data.notes || null,
@@ -112,12 +113,12 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
       } else {
         const inserted = await db.insert(expenses).values({
           title: data.title,
-          amount: Number(data.amount),
+          amount: amountMinor,
           categoryId: Number(data.categoryId),
           date: data.date,
           notes: data.notes || null,
         }).returning({ id: expenses.id });
-        await logActivity('expense_added', `${data.title} (${formatMoney(Number(data.amount), currency)}) added`, 'expense', inserted[0].id);
+        await logActivity('expense_added', `${data.title} (${formatCurrency(amountMinor, currency)}) added`, 'expense', inserted[0].id);
       }
       refreshDatabase();
       router.back();

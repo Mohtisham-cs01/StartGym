@@ -14,6 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useState, useEffect } from 'react';
 import { eq } from 'drizzle-orm';
 import { useAppTheme } from '../../constants/theme';
+import { fromMinorUnits, toMinorUnits } from '../../utils/feeCalculations';
 import type { DiscountType } from '../../utils/feeCalculations';
 
 const editMemberSchema = z.object({
@@ -49,8 +50,10 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
             name: member.name,
             phone: member.phone,
             address: member.address || '',
-            monthlyFee: member.monthlyFee.toString(),
-            discountValue: member.discountValue ? member.discountValue.toString() : '',
+            monthlyFee: fromMinorUnits(member.monthlyFee).toString(),
+            discountValue: member.discountValue
+              ? (member.discountType === 'percent' ? member.discountValue : fromMinorUnits(member.discountValue)).toString()
+              : '',
             notes: member.notes || '',
           });
           setDiscountType(member.discountType as DiscountType);
@@ -81,9 +84,9 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
           name: data.name,
           phone: data.phone,
           address: data.address || null,
-          monthlyFee: Number(data.monthlyFee),
+          monthlyFee: toMinorUnits(Number(data.monthlyFee)),
           discountType,
-          discountValue: Number(data.discountValue) || 0,
+          discountValue: discountType === 'flat' ? toMinorUnits(Number(data.discountValue) || 0) : Math.round(Number(data.discountValue) || 0),
           notes: data.notes || null,
           status,
           photoUri,

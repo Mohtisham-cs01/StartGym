@@ -2,6 +2,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
 import { db } from '../db/client';
 import { members, payments, expenses, expenseCategories } from '../db/schema';
+import { fromMinorUnits } from './feeCalculations';
 
 function toCsv(rows: Record<string, any>[]): string {
   if (rows.length === 0) return '';
@@ -28,13 +29,31 @@ async function writeAndShare(filename: string, csv: string) {
 
 export async function exportMembersCsv() {
   const rows = await db.select().from(members);
-  const csv = toCsv(rows);
+  // Money columns are stored as integer minor units (paisa) — export as
+  // decimal rupees so the CSV is human-readable in Excel/Sheets. discountValue
+  // is only money when discountType is 'flat'; for 'percent' it's already a
+  // plain 0-100 number and must not be scaled.
+  const displayRows = rows.map((r) => ({
+    ...r,
+    monthlyFee: fromMinorUnits(r.monthlyFee),
+    discountValue: r.discountType === 'percent' ? r.discountValue : fromMinorUnits(r.discountValue),
+    creditBalance: fromMinorUnits(r.creditBalance),
+  }));
+  const csv = toCsv(displayRows);
   return writeAndShare(`members-${Date.now()}.csv`, csv);
 }
 
 export async function exportPaymentsCsv() {
   const rows = await db.select().from(payments);
-  const csv = toCsv(rows);
+  const displayRows = rows.map((r) => ({
+    ...r,
+    amount: fromMinorUnits(r.amount),
+    balanceBefore: fromMinorUnits(r.balanceBefore),
+    balanceAfter: fromMinorUnits(r.balanceAfter),
+    feeAtPayment: fromMinorUnits(r.feeAtPayment),
+    discountAtPayment: fromMinorUnits(r.discountAtPayment),
+  }));
+  const csv = toCsv(displayRows);
   return writeAndShare(`payments-${Date.now()}.csv`, csv);
 }
 
@@ -42,7 +61,7 @@ export async function exportExpensesCsv() {
   const rows = await db.select().from(expenses);
   const categories = await db.select().from(expenseCategories);
   const nameById = new Map(categories.map((c) => [c.id, c.name]));
-  const withCategory = rows.map((r) => ({ ...r, categoryName: nameById.get(r.categoryId) || '' }));
+  const withCategory = rows.map((r) => ({ ...r, amount: fromMinorUnits(r.amount), categoryName: nameById.get(r.categoryId) || '' }));
   const csv = toCsv(withCategory);
   return writeAndShare(`expenses-${Date.now()}.csv`, csv);
 }

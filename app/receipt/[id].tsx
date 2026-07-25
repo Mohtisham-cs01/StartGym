@@ -7,7 +7,7 @@ import { eq } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../../constants/theme';
 import { AppHeader } from '../../components/AppHeader';
-import { monthsCoveredLabel } from '../../utils/feeCalculations';
+import { formatCurrency, monthsCoveredLabel } from '../../utils/feeCalculations';
 import { shareReceiptPdf, printReceipt, ReceiptSize, ReceiptData } from '../../utils/receiptPdf';
 
 export default function ReceiptScreen() {
@@ -52,7 +52,7 @@ export default function ReceiptScreen() {
   };
 
   const period = monthsCoveredLabel(payment.coveredFrom, payment.monthsPaid);
-  const balanceLabel = payment.balanceAfter > 0 ? `Due ${gym.currency} ${Math.round(payment.balanceAfter)}` : payment.balanceAfter < 0 ? `Credit ${gym.currency} ${Math.round(-payment.balanceAfter)}` : '0';
+  const balanceLabel = payment.balanceAfter > 0 ? `Due ${formatCurrency(payment.balanceAfter, gym.currency)}` : payment.balanceAfter < 0 ? `Credit ${formatCurrency(-payment.balanceAfter, gym.currency)}` : '0';
 
   const withBusy = (fn: () => Promise<any>) => async () => {
     setBusy(true);
@@ -76,7 +76,7 @@ export default function ReceiptScreen() {
           <View style={[styles.divider, { borderColor: colors.border }]} />
           <ReceiptRow label="Receipt No." value={payment.receiptNumber} colors={colors} />
           <ReceiptRow label="Member" value={payment.memberNameAtPayment} colors={colors} />
-          <ReceiptRow label="Received" value={`${gym.currency} ${Math.round(payment.amount)}`} colors={colors} />
+          <ReceiptRow label="Received" value={formatCurrency(payment.amount, gym.currency)} colors={colors} />
           <ReceiptRow label="For" value={period} colors={colors} />
           <ReceiptRow label="Payment" value={payment.paymentMethod} colors={colors} />
           <ReceiptRow label="Type" value={payment.paymentType} colors={colors} />

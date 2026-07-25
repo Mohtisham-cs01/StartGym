@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, real, index } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
 
 export const members = sqliteTable('members', {
@@ -9,15 +9,19 @@ export const members = sqliteTable('members', {
   phone: text('phone').notNull(),
   address: text('address'),
   joinDate: text('join_date').notNull(),
-  monthlyFee: real('monthly_fee').notNull(),
+  // Money columns are integer minor units (paisa for PKR) — see
+  // utils/feeCalculations.ts toMinorUnits/fromMinorUnits/formatCurrency.
+  monthlyFee: integer('monthly_fee').notNull(),
   discountType: text('discount_type', { enum: ['flat', 'percent', 'none'] })
     .notNull()
     .default('none'),
-  discountValue: real('discount_value').notNull().default(0),
+  // Minor units when discountType is 'flat'; a plain 0-100 integer percentage
+  // when discountType is 'percent' (see calculatePayableFee).
+  discountValue: integer('discount_value').notNull().default(0),
   dueDate: text('due_date').notNull(),
   status: text('status', { enum: ['active', 'inactive'] }).notNull().default('active'),
   isArchived: integer('is_archived', { mode: 'boolean' }).notNull().default(false),
-  creditBalance: real('credit_balance').notNull().default(0),
+  creditBalance: integer('credit_balance').notNull().default(0),
   notes: text('notes'),
   createdAt: text('created_at')
     .notNull()
@@ -25,7 +29,10 @@ export const members = sqliteTable('members', {
   updatedAt: text('updated_at')
     .notNull()
     .default(sql`(CURRENT_TIMESTAMP)`),
-});
+}, (table) => [
+  index('members_due_date_idx').on(table.dueDate),
+  index('members_status_idx').on(table.status),
+]);
 
 export const freezes = sqliteTable('freezes', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -48,9 +55,10 @@ export const payments = sqliteTable('payments', {
     .notNull()
     .references(() => members.id, { onDelete: 'cascade' }),
   receiptNumber: text('receipt_number').notNull().unique(),
-  amount: real('amount').notNull(),
-  balanceBefore: real('balance_before').notNull(),
-  balanceAfter: real('balance_after').notNull(),
+  // Minor units (paisa) — see members.monthlyFee comment above.
+  amount: integer('amount').notNull(),
+  balanceBefore: integer('balance_before').notNull(),
+  balanceAfter: integer('balance_after').notNull(),
   paymentType: text('payment_type', { enum: ['full', 'partial', 'advance'] }).notNull(),
   monthsPaid: integer('months_paid').notNull().default(1),
   paymentMethod: text('payment_method', { enum: ['cash', 'jazzcash', 'easypaisa'] }).notNull(),
@@ -62,13 +70,14 @@ export const payments = sqliteTable('payments', {
   // Snapshot fields — receipt values must never change even if member's
   // profile fee/discount/name is edited later.
   memberNameAtPayment: text('member_name_at_payment').notNull(),
-  feeAtPayment: real('fee_at_payment').notNull(),
-  discountAtPayment: real('discount_at_payment').notNull().default(0),
+  feeAtPayment: integer('fee_at_payment').notNull(),
+  discountAtPayment: integer('discount_at_payment').notNull().default(0),
   createdAt: text('created_at')
     .notNull()
     .default(sql`(CURRENT_TIMESTAMP)`),
 }, (table) => [
   index('payments_member_id_idx').on(table.memberId),
+  index('payments_payment_date_idx').on(table.paymentDate),
 ]);
 
 export const expenseCategories = sqliteTable('expense_categories', {
@@ -85,7 +94,7 @@ export const expenses = sqliteTable('expenses', {
     .notNull()
     .references(() => expenseCategories.id, { onDelete: 'restrict' }),
   title: text('title').notNull(),
-  amount: real('amount').notNull(),
+  amount: integer('amount').notNull(), // minor units (paisa)
   date: text('date').notNull(),
   notes: text('notes'),
   createdAt: text('created_at')
@@ -93,6 +102,7 @@ export const expenses = sqliteTable('expenses', {
     .default(sql`(CURRENT_TIMESTAMP)`),
 }, (table) => [
   index('expenses_category_id_idx').on(table.categoryId),
+  index('expenses_date_idx').on(table.date),
 ]);
 
 export const settings = sqliteTable('settings', {

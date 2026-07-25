@@ -1,6 +1,6 @@
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
-import { monthsCoveredLabel } from './feeCalculations';
+import { formatCurrency, monthsCoveredLabel } from './feeCalculations';
 
 export type ReceiptSize = 'a4' | 'thermal58' | 'thermal80';
 
@@ -8,11 +8,13 @@ export interface ReceiptData {
   gymName: string;
   receiptNumber: string;
   memberName: string;
+  /** Integer minor units (paisa). */
   amount: number;
   monthsPaid: number;
   coveredFrom: string;
   paymentMethod: string;
   paymentType: string;
+  /** Integer minor units (paisa). */
   balanceAfter: number;
   paymentDate: string;
   currency: string;
@@ -27,7 +29,7 @@ function pageSetup(size: ReceiptSize) {
 export function buildReceiptHtml(data: ReceiptData, size: ReceiptSize = 'a4'): string {
   const { widthMm, fontSize } = pageSetup(size);
   const period = monthsCoveredLabel(data.coveredFrom, data.monthsPaid);
-  const balanceLabel = data.balanceAfter > 0 ? `Due: ${data.currency} ${Math.round(data.balanceAfter)}` : data.balanceAfter < 0 ? `Credit: ${data.currency} ${Math.round(-data.balanceAfter)}` : '0';
+  const balanceLabel = data.balanceAfter > 0 ? `Due: ${formatCurrency(data.balanceAfter, data.currency)}` : data.balanceAfter < 0 ? `Credit: ${formatCurrency(-data.balanceAfter, data.currency)}` : '0';
 
   const row = (label: string, value: string) => `
     <div style="display:flex; justify-content:space-between; margin:6px 0;">
@@ -45,7 +47,7 @@ export function buildReceiptHtml(data: ReceiptData, size: ReceiptSize = 'a4'): s
       <hr style="border:none; border-top:1px dashed #999;" />
       ${row('Receipt No.', data.receiptNumber)}
       ${row('Member', data.memberName)}
-      ${row('Received', `${data.currency} ${Math.round(data.amount)}`)}
+      ${row('Received', formatCurrency(data.amount, data.currency))}
       ${row('For', period)}
       ${row('Payment', data.paymentMethod)}
       ${row('Type', data.paymentType)}
