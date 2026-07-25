@@ -1,4 +1,4 @@
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl } from 'react-native';
 import { db, subscribeToRefresh } from '../../db/client';
 import { expenses, expenseCategories } from '../../db/schema';
 import { desc } from 'drizzle-orm';
@@ -23,6 +23,7 @@ export function ExpenseList() {
   const [expensesData, setExpensesData] = useState<any[]>([]);
   const [categoriesData, setCategoriesData] = useState<any[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
@@ -38,6 +39,12 @@ export function ExpenseList() {
   }, []);
 
   useFocusEffect(useCallback(() => { fetchData(); }, [fetchData]));
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchData();
+    setRefreshing(false);
+  };
 
   useEffect(() => {
     const unsubscribe = subscribeToRefresh(() => { fetchData(); });
@@ -75,6 +82,9 @@ export function ExpenseList() {
       data={expensesData}
       keyExtractor={(item) => item.id.toString()}
       contentContainerStyle={{ padding: spacing.xl, paddingBottom: 120 }}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} tintColor={colors.primary} />
+      }
       renderItem={({ item }) => {
         const catName = categoriesMap[item.categoryId] || 'Misc';
         const dotColor = colorForCategory(catName);

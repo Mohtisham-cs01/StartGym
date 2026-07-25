@@ -6,6 +6,7 @@ import { members } from '../db/schema';
 import { eq } from 'drizzle-orm';
 import { Input } from '../components/Input';
 import { Button } from '../components/Button';
+import { DateField } from '../components/DatePicker';
 import { useAppTheme } from '../constants/theme';
 import { calculatePayableFee, todayStr } from '../utils/feeCalculations';
 import { collectFee, PaymentMethod, PaymentType } from '../features/payments/PaymentActions';
@@ -110,8 +111,16 @@ export default function CollectFeeScreen() {
         </View>
 
         <Input label="Amount Received (PKR)" keyboardType="numeric" value={amountReceived} onChangeText={setAmountReceived} />
-        <Input label="Months Paid" keyboardType="numeric" value={monthsPaid} onChangeText={setMonthsPaid} />
-        <Input label="Payment Date (YYYY-MM-DD)" value={paymentDate} onChangeText={setPaymentDate} />
+
+        <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 }}>Months Paid</Text>
+        <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm }}>
+          {['1', '2', '3', '6', '12'].map((m) => (
+            <Chip key={m} label={m} active={monthsPaid === m} onPress={() => setMonthsPaid(m)} />
+          ))}
+        </View>
+        <Input keyboardType="numeric" value={monthsPaid} onChangeText={setMonthsPaid} placeholder="Custom months" />
+
+        <DateField label="Payment Date" value={paymentDate} onChange={setPaymentDate} />
 
         <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 }}>Payment Method</Text>
         <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>

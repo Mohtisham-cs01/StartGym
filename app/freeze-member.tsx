@@ -1,11 +1,12 @@
-import { View, Text, ScrollView, Alert, StyleSheet } from 'react-native';
+import { View, Text, ScrollView, Alert, StyleSheet, TouchableOpacity } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Input } from '../components/Input';
 import { Button } from '../components/Button';
+import { DateField } from '../components/DatePicker';
 import { useAppTheme } from '../constants/theme';
 import { createFreeze } from '../features/freezes/FreezeActions';
-import { todayStr } from '../utils/feeCalculations';
+import { addDays, todayStr } from '../utils/feeCalculations';
 
 export default function FreezeMemberScreen() {
   const { memberId } = useLocalSearchParams();
@@ -46,8 +47,26 @@ export default function FreezeMemberScreen() {
           Due date will pause during the freeze and shift forward by the freeze duration once it ends.
         </Text>
 
-        <Input label="Start Date (YYYY-MM-DD)" placeholder="2026-07-24" value={startDate} onChangeText={setStartDate} />
-        <Input label="End Date (YYYY-MM-DD)" placeholder="2026-08-08" value={endDate} onChangeText={setEndDate} />
+        <DateField label="Start Date" value={startDate} onChange={setStartDate} />
+
+        <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 }}>Quick Duration</Text>
+        <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm }}>
+          {[7, 15, 30].map((days) => (
+            <TouchableOpacity
+              key={days}
+              onPress={() => setEndDate(addDays(startDate, days - 1))}
+              style={{
+                flex: 1, paddingVertical: 10, alignItems: 'center',
+                borderRadius: radius.md, backgroundColor: colors.surfaceAlt,
+                borderWidth: 1, borderColor: colors.border,
+              }}
+            >
+              <Text style={{ fontWeight: '700', fontSize: 12, color: colors.textSecondary }}>{days} days</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <DateField label="End Date" value={endDate} onChange={setEndDate} />
         <Input label="Reason (Optional)" placeholder="Travel, injury, exams..." value={reason} onChangeText={setReason} multiline style={{ height: 90, paddingTop: 14 }} />
 
         <Button title="Freeze Membership" onPress={onSubmit} loading={submitting} style={{ marginTop: 12 }} />

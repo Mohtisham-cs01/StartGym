@@ -1,4 +1,4 @@
-import { View, Text, FlatList, TouchableOpacity, TextInput, Image, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, FlatList, TouchableOpacity, TextInput, Image, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
 import { db, subscribeToRefresh } from '../../db/client';
 import { members, freezes, payments } from '../../db/schema';
 import { like, desc } from 'drizzle-orm';
@@ -24,6 +24,7 @@ export function MemberList() {
   const [freezesData, setFreezesData] = useState<any[]>([]);
   const [receiptMatchMemberIds, setReceiptMatchMemberIds] = useState<Set<number>>(new Set());
   const [loaded, setLoaded] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const fetchData = async () => {
     try {
@@ -59,6 +60,12 @@ export function MemberList() {
       fetchData();
     }, [])
   );
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await fetchData();
+    setRefreshing(false);
+  };
 
   useEffect(() => {
     const unsubscribe = subscribeToRefresh(() => {
@@ -152,6 +159,11 @@ export function MemberList() {
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={8}>
+              <MaterialIcons name="close" size={18} color={colors.textMuted} />
+            </TouchableOpacity>
+          )}
         </View>
 
         <ScrollView
@@ -194,6 +206,9 @@ export function MemberList() {
           data={filteredMembers}
           keyExtractor={(item) => item.id.toString()}
           contentContainerStyle={{ padding: spacing.xl, paddingTop: 0, paddingBottom: 120 }}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} tintColor={colors.primary} />
+          }
           renderItem={({ item }) => {
             const sc = statusColors(item.derivedStatus);
             return (

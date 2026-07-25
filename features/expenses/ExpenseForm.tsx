@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Input } from '../../components/Input';
 import { Button } from '../../components/Button';
+import { DateField } from '../../components/DatePicker';
 import { db, refreshDatabase } from '../../db/client';
 import { expenses, expenseCategories } from '../../db/schema';
 import { logActivity } from '../../db/activityLog';
@@ -210,7 +211,7 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
           control={control}
           name="date"
           render={({ field: { onChange, value } }) => (
-            <Input label="Date" placeholder="YYYY-MM-DD" value={value} onChangeText={onChange} error={errors.date?.message} />
+            <DateField label="Date" value={value} onChange={onChange} error={errors.date?.message} />
           )}
         />
 
