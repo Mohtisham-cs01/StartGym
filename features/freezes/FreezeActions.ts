@@ -11,12 +11,16 @@ export async function createFreeze(memberId: number, startDate: string, endDate:
   const member = memberRows[0];
   if (!member) throw new Error('Member not found');
 
-  await db.insert(freezes).values({ memberId, startDate, endDate, reason });
-
   const durationDays = daysBetween(startDate, endDate) + 1;
   const newDueDate = addDays(member.dueDate, durationDays);
 
-  await db.update(members).set({ dueDate: newDueDate, updatedAt: new Date().toISOString() }).where(eq(members.id, memberId));
+  // Both writes must succeed together, or a crash mid-way leaves a freeze
+  // record with no matching due-date shift. db.transaction() on expo-sqlite
+  // runs synchronously, so no await inside this callback.
+  db.transaction((tx) => {
+    tx.insert(freezes).values({ memberId, startDate, endDate, reason }).run();
+    tx.update(members).set({ dueDate: newDueDate, updatedAt: new Date().toISOString() }).where(eq(members.id, memberId)).run();
+  });
 
   await logActivity('member_frozen', `${member.name} frozen ${startDate} to ${endDate}, due date shifted to ${newDueDate}`, 'member', memberId);
   refreshDatabase();

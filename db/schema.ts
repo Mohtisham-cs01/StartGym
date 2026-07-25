@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, real } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, real, index } from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
 
 export const members = sqliteTable('members', {
@@ -38,7 +38,9 @@ export const freezes = sqliteTable('freezes', {
   createdAt: text('created_at')
     .notNull()
     .default(sql`(CURRENT_TIMESTAMP)`),
-});
+}, (table) => [
+  index('freezes_member_id_idx').on(table.memberId),
+]);
 
 export const payments = sqliteTable('payments', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -65,7 +67,9 @@ export const payments = sqliteTable('payments', {
   createdAt: text('created_at')
     .notNull()
     .default(sql`(CURRENT_TIMESTAMP)`),
-});
+}, (table) => [
+  index('payments_member_id_idx').on(table.memberId),
+]);
 
 export const expenseCategories = sqliteTable('expense_categories', {
   id: integer('id').primaryKey({ autoIncrement: true }),
@@ -87,7 +91,9 @@ export const expenses = sqliteTable('expenses', {
   createdAt: text('created_at')
     .notNull()
     .default(sql`(CURRENT_TIMESTAMP)`),
-});
+}, (table) => [
+  index('expenses_category_id_idx').on(table.categoryId),
+]);
 
 export const settings = sqliteTable('settings', {
   id: integer('id').primaryKey({ autoIncrement: true }),

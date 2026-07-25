@@ -1,9 +1,9 @@
 import { db, refreshDatabase } from '../../db/client';
-import { members, payments } from '../../db/schema';
+import { members, payments, settings } from '../../db/schema';
 import { eq } from 'drizzle-orm';
-import { generateReceiptNumber } from '../../db/idGenerators';
+import { generateReceiptNumberSync } from '../../db/idGenerators';
 import { logActivity } from '../../db/activityLog';
-import { calculatePayableFee, addMonths } from '../../utils/feeCalculations';
+import { calculatePayableFee, addMonths, formatMoney } from '../../utils/feeCalculations';
 
 export type PaymentType = 'full' | 'partial' | 'advance';
 export type PaymentMethod = 'cash' | 'jazzcash' | 'easypaisa';
@@ -38,31 +38,44 @@ export async function collectFee(input: CollectFeeInput): Promise<{ paymentId: n
 
   const newDueDate = input.paymentType === 'partial' ? member.dueDate : addMonths(member.dueDate, input.monthsPaid);
 
-  const receiptNumber = await generateReceiptNumber();
+  // The payment insert, member balance/due-date update, and receipt-counter
+  // bump must all succeed or all fail together — otherwise a crash mid-write
+  // could record a payment without advancing the due date (or vice versa),
+  // or permanently skip a receipt number. db.transaction() on expo-sqlite
+  // runs synchronously, so this callback must not use await — see
+  // generateReceiptNumberSync's comment.
+  const { paymentId, receiptNumber } = db.transaction((tx) => {
+    const txReceiptNumber = generateReceiptNumberSync(tx);
 
-  const insertResult = await db.insert(payments).values({
-    memberId: input.memberId,
-    receiptNumber,
-    amount: input.amountReceived,
-    balanceBefore,
-    balanceAfter,
-    paymentType: input.paymentType,
-    monthsPaid: input.monthsPaid,
-    paymentMethod: input.paymentMethod,
-    paymentDate: input.paymentDate,
-    coveredFrom: member.dueDate,
-    notes: input.notes || null,
-    memberNameAtPayment: member.name,
-    feeAtPayment: member.monthlyFee,
-    discountAtPayment: member.discountValue,
-  }).returning({ id: payments.id });
+    const inserted = tx.insert(payments).values({
+      memberId: input.memberId,
+      receiptNumber: txReceiptNumber,
+      amount: input.amountReceived,
+      balanceBefore,
+      balanceAfter,
+      paymentType: input.paymentType,
+      monthsPaid: input.monthsPaid,
+      paymentMethod: input.paymentMethod,
+      paymentDate: input.paymentDate,
+      coveredFrom: member.dueDate,
+      notes: input.notes || null,
+      memberNameAtPayment: member.name,
+      feeAtPayment: member.monthlyFee,
+      discountAtPayment: member.discountValue,
+    }).returning({ id: payments.id }).get();
 
-  await db.update(members)
-    .set({ dueDate: newDueDate, creditBalance: newCreditBalance, updatedAt: new Date().toISOString() })
-    .where(eq(members.id, input.memberId));
+    tx.update(members)
+      .set({ dueDate: newDueDate, creditBalance: newCreditBalance, updatedAt: new Date().toISOString() })
+      .where(eq(members.id, input.memberId))
+      .run();
 
-  await logActivity('fee_collected', `${member.name} paid PKR ${input.amountReceived} (${receiptNumber})`, 'payment', insertResult[0].id);
+    return { paymentId: inserted.id, receiptNumber: txReceiptNumber };
+  });
+
+  const settingsRows = await db.select().from(settings).limit(1);
+  const currency = settingsRows[0]?.currency ?? 'PKR';
+  await logActivity('fee_collected', `${member.name} paid ${formatMoney(input.amountReceived, currency)} (${receiptNumber})`, 'payment', paymentId);
 
   refreshDatabase();
-  return { paymentId: insertResult[0].id, receiptNumber };
+  return { paymentId, receiptNumber };
 }
