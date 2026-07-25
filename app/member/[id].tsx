@@ -7,13 +7,22 @@ import { Alert, Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, Vi
 import { AppHeader } from '../../components/AppHeader';
 import { useAppTheme } from '../../constants/theme';
 import { logActivity } from '../../db/activityLog';
-import { db, refreshDatabase, subscribeToRefresh } from '../../db/client';
+import { db, refreshDatabase } from '../../db/client';
 import { freezes, members, payments } from '../../db/schema';
-import { calculatePayableFee, formatMoney, todayStr } from '../../utils/feeCalculations';
+import { calculatePayableFee, formatCurrency, todayStr } from '../../utils/feeCalculations';
 import { useSettings } from '../../hooks/useSettings';
+import { useLiveQuery } from '../../hooks/useLiveQuery';
 
-import { useFocusEffect } from '@react-navigation/native';
 import { useCallback } from 'react';
+
+async function fetchMemberDetail(memberId: number) {
+  const [m, p, f] = await Promise.all([
+    db.select().from(members).where(eq(members.id, memberId)),
+    db.select().from(payments).where(eq(payments.memberId, memberId)).orderBy(desc(payments.paymentDate)),
+    db.select().from(freezes).where(eq(freezes.memberId, memberId)).orderBy(desc(freezes.startDate)),
+  ]);
+  return { member: m[0] ?? null, payments: p, freezes: f };
+}
 
 export default function MemberDetailScreen() {
   const { id } = useLocalSearchParams();
@@ -22,40 +31,18 @@ export default function MemberDetailScreen() {
   const { currency } = useSettings();
   const memberId = Number(id);
 
-  const [memberData, setMemberData] = useState<any[]>([]);
-  const [paymentsData, setPaymentsData] = useState<any[]>([]);
-  const [freezesData, setFreezesData] = useState<any[]>([]);
   const [isImageModalVisible, setIsImageModalVisible] = useState(false);
   const [photoLoadFailed, setPhotoLoadFailed] = useState(false);
 
-  const fetchData = async () => {
-    try {
-      const m = await db.select().from(members).where(eq(members.id, memberId));
-      const p = await db.select().from(payments).where(eq(payments.memberId, memberId)).orderBy(desc(payments.paymentDate));
-      const f = await db.select().from(freezes).where(eq(freezes.memberId, memberId)).orderBy(desc(freezes.startDate));
-      setMemberData(m);
-      setPaymentsData(p);
-      setFreezesData(f);
-      setPhotoLoadFailed(false);
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  useFocusEffect(
-    useCallback(() => {
-      fetchData();
-    }, [memberId])
-  );
+  const fetcher = useCallback(() => fetchMemberDetail(memberId), [memberId]);
+  const { data } = useLiveQuery(fetcher);
+  const paymentsData = data?.payments ?? [];
+  const freezesData = data?.freezes ?? [];
+  const member = data?.member;
 
   useEffect(() => {
-    const unsubscribe = subscribeToRefresh(() => {
-      fetchData();
-    });
-    return unsubscribe;
-  }, [memberId]);
-
-  const member = memberData?.[0];
+    setPhotoLoadFailed(false);
+  }, [member?.photoUri]);
 
   const handleArchiveToggle = () => {
     if (!member) return;
@@ -194,12 +181,12 @@ export default function MemberDetailScreen() {
           </View>
           <View style={[styles.detailRow, { borderBottomColor: colors.border }]}>
             <Text style={{ color: colors.textSecondary }}>Monthly Fee</Text>
-            <Text style={[styles.detailVal, { color: colors.text }]}>{formatMoney(member.monthlyFee, currency)}</Text>
+            <Text style={[styles.detailVal, { color: colors.text }]}>{formatCurrency(member.monthlyFee, currency)}</Text>
           </View>
           {member.discountType !== 'none' && (
             <View style={[styles.detailRow, { borderBottomColor: colors.border }]}>
               <Text style={{ color: colors.textSecondary }}>Payable Fee (after discount)</Text>
-              <Text style={[styles.detailVal, { color: colors.primary }]}>{formatMoney(payableFee, currency)}</Text>
+              <Text style={[styles.detailVal, { color: colors.primary }]}>{formatCurrency(payableFee, currency)}</Text>
             </View>
           )}
           <View style={[styles.detailRow, { borderBottomColor: colors.border }]}>
@@ -209,7 +196,7 @@ export default function MemberDetailScreen() {
           {member.creditBalance > 0 && (
             <View style={[styles.detailRow, { borderBottomColor: colors.border }]}>
               <Text style={{ color: colors.textSecondary }}>Credit Balance</Text>
-              <Text style={[styles.detailVal, { color: colors.primary }]}>{formatMoney(member.creditBalance, currency)}</Text>
+              <Text style={[styles.detailVal, { color: colors.primary }]}>{formatCurrency(member.creditBalance, currency)}</Text>
             </View>
           )}
           {member.notes ? (
@@ -258,7 +245,7 @@ export default function MemberDetailScreen() {
                 <Text style={{ fontSize: 12, color: colors.textMuted }}>{p.paymentDate} · {p.paymentMethod}</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={{ fontWeight: '800', fontSize: 15, color: colors.text, marginBottom: 4 }}>{formatMoney(p.amount, currency)}</Text>
+                <Text style={{ fontWeight: '800', fontSize: 15, color: colors.text, marginBottom: 4 }}>{formatCurrency(p.amount, currency)}</Text>
                 <View style={[styles.feeBadge, { backgroundColor: `${colors.primary}20`, borderRadius: radius.sm }]}>
                   <Text style={[styles.feeBadgeText, { color: colors.primary }]}>{p.paymentType.toUpperCase()}</Text>
                 </View>

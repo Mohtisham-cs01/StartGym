@@ -2,18 +2,36 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { desc, like } from 'drizzle-orm';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, RefreshControl, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, FlatList, Image, ListRenderItemInfo, RefreshControl, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useAppTheme } from '../../constants/theme';
-import { db, subscribeToRefresh } from '../../db/client';
+import { db } from '../../db/client';
 import { freezes, members, payments } from '../../db/schema';
-import { formatMoney, todayStr } from '../../utils/feeCalculations';
+import { formatCurrency, todayStr } from '../../utils/feeCalculations';
 import { useSettings } from '../../hooks/useSettings';
-
-import { useFocusEffect } from '@react-navigation/native';
-import { useCallback } from 'react';
+import { useLiveQuery } from '../../hooks/useLiveQuery';
 
 type FilterType = 'All' | 'Active' | 'Inactive' | 'Overdue' | 'Frozen' | 'Archived';
+
+// Stable empty-array identity so the useMemo below doesn't see a "changed"
+// dependency (and recompute) on every render before data has loaded.
+const EMPTY_ARRAY: never[] = [];
+
+async function fetchMemberListData() {
+  const [m, f] = await Promise.all([
+    db.select().from(members).orderBy(desc(members.createdAt)),
+    db.select().from(freezes),
+  ]);
+  return { members: m, freezes: f };
+}
+
+function statusColors(status: FilterType, colors: any) {
+  if (status === 'Active') return { bg: `${colors.primary}20`, fg: colors.primary, label: 'ACTIVE' };
+  if (status === 'Overdue') return { bg: `${colors.overdue}20`, fg: colors.overdue, label: 'OVERDUE' };
+  if (status === 'Frozen') return { bg: `${colors.warning}20`, fg: colors.warning, label: 'FROZEN' };
+  if (status === 'Archived') return { bg: `${colors.textMuted}20`, fg: colors.textMuted, label: 'ARCHIVED' };
+  return { bg: `${colors.textMuted}20`, fg: colors.textMuted, label: 'INACTIVE' };
+}
 
 export function MemberList() {
   const router = useRouter();
@@ -21,25 +39,12 @@ export function MemberList() {
   const { currency } = useSettings();
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<FilterType>('All');
-
-  const [membersData, setMembersData] = useState<any[]>([]);
-  const [freezesData, setFreezesData] = useState<any[]>([]);
   const [receiptMatchMemberIds, setReceiptMatchMemberIds] = useState<Set<number>>(new Set());
-  const [loaded, setLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
-  const fetchData = async () => {
-    try {
-      const m = await db.select().from(members).orderBy(desc(members.createdAt));
-      const f = await db.select().from(freezes);
-      setMembersData(m);
-      setFreezesData(f);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoaded(true);
-    }
-  };
+  const { data, loading, refetch } = useLiveQuery(fetchMemberListData);
+  const membersData = data?.members ?? EMPTY_ARRAY;
+  const freezesData = data?.freezes ?? EMPTY_ARRAY;
 
   useEffect(() => {
     const q = searchQuery.trim();
@@ -57,30 +62,15 @@ export function MemberList() {
     })();
   }, [searchQuery]);
 
-  useFocusEffect(
-    useCallback(() => {
-      fetchData();
-    }, [])
-  );
-
   const onRefresh = async () => {
     setRefreshing(true);
-    await fetchData();
+    await refetch();
     setRefreshing(false);
   };
-
-  useEffect(() => {
-    const unsubscribe = subscribeToRefresh(() => {
-      fetchData();
-    });
-    return unsubscribe;
-  }, []);
 
   const today = todayStr();
 
   const filteredMembers = useMemo(() => {
-    if (!membersData) return [];
-
     const membersWithStatus = membersData.map((m) => {
       const isFrozen = freezesData.some((fz) => fz.memberId === m.id && fz.startDate <= today && fz.endDate >= today);
       const isOverdue = !m.isArchived && m.status === 'active' && !isFrozen && m.dueDate < today;
@@ -107,13 +97,20 @@ export function MemberList() {
     });
   }, [membersData, freezesData, searchQuery, filter, today, receiptMatchMemberIds]);
 
-  const statusColors = (status: FilterType) => {
-    if (status === 'Active') return { bg: `${colors.primary}20`, fg: colors.primary, label: 'ACTIVE' };
-    if (status === 'Overdue') return { bg: `${colors.overdue}20`, fg: colors.overdue, label: 'OVERDUE' };
-    if (status === 'Frozen') return { bg: `${colors.warning}20`, fg: colors.warning, label: 'FROZEN' };
-    if (status === 'Archived') return { bg: `${colors.textMuted}20`, fg: colors.textMuted, label: 'ARCHIVED' };
-    return { bg: `${colors.textMuted}20`, fg: colors.textMuted, label: 'INACTIVE' };
-  };
+  const renderItem = useCallback(({ item }: ListRenderItemInfo<(typeof filteredMembers)[number]>) => (
+    <MemberRow
+      item={item}
+      currency={currency}
+      colors={colors}
+      gradients={gradients}
+      radius={radius}
+      spacing={spacing}
+      shadow={shadow}
+      onPress={() => router.push(`/member/${item.id}`)}
+    />
+  ), [currency, colors, gradients, radius, spacing, shadow, router]);
+
+  const keyExtractor = useCallback((item: { id: number }) => item.id.toString(), []);
 
   const FilterChip = ({ label }: { label: FilterType }) => {
     const active = filter === label;
@@ -183,7 +180,7 @@ export function MemberList() {
         </ScrollView>
       </View>
 
-      {!loaded ? (
+      {loading ? (
         <View className="flex-1 items-center justify-center py-10">
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
@@ -206,89 +203,98 @@ export function MemberList() {
       ) : (
         <FlatList
           data={filteredMembers}
-          keyExtractor={(item) => item.id.toString()}
+          keyExtractor={keyExtractor}
           contentContainerStyle={{ padding: spacing.xl, paddingTop: 0, paddingBottom: 120 }}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} tintColor={colors.primary} />
           }
-          renderItem={({ item }) => {
-            const sc = statusColors(item.derivedStatus);
-            return (
-              <TouchableOpacity
-                onPress={() => router.push(`/member/${item.id}`)}
-                activeOpacity={0.85}
-                style={{ marginBottom: spacing.md }}
-              >
-                <View
-                  style={[
-                    {
-                      backgroundColor: colors.surfaceContainerLow,
-                      borderRadius: radius.xxl,
-                      padding: spacing.lg,
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      borderWidth: 1,
-                      borderColor: colors.border,
-                      borderLeftWidth: 4,
-                      borderLeftColor: sc.fg,
-                    },
-                    shadow('#000', 0.06, 2),
-                  ]}
-                >
-                  <View
-                    style={{
-                      width: 48,
-                      height: 48,
-                      borderRadius: radius.lg,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      marginRight: spacing.md,
-                      overflow: 'hidden',
-                      backgroundColor: colors.primaryMuted,
-                    }}
-                  >
-                    <MemberThumb photoUri={item.photoUri} name={item.name} gradients={gradients} />
-                  </View>
-
-                  <View className="flex-1">
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 3 }}>
-                      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }} numberOfLines={1}>
-                        {item.name}
-                      </Text>
-                      <View style={{ paddingHorizontal: 7, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: sc.bg }}>
-                        <Text style={{ color: sc.fg, fontSize: 9, fontWeight: '700', letterSpacing: 0.5 }}>{sc.label}</Text>
-                      </View>
-                    </View>
-                    <Text style={{ fontSize: 12, color: colors.textMuted }}>
-                      {item.memberCode} · {item.phone}
-                    </Text>
-                    {item.creditBalance !== 0 ? (
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: item.creditBalance > 0 ? colors.success : colors.danger, marginTop: 2 }}>
-                        {item.creditBalance > 0 ? `Credit ${formatMoney(item.creditBalance, currency)}` : `Owes ${formatMoney(-item.creditBalance, currency)}`}
-                      </Text>
-                    ) : null}
-                  </View>
-
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>
-                      {formatMoney(item.monthlyFee, currency)}
-                    </Text>
-                    <Text style={{ fontSize: 10, color: colors.textMuted }}>/mo</Text>
-                  </View>
-                  <MaterialIcons name="chevron-right" size={20} color={colors.primary} style={{ marginLeft: spacing.xs }} />
-                </View>
-              </TouchableOpacity>
-            );
-          }}
+          renderItem={renderItem}
+          removeClippedSubviews
+          initialNumToRender={12}
+          maxToRenderPerBatch={12}
+          windowSize={7}
         />
       )}
     </View>
   );
 }
 
+interface MemberRowItem {
+  id: number; name: string; memberCode: string; phone: string; photoUri: string | null;
+  monthlyFee: number; creditBalance: number; derivedStatus: FilterType;
+}
+
+const MemberRow = memo(function MemberRow({ item, currency, colors, gradients, radius, spacing, shadow, onPress }: {
+  item: MemberRowItem; currency: string; colors: any; gradients: any; radius: any; spacing: any; shadow: any; onPress: () => void;
+}) {
+  const sc = statusColors(item.derivedStatus, colors);
+  return (
+    <TouchableOpacity onPress={onPress} activeOpacity={0.85} style={{ marginBottom: spacing.md }}>
+      <View
+        style={[
+          {
+            backgroundColor: colors.surfaceContainerLow,
+            borderRadius: radius.xxl,
+            padding: spacing.lg,
+            flexDirection: 'row',
+            alignItems: 'center',
+            borderWidth: 1,
+            borderColor: colors.border,
+            borderLeftWidth: 4,
+            borderLeftColor: sc.fg,
+          },
+          shadow('#000', 0.06, 2),
+        ]}
+      >
+        <View
+          style={{
+            width: 48,
+            height: 48,
+            borderRadius: radius.lg,
+            alignItems: 'center',
+            justifyContent: 'center',
+            marginRight: spacing.md,
+            overflow: 'hidden',
+            backgroundColor: colors.primaryMuted,
+          }}
+        >
+          <MemberThumb photoUri={item.photoUri} name={item.name} gradients={gradients} />
+        </View>
+
+        <View className="flex-1">
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 3 }}>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }} numberOfLines={1}>
+              {item.name}
+            </Text>
+            <View style={{ paddingHorizontal: 7, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: sc.bg }}>
+              <Text style={{ color: sc.fg, fontSize: 9, fontWeight: '700', letterSpacing: 0.5 }}>{sc.label}</Text>
+            </View>
+          </View>
+          <Text style={{ fontSize: 12, color: colors.textMuted }}>
+            {item.memberCode} · {item.phone}
+          </Text>
+          {item.creditBalance !== 0 ? (
+            <Text style={{ fontSize: 11, fontWeight: '700', color: item.creditBalance > 0 ? colors.success : colors.danger, marginTop: 2 }}>
+              {item.creditBalance > 0 ? `Credit ${formatCurrency(item.creditBalance, currency)}` : `Owes ${formatCurrency(-item.creditBalance, currency)}`}
+            </Text>
+          ) : null}
+        </View>
+
+        <View style={{ alignItems: 'flex-end' }}>
+          <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>
+            {formatCurrency(item.monthlyFee, currency)}
+          </Text>
+          <Text style={{ fontSize: 10, color: colors.textMuted }}>/mo</Text>
+        </View>
+        <MaterialIcons name="chevron-right" size={20} color={colors.primary} style={{ marginLeft: spacing.xs }} />
+      </View>
+    </TouchableOpacity>
+  );
+});
+
 // Falls back to initials if photoUri is set but the file is missing/corrupt
 // (e.g. after a partial restore) instead of rendering a blank box.
-function MemberThumb({ photoUri, name, gradients }: { photoUri?: string | null; name: string; gradients: any }) {
+const MemberThumb = memo(function MemberThumb({ photoUri, name, gradients }: { photoUri?: string | null; name: string; gradients: any }) {
   const [failed, setFailed] = useState(false);
   if (photoUri && !failed) {
     return <Image source={{ uri: photoUri }} style={{ width: '100%', height: '100%' }} onError={() => setFailed(true)} />;
@@ -301,4 +307,4 @@ function MemberThumb({ photoUri, name, gradients }: { photoUri?: string | null; 
       <Text style={{ color: '#000000', fontWeight: '700', fontSize: 18 }}>{name.charAt(0).toUpperCase()}</Text>
     </LinearGradient>
   );
-}
+});

@@ -1,20 +1,18 @@
 import { View, Text, ScrollView, TouchableOpacity, RefreshControl, ActivityIndicator } from 'react-native';
-import { db, refreshDatabase, subscribeToRefresh } from '../../db/client';
-import { useEffect, useState, useMemo, useCallback } from 'react';
-import { members, payments, expenses, freezes } from '../../db/schema';
+import { useCallback, useState, memo } from 'react';
 import { useSettings } from '../../hooks/useSettings';
+import { useLiveQuery } from '../../hooks/useLiveQuery';
+import { getDashboardStats, DashboardStats } from '../../db/queries';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useFocusEffect } from '@react-navigation/native';
 import { Dimensions, StyleSheet, Image } from 'react-native';
 import { LineChart } from 'react-native-chart-kit';
 import { useAppTheme, spacing as AppSpacing, radius as AppRadius } from '../../constants/theme';
-import { todayStr, daysBetween, formatMoney } from '../../utils/feeCalculations';
+import { formatCurrency } from '../../utils/feeCalculations';
 
 import { AppHeader } from '../../components/AppHeader';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
-const MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function hexToRgba(hex: string, opacity: number): string {
   const clean = hex.replace('#', '');
@@ -25,132 +23,31 @@ function hexToRgba(hex: string, opacity: number): string {
   return `rgba(${r}, ${g}, ${b}, ${opacity})`;
 }
 
+const EMPTY_STATS: DashboardStats = {
+  totalMembers: 0, activeMembers: 0, dueToday: 0, dueThisWeek: 0,
+  thisMonthIncome: 0, thisMonthExpenses: 0, profit: 0, pendingBalance: 0,
+  overdue: [], trend: { labels: [], income: [], expenses: [] },
+};
+
 export default function DashboardScreen() {
   const router = useRouter();
   const { colors, shadow } = useAppTheme();
+  const { currency } = useSettings();
   const [refreshing, setRefreshing] = useState(false);
 
-  const { currency } = useSettings();
-  const [membersData, setMembersData] = useState<any[]>([]);
-  const [freezesData, setFreezesData] = useState<any[]>([]);
-  const [paymentsData, setPaymentsData] = useState<any[]>([]);
-  const [expensesData, setExpensesData] = useState<any[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const fetchStats = useCallback(() => getDashboardStats(), []);
+  const { data, loading, refetch } = useLiveQuery(fetchStats);
+  const stats = data ?? EMPTY_STATS;
 
-  const fetchData = async () => {
-    try {
-      const m = await db.select().from(members);
-      const fz = await db.select().from(freezes);
-      const p = await db.select().from(payments);
-      const e = await db.select().from(expenses);
-      setMembersData(m);
-      setFreezesData(fz);
-      setPaymentsData(p);
-      setExpensesData(e);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoaded(true);
-    }
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
   };
 
-  useFocusEffect(
-    useCallback(() => {
-      fetchData();
-    }, [])
-  );
+  const hasTrendData = stats.trend.income.some((v) => v > 0) || stats.trend.expenses.some((v) => v > 0);
 
-  useEffect(() => {
-    const unsubscribe = subscribeToRefresh(() => {
-      fetchData();
-    });
-    return unsubscribe;
-  }, []);
-
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    try {
-      refreshDatabase();
-    } catch (error) {
-      console.error('Refresh error:', error);
-    } finally {
-      setRefreshing(false);
-    }
-  }, []);
-
-  const today = todayStr();
-
-  const dashboardStats = useMemo(() => {
-    const activeFreezeMemberIds = new Set(
-      freezesData.filter((f) => f.startDate <= today && f.endDate >= today).map((f) => f.memberId)
-    );
-
-    const liveMembers = membersData.filter((m) => !m.isArchived);
-    const activeMembers = liveMembers.filter((m) => m.status === 'active');
-
-    const overdue = activeMembers
-      .filter((m) => !activeFreezeMemberIds.has(m.id) && m.dueDate < today)
-      .map((m) => ({ member: m, daysOverdue: daysBetween(m.dueDate, today) }))
-      .sort((a, b) => b.daysOverdue - a.daysOverdue);
-
-    const dueToday = activeMembers.filter((m) => !activeFreezeMemberIds.has(m.id) && m.dueDate === today).length;
-    const weekFromNow = new Date(today);
-    weekFromNow.setDate(weekFromNow.getDate() + 7);
-    const weekFromNowStr = weekFromNow.toISOString().split('T')[0];
-    const dueThisWeek = activeMembers.filter(
-      (m) => !activeFreezeMemberIds.has(m.id) && m.dueDate >= today && m.dueDate <= weekFromNowStr
-    ).length;
-
-    const now = new Date();
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
-
-    const thisMonthIncome = paymentsData
-      .filter((p) => {
-        const d = new Date(p.paymentDate);
-        return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
-      })
-      .reduce((sum, p) => sum + p.amount, 0);
-
-    const thisMonthExpenses = expensesData
-      .filter((e) => {
-        const d = new Date(e.date);
-        return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
-      })
-      .reduce((sum, e) => sum + e.amount, 0);
-
-    const pendingBalance = liveMembers.reduce((sum, m) => sum + (m.creditBalance < 0 ? -m.creditBalance : 0), 0);
-
-    // Last 6 months trend (oldest → newest)
-    const months: { month: number; year: number; label: string }[] = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(currentYear, currentMonth - i, 1);
-      months.push({ month: d.getMonth(), year: d.getFullYear(), label: MONTH_ABBR[d.getMonth()] });
-    }
-    const trendIncome = months.map(({ month, year }) =>
-      paymentsData.filter((p) => { const d = new Date(p.paymentDate); return d.getMonth() === month && d.getFullYear() === year; }).reduce((s, p) => s + p.amount, 0)
-    );
-    const trendExpenses = months.map(({ month, year }) =>
-      expensesData.filter((e) => { const d = new Date(e.date); return d.getMonth() === month && d.getFullYear() === year; }).reduce((s, e) => s + e.amount, 0)
-    );
-
-    return {
-      totalMembers: liveMembers.length,
-      activeMembers: activeMembers.length,
-      dueToday,
-      dueThisWeek,
-      thisMonthIncome,
-      thisMonthExpenses,
-      profit: thisMonthIncome - thisMonthExpenses,
-      overdue,
-      pendingBalance,
-      trend: { labels: months.map((m) => m.label), income: trendIncome, expenses: trendExpenses },
-    };
-  }, [membersData, freezesData, paymentsData, expensesData, today]);
-
-  const hasTrendData = dashboardStats.trend.income.some((v) => v > 0) || dashboardStats.trend.expenses.some((v) => v > 0);
-
-  if (!loaded) {
+  if (loading) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         <AppHeader title="Dashboard" subtitle="Here's your gym's performance overview" icon="dashboard" />
@@ -183,26 +80,26 @@ export default function DashboardScreen() {
               <View style={styles.heroStat}>
                 <Text style={[styles.heroStatLabel, { color: colors.textMuted }]}>Income</Text>
                 <Text style={[styles.heroStatValue, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                  {formatMoney(dashboardStats.thisMonthIncome, currency)}
+                  {formatCurrency(stats.thisMonthIncome, currency)}
                 </Text>
               </View>
               <View style={[styles.heroDivider, { backgroundColor: colors.border }]} />
               <View style={styles.heroStat}>
                 <Text style={[styles.heroStatLabel, { color: colors.textMuted }]}>Expenses</Text>
                 <Text style={[styles.heroStatValue, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                  {formatMoney(dashboardStats.thisMonthExpenses, currency)}
+                  {formatCurrency(stats.thisMonthExpenses, currency)}
                 </Text>
               </View>
               <View style={[styles.heroDivider, { backgroundColor: colors.border }]} />
               <View style={styles.heroStat}>
                 <Text style={[styles.heroStatLabel, { color: colors.textMuted }]}>Profit</Text>
                 <Text
-                  style={[styles.heroStatValue, { color: dashboardStats.profit < 0 ? colors.overdue : colors.primary }]}
+                  style={[styles.heroStatValue, { color: stats.profit < 0 ? colors.overdue : colors.primary }]}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.7}
                 >
-                  {formatMoney(dashboardStats.profit, currency)}
+                  {formatCurrency(stats.profit, currency)}
                 </Text>
               </View>
             </View>
@@ -212,12 +109,12 @@ export default function DashboardScreen() {
         {/* Metric grid */}
         <View style={styles.metricGrid}>
           <View style={styles.metricRow}>
-            <MetricTile icon="people" label="Total Members" value={dashboardStats.totalMembers} color={colors.primary} colors={colors} shadow={shadow} />
-            <MetricTile icon="check-circle" label="Active" value={dashboardStats.activeMembers} color={colors.success} iconColor={colors.primary} colors={colors} shadow={shadow} />
+            <MetricTile icon="people" label="Total Members" value={stats.totalMembers} color={colors.primary} colors={colors} shadow={shadow} />
+            <MetricTile icon="check-circle" label="Active" value={stats.activeMembers} color={colors.success} iconColor={colors.primary} colors={colors} shadow={shadow} />
           </View>
           <View style={styles.metricRow}>
-            <MetricTile icon="event" label="Due Today" value={dashboardStats.dueToday} color={colors.overdue} iconColor={colors.primary} colors={colors} shadow={shadow} />
-            <MetricTile icon="date-range" label="Due This Week" value={dashboardStats.dueThisWeek} color={colors.warning} iconColor={colors.primary} colors={colors} shadow={shadow} />
+            <MetricTile icon="event" label="Due Today" value={stats.dueToday} color={colors.overdue} iconColor={colors.primary} colors={colors} shadow={shadow} />
+            <MetricTile icon="date-range" label="Due This Week" value={stats.dueThisWeek} color={colors.warning} iconColor={colors.primary} colors={colors} shadow={shadow} />
           </View>
         </View>
 
@@ -229,7 +126,7 @@ export default function DashboardScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.balanceLabel, { color: colors.warning }]}>PENDING BALANCE</Text>
-              <Text style={[styles.balanceValue, { color: colors.text }]}>{formatMoney(dashboardStats.pendingBalance, currency)}</Text>
+              <Text style={[styles.balanceValue, { color: colors.text }]}>{formatCurrency(stats.pendingBalance, currency)}</Text>
             </View>
           </View>
         </View>
@@ -253,10 +150,12 @@ export default function DashboardScreen() {
               </View>
               <LineChart
                 data={{
-                  labels: dashboardStats.trend.labels,
+                  labels: stats.trend.labels,
                   datasets: [
-                    { data: dashboardStats.trend.income, color: (o = 1) => hexToRgba(colors.primary, o), strokeWidth: 2 },
-                    { data: dashboardStats.trend.expenses, color: (o = 1) => hexToRgba(colors.danger, o), strokeWidth: 2 },
+                    // Trend values are minor units (paisa); the chart displays whole
+                    // rupees, so scale down for the plotted values only.
+                    { data: stats.trend.income.map((v) => v / 100), color: (o = 1) => hexToRgba(colors.primary, o), strokeWidth: 2 },
+                    { data: stats.trend.expenses.map((v) => v / 100), color: (o = 1) => hexToRgba(colors.danger, o), strokeWidth: 2 },
                   ],
                 }}
                 width={SCREEN_WIDTH - AppSpacing.xl * 2 - AppSpacing.lg * 2}
@@ -283,7 +182,7 @@ export default function DashboardScreen() {
         <View style={styles.remindersSection}>
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Overdue Members</Text>
-            {dashboardStats.overdue.length > 0 && (
+            {stats.overdue.length > 0 && (
               <TouchableOpacity style={styles.viewAllBtn} onPress={() => router.push('/(tabs)/members')}>
                 <Text style={[styles.viewAllText, { color: colors.primary }]}>View All</Text>
                 <MaterialIcons name="arrow-forward" size={14} color={colors.primary} />
@@ -291,37 +190,23 @@ export default function DashboardScreen() {
             )}
           </View>
 
-          {dashboardStats.overdue.length === 0 ? (
+          {stats.overdue.length === 0 ? (
             <View style={[styles.emptyCard, { backgroundColor: colors.surfaceContainerLow, borderWidth: 0, borderColor: colors.border }]}>
               <Text style={{ fontSize: 36 }}>🎉</Text>
               <Text style={[styles.emptyTitle, { color: colors.text }]}>All caught up!</Text>
               <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>No overdue members right now.</Text>
             </View>
           ) : (
-            dashboardStats.overdue.slice(0, 8).map(({ member, daysOverdue }) => (
-              <View
+            stats.overdue.map(({ member, daysOverdue }) => (
+              <ReminderCard
                 key={member.id}
-                style={[styles.reminderCard, { backgroundColor: `${colors.overdue}15`, borderColor: `${colors.overdue}30`, borderWidth: 1 }, shadow('#000', 0.08, 2)]}
-              >
-                <TouchableOpacity
-                  onPress={() => router.push(`/member/${member.id}`)}
-                  style={[styles.memberAvatar, { backgroundColor: 'transparent', borderWidth: 2, borderColor: colors.overdue }]}
-                >
-                  <ReminderAvatar photoUri={member.photoUri} name={member.name} textColor={colors.text} />
-                </TouchableOpacity>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.memberName, { color: colors.text }]}>{member.name}</Text>
-                  <Text style={[styles.dueLabel, { color: colors.overdue, fontWeight: '600' }]}>
-                    {daysOverdue === 0 ? 'Due Today' : `${daysOverdue} day${daysOverdue > 1 ? 's' : ''} overdue`}
-                  </Text>
-                </View>
-                <TouchableOpacity
-                  onPress={() => router.push(`/collect-fee?memberId=${member.id}` as any)}
-                  style={[styles.markPaidBtn, { backgroundColor: colors.primary }]}
-                >
-                  <Text style={styles.markPaidText}>Collect Fee</Text>
-                </TouchableOpacity>
-              </View>
+                member={member}
+                daysOverdue={daysOverdue}
+                colors={colors}
+                shadow={shadow}
+                onPressAvatar={() => router.push(`/member/${member.id}`)}
+                onPressCollect={() => router.push(`/collect-fee?memberId=${member.id}` as any)}
+              />
             ))
           )}
         </View>
@@ -330,7 +215,7 @@ export default function DashboardScreen() {
   );
 }
 
-function MetricTile({ icon, label, value, color, iconColor, colors, shadow }: { icon: any; label: string; value: number; color: string; iconColor?: string; colors: any; shadow: any }) {
+const MetricTile = memo(function MetricTile({ icon, label, value, color, iconColor, colors, shadow }: { icon: any; label: string; value: number; color: string; iconColor?: string; colors: any; shadow: any }) {
   return (
     <View style={[styles.metricTile, { backgroundColor: colors.surfaceContainerLow, borderColor: colors.border, borderLeftColor: color, borderLeftWidth: 4 }, shadow('#000', 0.08, 3)]}>
       <View style={[styles.metricIconWrap, { backgroundColor: `${color}20` }]}>
@@ -340,17 +225,43 @@ function MetricTile({ icon, label, value, color, iconColor, colors, shadow }: { 
       <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{label}</Text>
     </View>
   );
-}
+});
 
 // Falls back to initials if photoUri is set but the file is missing/corrupt
 // (e.g. after a partial restore) instead of rendering a blank box.
-function ReminderAvatar({ photoUri, name, textColor }: { photoUri?: string | null; name: string; textColor: string }) {
+const ReminderAvatar = memo(function ReminderAvatar({ photoUri, name, textColor }: { photoUri?: string | null; name: string; textColor: string }) {
   const [failed, setFailed] = useState(false);
   if (photoUri && !failed) {
     return <Image source={{ uri: photoUri }} style={styles.memberAvatarImage} onError={() => setFailed(true)} />;
   }
   return <Text style={[styles.avatarText, { color: textColor }]}>{name.charAt(0).toUpperCase()}</Text>;
-}
+});
+
+interface OverdueMember { id: number; name: string; memberCode: string; photoUri: string | null; dueDate: string }
+
+const ReminderCard = memo(function ReminderCard({ member, daysOverdue, colors, shadow, onPressAvatar, onPressCollect }: {
+  member: OverdueMember; daysOverdue: number; colors: any; shadow: any; onPressAvatar: () => void; onPressCollect: () => void;
+}) {
+  return (
+    <View style={[styles.reminderCard, { backgroundColor: `${colors.overdue}15`, borderColor: `${colors.overdue}30`, borderWidth: 1 }, shadow('#000', 0.08, 2)]}>
+      <TouchableOpacity
+        onPress={onPressAvatar}
+        style={[styles.memberAvatar, { backgroundColor: 'transparent', borderWidth: 2, borderColor: colors.overdue }]}
+      >
+        <ReminderAvatar photoUri={member.photoUri} name={member.name} textColor={colors.text} />
+      </TouchableOpacity>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.memberName, { color: colors.text }]}>{member.name}</Text>
+        <Text style={[styles.dueLabel, { color: colors.overdue, fontWeight: '600' }]}>
+          {daysOverdue === 0 ? 'Due Today' : `${daysOverdue} day${daysOverdue > 1 ? 's' : ''} overdue`}
+        </Text>
+      </View>
+      <TouchableOpacity onPress={onPressCollect} style={[styles.markPaidBtn, { backgroundColor: colors.primary }]}>
+        <Text style={styles.markPaidText}>Collect Fee</Text>
+      </TouchableOpacity>
+    </View>
+  );
+});
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
