@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Alert } from 'react-native';
 import { db } from '../db/client';
 import { settings } from '../db/schema';
-import { createBackup } from '../features/backup/BackupLogic';
+import { shareBackupLocally } from '../features/backup/backup';
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -24,7 +24,7 @@ export function AutoBackupCheck() {
           last ? "It's been over 7 days since your last backup. Back up now?" : 'You have not created a backup yet. Back up now?',
           [
             { text: 'Later', style: 'cancel' },
-            { text: 'Backup Now', onPress: () => createBackup().catch((e) => Alert.alert('Backup Failed', e?.message ?? 'Unexpected error')) },
+            { text: 'Backup Now', onPress: () => shareBackupLocally().catch((e) => Alert.alert('Backup Failed', e?.message ?? 'Unexpected error')) },
           ]
         );
       } catch (e) {

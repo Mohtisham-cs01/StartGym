@@ -1,20 +1,21 @@
 import { View, Text, TouchableOpacity, Alert, ActivityIndicator, StyleSheet, Modal, FlatList } from 'react-native';
 import { useEffect, useRef, useState } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
-import * as Google from 'expo-auth-session/providers/google';
-import * as WebBrowser from 'expo-web-browser';
 import { useAppTheme } from '../../constants/theme';
 import { db } from '../../db/client';
 import { settings } from '../../db/schema';
-import { createBackup, buildBackupZip, pickBackupFile, applyRestoredBackup } from './BackupLogic';
-import { uploadFileToDrive, listDriveBackups, downloadDriveFile, DriveBackupFile } from './googleDrive';
-
-WebBrowser.maybeCompleteAuthSession();
-
-const DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.file'];
+import { useGoogleAuth, getAccessToken } from './googleAuth';
+import { shareBackupLocally, backupToDrive } from './backup';
+import { pickBackupFile, applyRestoredBackup, listDriveBackups, downloadDriveBackup } from './restore';
+import { DriveAuthError, DriveBackupFile } from './driveApi';
 
 type PendingAction = 'backup' | 'restore' | null;
 type Busy = 'backup' | 'restore' | 'drive-backup' | 'drive-restore' | null;
+
+function friendlyError(e: unknown, fallback: string): string {
+  if (e instanceof Error) return e.message || fallback;
+  return fallback;
+}
 
 export function BackupSettings() {
   const { colors, radius, spacing } = useAppTheme();
@@ -23,16 +24,9 @@ export function BackupSettings() {
   const [driveFiles, setDriveFiles] = useState<DriveBackupFile[] | null>(null);
   const [driveAccessToken, setDriveAccessToken] = useState<string | null>(null);
   const pendingAction = useRef<PendingAction>(null);
+  const hasRetried = useRef(false);
 
-  const [request, response, promptAsync] = Google.useAuthRequest(
-    {
-      androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
-      webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-      scopes: DRIVE_SCOPES,
-      selectAccount: true,
-    },
-    { native: 'liftdesk:/oauthredirect' }
-  );
+  const [request, response, promptAsync] = useGoogleAuth();
 
   useEffect(() => {
     (async () => {
@@ -42,7 +36,7 @@ export function BackupSettings() {
   }, []);
 
   useEffect(() => {
-    const accessToken = response?.type === 'success' ? response.authentication?.accessToken : undefined;
+    const accessToken = getAccessToken(response);
     if (!accessToken || !pendingAction.current) return;
 
     const action = pendingAction.current;
@@ -55,17 +49,37 @@ export function BackupSettings() {
     }
   }, [response]);
 
+  // Shared handling for an expired/revoked Google session: ask the user to
+  // sign in again and automatically retry the same action once. We only
+  // retry a single time to avoid looping if something else is wrong.
+  const handleAuthExpired = (retryAction: () => void) => {
+    setBusy(null);
+    if (hasRetried.current) {
+      hasRetried.current = false;
+      Alert.alert('Still Signed Out', 'Please try again — if this keeps happening, check your internet connection.');
+      return;
+    }
+    hasRetried.current = true;
+    Alert.alert('Session Expired', 'Your Google sign-in expired. Please sign in again to continue.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Sign In', onPress: retryAction },
+    ]);
+  };
+
   const runDriveBackup = async (accessToken: string) => {
     setBusy('drive-backup');
     try {
-      const zipPath = await buildBackupZip();
-      const filename = zipPath.split('/').pop() || `liftdesk-backup-${Date.now()}.zip`;
-      await uploadFileToDrive(accessToken, zipPath, filename);
+      await backupToDrive(accessToken);
+      hasRetried.current = false;
       const rows = await db.select().from(settings).limit(1);
       setLastSynced(rows[0]?.backupLastSyncedAt ?? null);
       Alert.alert('✅ Backed Up to Drive', 'Your database and photos were uploaded to Google Drive.');
     } catch (e) {
-      Alert.alert('Drive Backup Failed', e instanceof Error ? e.message : 'Unexpected error');
+      if (e instanceof DriveAuthError) {
+        handleAuthExpired(startDriveBackup);
+        return;
+      }
+      Alert.alert('Drive Backup Failed', friendlyError(e, 'Something went wrong while uploading to Google Drive.'));
     } finally {
       setBusy(null);
     }
@@ -75,10 +89,15 @@ export function BackupSettings() {
     setBusy('drive-restore');
     try {
       const files = await listDriveBackups(accessToken);
+      hasRetried.current = false;
       setDriveAccessToken(accessToken);
       setDriveFiles(files);
     } catch (e) {
-      Alert.alert('Could Not List Backups', e instanceof Error ? e.message : 'Unexpected error');
+      if (e instanceof DriveAuthError) {
+        handleAuthExpired(startDriveRestore);
+        return;
+      }
+      Alert.alert('Could Not List Backups', friendlyError(e, 'Something went wrong while reaching Google Drive.'));
     } finally {
       setBusy(null);
     }
@@ -87,12 +106,12 @@ export function BackupSettings() {
   const onBackupNow = async () => {
     setBusy('backup');
     try {
-      await createBackup();
+      await shareBackupLocally();
       const rows = await db.select().from(settings).limit(1);
       setLastSynced(rows[0]?.backupLastSyncedAt ?? null);
       Alert.alert('✅ Backup Created', 'Your database and photos were zipped. Choose where to save it in the share sheet (e.g. Google Drive).');
     } catch (e) {
-      Alert.alert('Backup Failed', e instanceof Error ? e.message : 'Unexpected error');
+      Alert.alert('Backup Failed', friendlyError(e, 'Something went wrong while creating the backup.'));
     } finally {
       setBusy(null);
     }
@@ -117,7 +136,7 @@ export function BackupSettings() {
               await applyRestoredBackup(uri);
               Alert.alert('Restore Complete', 'Please close and reopen LiftDesk for the restored data to take effect.');
             } catch (e) {
-              Alert.alert('Restore Failed', e instanceof Error ? e.message : 'Unexpected error');
+              Alert.alert('Restore Failed', friendlyError(e, 'Something went wrong while restoring the backup.'));
             } finally {
               setBusy(null);
             }
@@ -132,12 +151,17 @@ export function BackupSettings() {
     setDriveFiles(null);
     setBusy('drive-restore');
     try {
-      const localUri = await downloadDriveFile(driveAccessToken, file.id);
+      const localUri = await downloadDriveBackup(driveAccessToken, file.id);
+      hasRetried.current = false;
       setBusy(null);
       confirmAndRestore(localUri, 'drive-restore');
     } catch (e) {
       setBusy(null);
-      Alert.alert('Download Failed', e instanceof Error ? e.message : 'Unexpected error');
+      if (e instanceof DriveAuthError) {
+        handleAuthExpired(startDriveRestore);
+        return;
+      }
+      Alert.alert('Download Failed', friendlyError(e, 'Something went wrong while downloading the backup.'));
     }
   };
 
@@ -210,7 +234,7 @@ export function BackupSettings() {
                     <MaterialIcons name="folder-zip" size={20} color={colors.primary} style={{ marginRight: spacing.md }} />
                     <View style={{ flex: 1 }}>
                       <Text style={{ color: colors.text, fontWeight: '700', fontSize: 14 }}>{item.name}</Text>
-                      <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}>{new Date(item.createdTime).toLocaleString()}</Text>
+                      <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}>{new Date(item.modifiedTime).toLocaleString()}</Text>
                     </View>
                   </TouchableOpacity>
                 )}
