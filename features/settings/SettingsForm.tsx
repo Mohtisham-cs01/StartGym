@@ -8,11 +8,13 @@ import { db } from '../../db/client';
 import { settings } from '../../db/schema';
 import { eq } from 'drizzle-orm';
 import { useEffect, useState } from 'react';
+import { useRouter } from 'expo-router';
 
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../../constants/theme';
 import { exportMembersCsv, exportPaymentsCsv, exportExpensesCsv } from '../../utils/exportCsv';
 import { AppLockSettings } from './AppLockSettings';
+import { PreferencesSettings } from './PreferencesSettings';
 import { BackupSettings } from '../backup/BackupSettings';
 
 const settingsSchema = z.object({
@@ -27,6 +29,7 @@ const settingsSchema = z.object({
 type SettingsFormData = z.infer<typeof settingsSchema>;
 
 export function SettingsForm() {
+  const router = useRouter();
   const { colors, radius, spacing, shadow } = useAppTheme();
   const [loading, setLoading] = useState(true);
   const [settingsId, setSettingsId] = useState<number | null>(null);
@@ -134,12 +137,23 @@ export function SettingsForm() {
         <Button title="Save Settings" onPress={handleSubmit(onSubmit)} loading={isSubmitting} style={{ marginTop: 4 }} />
       </SettingsSection>
 
+      <SettingsSection icon="tune" title="Preferences" colors={colors} radius={radius} spacing={spacing} shadow={shadow}>
+        <PreferencesSettings />
+      </SettingsSection>
+
       <SettingsSection icon="lock" title="App Lock" colors={colors} radius={radius} spacing={spacing} shadow={shadow}>
         <AppLockSettings />
       </SettingsSection>
 
       <SettingsSection icon="backup" title="Backup & Restore" colors={colors} radius={radius} spacing={spacing} shadow={shadow}>
         <BackupSettings />
+      </SettingsSection>
+
+      <SettingsSection icon="folder" title="Data" colors={colors} radius={radius} spacing={spacing} shadow={shadow}>
+        <View style={{ gap: spacing.sm }}>
+          <NavRow icon="category" label="Manage Expense Categories" onPress={() => router.push('/manage-categories')} colors={colors} radius={radius} />
+          <NavRow icon="history" label="View Activity Log" onPress={() => router.push('/activity-log')} colors={colors} radius={radius} />
+        </View>
       </SettingsSection>
 
       <SettingsSection icon="file-download" title="Export Data" colors={colors} radius={radius} spacing={spacing} shadow={shadow}>
@@ -153,13 +167,9 @@ export function SettingsForm() {
         </Text>
       </SettingsSection>
 
-      <View style={[styles.infoCard, { backgroundColor: colors.surfaceAlt, borderColor: colors.border, borderRadius: radius.lg }]}>
-        <Text style={[styles.infoText, { color: colors.textSecondary }]}>
-          LiftDesk v1.0.0{'\n'}
-          Built for efficient gym management{'\n'}
-          © 2026 LiftDesk
-        </Text>
-      </View>
+      <Text style={{ fontSize: 11, color: colors.textMuted, textAlign: 'center', marginTop: spacing.sm }}>
+        LiftDesk v1.0.0
+      </Text>
     </ScrollView>
   );
 }
@@ -185,6 +195,19 @@ function SettingsSection({ icon, title, accent, colors, radius, spacing, shadow,
   );
 }
 
+function NavRow({ icon, label, onPress, colors, radius }: { icon: any; label: string; onPress: () => void; colors: any; radius: any }) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 14, borderRadius: radius.lg, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border }}
+    >
+      <MaterialIcons name={icon} size={18} color={colors.primary} />
+      <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14, flex: 1 }}>{label}</Text>
+      <MaterialIcons name="chevron-right" size={18} color={colors.textMuted} />
+    </TouchableOpacity>
+  );
+}
+
 function ExportButton({ label, busy, onPress, colors, radius }: { label: string; busy: boolean; onPress: () => void; colors: any; radius: any }) {
   return (
     <TouchableOpacity
@@ -204,15 +227,4 @@ const styles = StyleSheet.create({
   sectionHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 16 },
   sectionIconBadge: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   sectionTitle: { fontSize: 15, fontWeight: '800' },
-
-  infoCard: {
-    padding: 16,
-    borderWidth: 1,
-    marginBottom: 12,
-  },
-  infoText: {
-    fontSize: 12,
-    lineHeight: 18,
-    textAlign: 'center',
-  },
 });

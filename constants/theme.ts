@@ -5,6 +5,7 @@
  */
 
 import { Platform, useColorScheme } from 'react-native';
+import { useThemeStore } from '../store/themeStore';
 
 // ---------------------------------------------------------------------------
 // Apex Vitality Palette — Sophisticated dark mode with tonal depth
@@ -215,7 +216,8 @@ export type AppTheme = {
 
 export function useAppTheme(): AppTheme {
   const scheme = useColorScheme();
-  const isDark = scheme === 'dark';
+  const preference = useThemeStore((s) => s.preference);
+  const isDark = preference === 'system' ? scheme === 'dark' : preference === 'dark';
   return {
     isDark,
     colors: isDark ? darkColors : lightColors,

@@ -8,22 +8,28 @@ import { useEffect, useState } from 'react';
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 
 import { db } from '@/db/client';
+import { settings } from '@/db/schema';
 import migrations from '../drizzle/migrations';
 import { seedDatabase } from '@/db/seed';
-import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useAppTheme } from '@/constants/theme';
+import { useThemeStore } from '@/store/themeStore';
 import { AppLockGate } from '@/components/AppLockGate';
 import { AutoBackupCheck } from '@/components/AutoBackupCheck';
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
-  const { colors } = useAppTheme();
+  const { colors, isDark } = useAppTheme();
   const { success, error } = useMigrations(db, migrations);
   const [isSeeding, setIsSeeding] = useState(true);
+  const setThemePreference = useThemeStore((s) => s.setPreference);
 
   useEffect(() => {
     if (success) {
-      seedDatabase().finally(() => setIsSeeding(false));
+      seedDatabase()
+        .then(async () => {
+          const rows = await db.select().from(settings).limit(1);
+          if (rows[0]) setThemePreference(rows[0].theme as 'light' | 'dark' | 'system');
+        })
+        .finally(() => setIsSeeding(false));
     }
   }, [success]);
 
@@ -47,7 +53,7 @@ export default function RootLayout() {
   }
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
       <AppLockGate>
         <AutoBackupCheck />
         <Stack>
@@ -60,6 +66,8 @@ export default function RootLayout() {
           <Stack.Screen name="freeze-member" options={{ presentation: 'modal' }} />
           <Stack.Screen name="collect-fee" options={{ presentation: 'modal' }} />
           <Stack.Screen name="receipt/[id]" options={{ headerShown: false }} />
+          <Stack.Screen name="activity-log" options={{ headerShown: false }} />
+          <Stack.Screen name="manage-categories" options={{ headerShown: false }} />
         </Stack>
       </AppLockGate>
       <StatusBar style="auto" />
