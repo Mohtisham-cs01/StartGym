@@ -1,12 +1,12 @@
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, ActivityIndicator, RefreshControl } from 'react-native';
-import { db, subscribeToRefresh } from '../../db/client';
-import { expenses, expenseCategories } from '../../db/schema';
-import { desc } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { useMemo, useEffect, useState, useCallback } from 'react';
-import { useAppTheme } from '../../constants/theme';
 import { useFocusEffect } from '@react-navigation/native';
+import { desc } from 'drizzle-orm';
+import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useAppTheme } from '../../constants/theme';
+import { db, subscribeToRefresh } from '../../db/client';
+import { expenseCategories, expenses } from '../../db/schema';
 
 const PALETTE = ['#F59E0B', '#3B82F6', '#8B5CF6', '#EC4899', '#10B981', '#EF4444', '#06B6D4', '#F97316'];
 
@@ -99,7 +99,7 @@ export function ExpenseList() {
             activeOpacity={0.7}
           >
             <View style={[styles.expenseDot, { backgroundColor: `${dotColor}20`, borderRadius: radius.md }]}>
-              <MaterialIcons name="receipt-long" size={20} color={dotColor} />
+              <MaterialIcons name="receipt-long" size={20} color={colors.primary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.expenseTitle, { color: colors.text }]}>{item.title}</Text>
@@ -112,7 +112,7 @@ export function ExpenseList() {
             </View>
             <View style={styles.expenseAmountWrap}>
               <Text style={[styles.expenseAmount, { color: colors.danger }]}>-PKR {item.amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")}</Text>
-              <MaterialIcons name="chevron-right" size={16} color={colors.border} />
+              <MaterialIcons name="chevron-right" size={16} color={colors.primary} />
             </View>
           </TouchableOpacity>
         );

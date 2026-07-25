@@ -200,11 +200,11 @@ export default function DashboardScreen() {
         <View style={styles.metricGrid}>
           <View style={styles.metricRow}>
             <MetricTile icon="people" label="Total Members" value={dashboardStats.totalMembers} color={colors.primary} colors={colors} shadow={shadow} />
-            <MetricTile icon="check-circle" label="Active" value={dashboardStats.activeMembers} color={colors.success} colors={colors} shadow={shadow} />
+            <MetricTile icon="check-circle" label="Active" value={dashboardStats.activeMembers} color={colors.success} iconColor={colors.primary} colors={colors} shadow={shadow} />
           </View>
           <View style={styles.metricRow}>
-            <MetricTile icon="event" label="Due Today" value={dashboardStats.dueToday} color={colors.danger} colors={colors} shadow={shadow} />
-            <MetricTile icon="date-range" label="Due This Week" value={dashboardStats.dueThisWeek} color={colors.warning} colors={colors} shadow={shadow} />
+            <MetricTile icon="event" label="Due Today" value={dashboardStats.dueToday} color={colors.danger} iconColor={colors.primary} colors={colors} shadow={shadow} />
+            <MetricTile icon="date-range" label="Due This Week" value={dashboardStats.dueThisWeek} color={colors.warning} iconColor={colors.primary} colors={colors} shadow={shadow} />
           </View>
         </View>
 
@@ -212,7 +212,7 @@ export default function DashboardScreen() {
         <View style={{ paddingHorizontal: AppSpacing.xl, marginBottom: AppSpacing.xl }}>
           <View style={[styles.balanceBanner, { backgroundColor: `${colors.warning}18`, borderColor: `${colors.warning}40` }]}>
             <View style={[styles.balanceIconWrap, { backgroundColor: `${colors.warning}25` }]}>
-              <MaterialIcons name="account-balance-wallet" size={22} color={colors.warning} />
+              <MaterialIcons name="account-balance-wallet" size={22} color={colors.primary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={[styles.balanceLabel, { color: colors.warning }]}>PENDING BALANCE</Text>
@@ -321,11 +321,11 @@ export default function DashboardScreen() {
   );
 }
 
-function MetricTile({ icon, label, value, color, colors, shadow }: { icon: any; label: string; value: number; color: string; colors: any; shadow: any }) {
+function MetricTile({ icon, label, value, color, iconColor, colors, shadow }: { icon: any; label: string; value: number; color: string; iconColor?: string; colors: any; shadow: any }) {
   return (
     <View style={[styles.metricTile, { backgroundColor: colors.surfaceContainerLow, borderColor: colors.border, borderLeftColor: color, borderLeftWidth: 4 }, shadow('#000', 0.08, 3)]}>
       <View style={[styles.metricIconWrap, { backgroundColor: `${color}20` }]}>
-        <MaterialIcons name={icon} size={20} color={color} />
+        <MaterialIcons name={icon} size={20} color={iconColor ?? color} />
       </View>
       <Text style={[styles.metricValue, { color: colors.text }]}>{value}</Text>
       <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{label}</Text>
