@@ -6,16 +6,28 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
 import { Dimensions, StyleSheet, Image } from 'react-native';
+import { LineChart } from 'react-native-chart-kit';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useAppTheme, spacing as AppSpacing, radius as AppRadius } from '../../constants/theme';
 import { todayStr, daysBetween, formatMoney } from '../../utils/feeCalculations';
 
 import { AppHeader } from '../../components/AppHeader';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
+const MONTH_ABBR = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function hexToRgba(hex: string, opacity: number): string {
+  const clean = hex.replace('#', '');
+  const bigint = parseInt(clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean, 16);
+  const r = (bigint >> 16) & 255;
+  const g = (bigint >> 8) & 255;
+  const b = bigint & 255;
+  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
+}
 
 export default function DashboardScreen() {
   const router = useRouter();
-  const { isDark, colors, gradients, radius, spacing, shadow } = useAppTheme();
+  const { colors, shadow } = useAppTheme();
   const [refreshing, setRefreshing] = useState(false);
 
   const [membersData, setMembersData] = useState<any[]>([]);
@@ -108,6 +120,19 @@ export default function DashboardScreen() {
 
     const pendingBalance = liveMembers.reduce((sum, m) => sum + (m.creditBalance < 0 ? -m.creditBalance : 0), 0);
 
+    // Last 6 months trend (oldest → newest)
+    const months: { month: number; year: number; label: string }[] = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(currentYear, currentMonth - i, 1);
+      months.push({ month: d.getMonth(), year: d.getFullYear(), label: MONTH_ABBR[d.getMonth()] });
+    }
+    const trendIncome = months.map(({ month, year }) =>
+      paymentsData.filter((p) => { const d = new Date(p.paymentDate); return d.getMonth() === month && d.getFullYear() === year; }).reduce((s, p) => s + p.amount, 0)
+    );
+    const trendExpenses = months.map(({ month, year }) =>
+      expensesData.filter((e) => { const d = new Date(e.date); return d.getMonth() === month && d.getFullYear() === year; }).reduce((s, e) => s + e.amount, 0)
+    );
+
     return {
       totalMembers: liveMembers.length,
       activeMembers: activeMembers.length,
@@ -118,8 +143,11 @@ export default function DashboardScreen() {
       profit: thisMonthIncome - thisMonthExpenses,
       overdue,
       pendingBalance,
+      trend: { labels: months.map((m) => m.label), income: trendIncome, expenses: trendExpenses },
     };
   }, [membersData, freezesData, paymentsData, expensesData, today]);
+
+  const hasTrendData = dashboardStats.trend.income.some((v) => v > 0) || dashboardStats.trend.expenses.some((v) => v > 0);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -132,74 +160,102 @@ export default function DashboardScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} tintColor={colors.primary} />
         }
       >
-
-        {/* Bento Grid: Summary Cards */}
-        <View style={styles.bentoGrid}>
-          <View style={[styles.bentoCard, { backgroundColor: colors.surfaceContainerLow, borderLeftColor: colors.primary, borderLeftWidth: 4 }, shadow('#000', 0.08, 3)]}>
-            <Text style={[styles.bentoLabel, { color: colors.textSecondary }]}>TOTAL MEMBERS</Text>
-            <View style={styles.bentoContent}>
-              <Text style={[styles.bentoValue, { color: colors.text }]}>{dashboardStats.totalMembers}</Text>
-              <MaterialIcons name="people" size={40} color={colors.primary} />
+        {/* Hero: This Month summary */}
+        <View style={{ paddingHorizontal: AppSpacing.xl, marginBottom: AppSpacing.xl }}>
+          <LinearGradient
+            colors={[colors.accentIndigo, colors.primary] as unknown as [string, string]}
+            start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+            style={[styles.heroCard, shadow('#000', 0.12, 4)]}
+          >
+            <Text style={styles.heroLabel}>THIS MONTH</Text>
+            <View style={styles.heroRow}>
+              <View style={styles.heroStat}>
+                <Text style={styles.heroStatLabel}>Income</Text>
+                <Text style={styles.heroStatValue} numberOfLines={1}>{formatMoney(dashboardStats.thisMonthIncome, currency)}</Text>
+              </View>
+              <View style={styles.heroDivider} />
+              <View style={styles.heroStat}>
+                <Text style={styles.heroStatLabel}>Expenses</Text>
+                <Text style={styles.heroStatValue} numberOfLines={1}>{formatMoney(dashboardStats.thisMonthExpenses, currency)}</Text>
+              </View>
+              <View style={styles.heroDivider} />
+              <View style={styles.heroStat}>
+                <Text style={styles.heroStatLabel}>Profit</Text>
+                <Text style={styles.heroStatValue} numberOfLines={1}>{formatMoney(dashboardStats.profit, currency)}</Text>
+              </View>
             </View>
+          </LinearGradient>
+        </View>
+
+        {/* Metric grid */}
+        <View style={styles.metricGrid}>
+          <View style={styles.metricRow}>
+            <MetricTile icon="people" label="Total Members" value={dashboardStats.totalMembers} color={colors.accentBlue} colors={colors} shadow={shadow} />
+            <MetricTile icon="check-circle" label="Active" value={dashboardStats.activeMembers} color={colors.success} colors={colors} shadow={shadow} />
           </View>
-
-          <View style={styles.bentoRow}>
-            <View style={[styles.bentoCardSmall, { backgroundColor: colors.surfaceContainerLow, borderLeftColor: '#10B981', borderLeftWidth: 4 }, shadow('#000', 0.08, 3)]}>
-              <Text style={[styles.bentoLabelSmall, { color: colors.textSecondary }]}>ACTIVE</Text>
-              <View style={styles.bentoContentSmall}>
-                <Text style={[styles.bentoValueSmall, { color: colors.text }]}>{dashboardStats.activeMembers}</Text>
-                <MaterialIcons name="check-circle" size={28} color="#10B981" />
-              </View>
-            </View>
-
-            <View style={[styles.bentoCardSmall, { backgroundColor: colors.surfaceContainerLow, borderLeftColor: colors.danger, borderLeftWidth: 4 }, shadow('#000', 0.08, 3)]}>
-              <Text style={[styles.bentoLabelSmall, { color: colors.textSecondary }]}>DUE TODAY</Text>
-              <View style={styles.bentoContentSmall}>
-                <Text style={[styles.bentoValueSmall, { color: colors.text }]}>{dashboardStats.dueToday}</Text>
-                <MaterialIcons name="event" size={28} color={colors.danger} />
-              </View>
-            </View>
+          <View style={styles.metricRow}>
+            <MetricTile icon="event" label="Due Today" value={dashboardStats.dueToday} color={colors.danger} colors={colors} shadow={shadow} />
+            <MetricTile icon="date-range" label="Due This Week" value={dashboardStats.dueThisWeek} color={colors.warning} colors={colors} shadow={shadow} />
           </View>
+        </View>
 
-          <View style={styles.bentoRow}>
-            <View style={[styles.bentoCardSmall, { backgroundColor: colors.surfaceContainerLow, borderLeftColor: colors.warning, borderLeftWidth: 4 }, shadow('#000', 0.08, 3)]}>
-              <Text style={[styles.bentoLabelSmall, { color: colors.textSecondary }]}>DUE THIS WEEK</Text>
-              <View style={styles.bentoContentSmall}>
-                <Text style={[styles.bentoValueSmall, { color: colors.text }]}>{dashboardStats.dueThisWeek}</Text>
-                <MaterialIcons name="date-range" size={28} color={colors.warning} />
-              </View>
+        {/* Pending balance banner */}
+        <View style={{ paddingHorizontal: AppSpacing.xl, marginBottom: AppSpacing.xl }}>
+          <View style={[styles.balanceBanner, { backgroundColor: `${colors.accentPink}18`, borderColor: `${colors.accentPink}40` }]}>
+            <View style={[styles.balanceIconWrap, { backgroundColor: `${colors.accentPink}25` }]}>
+              <MaterialIcons name="account-balance-wallet" size={22} color={colors.accentPink} />
             </View>
-
-            <View style={[styles.bentoCardSmall, { backgroundColor: colors.surfaceContainerLow, borderLeftColor: colors.danger, borderLeftWidth: 4 }, shadow('#000', 0.08, 3)]}>
-              <Text style={[styles.bentoLabelSmall, { color: colors.textSecondary }]}>PENDING BALANCE</Text>
-              <View style={styles.bentoContentSmall}>
-                <Text style={[styles.bentoValueSmall, { color: colors.text }]} numberOfLines={1}>{Math.round(dashboardStats.pendingBalance)}</Text>
-                <MaterialIcons name="account-balance-wallet" size={28} color={colors.danger} />
-              </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.balanceLabel, { color: colors.accentPink }]}>PENDING BALANCE</Text>
+              <Text style={[styles.balanceValue, { color: colors.text }]}>{formatMoney(dashboardStats.pendingBalance, currency)}</Text>
             </View>
           </View>
         </View>
 
-        {/* Financial Overview Section */}
-        <View style={styles.financialSection}>
-          <View style={styles.financialRow}>
-            <View style={[styles.incomeCard, { backgroundColor: colors.primaryContainer }, shadow('#000', 0.08, 3)]}>
-              <Text style={[styles.financialLabel, { color: colors.onPrimaryContainer, opacity: 0.8 }]}>THIS MONTH INCOME</Text>
-              <Text style={[styles.financialValue, { color: colors.onPrimaryContainer }]}>{formatMoney(dashboardStats.thisMonthIncome, currency)}</Text>
-            </View>
-
-            <View style={{ flex: 1, gap: spacing.md }}>
-              <View style={[styles.miniCard, { backgroundColor: colors.surfaceContainerLow }, shadow('#000', 0.08, 2)]}>
-                <Text style={[styles.financialLabel, { color: colors.textSecondary }]}>THIS MONTH EXPENSES</Text>
-                <Text style={[styles.miniValue, { color: colors.text }]}>{formatMoney(dashboardStats.thisMonthExpenses, currency)}</Text>
+        {/* Trend chart */}
+        {hasTrendData && (
+          <View style={{ paddingHorizontal: AppSpacing.xl, marginBottom: AppSpacing.xl }}>
+            <View style={[styles.chartCard, { backgroundColor: colors.surfaceContainerLow }, shadow('#000', 0.08, 2)]}>
+              <View style={styles.chartHeaderRow}>
+                <Text style={[styles.sectionTitle, { color: colors.text, fontSize: 16 }]}>Income vs Expenses</Text>
+                <View style={styles.legendRow}>
+                  <View style={styles.legendItem}>
+                    <View style={[styles.legendDot, { backgroundColor: colors.primary }]} />
+                    <Text style={{ color: colors.textMuted, fontSize: 11 }}>Income</Text>
+                  </View>
+                  <View style={styles.legendItem}>
+                    <View style={[styles.legendDot, { backgroundColor: colors.accentOrange }]} />
+                    <Text style={{ color: colors.textMuted, fontSize: 11 }}>Expenses</Text>
+                  </View>
+                </View>
               </View>
-              <View style={[styles.miniCard, { backgroundColor: colors.surfaceContainerHigh }, shadow('#000', 0.08, 2)]}>
-                <Text style={[styles.financialLabel, { color: colors.textSecondary }]}>NET PROFIT</Text>
-                <Text style={[styles.miniValue, { color: colors.primary }]}>{formatMoney(dashboardStats.profit, currency)}</Text>
-              </View>
+              <LineChart
+                data={{
+                  labels: dashboardStats.trend.labels,
+                  datasets: [
+                    { data: dashboardStats.trend.income, color: (o = 1) => hexToRgba(colors.primary, o), strokeWidth: 2 },
+                    { data: dashboardStats.trend.expenses, color: (o = 1) => hexToRgba(colors.accentOrange, o), strokeWidth: 2 },
+                  ],
+                }}
+                width={SCREEN_WIDTH - AppSpacing.xl * 2 - AppSpacing.lg * 2}
+                height={180}
+                withInnerLines={false}
+                withOuterLines={false}
+                withShadow={false}
+                chartConfig={{
+                  backgroundGradientFrom: colors.surfaceContainerLow,
+                  backgroundGradientTo: colors.surfaceContainerLow,
+                  decimalPlaces: 0,
+                  color: (o = 1) => hexToRgba(colors.textMuted, o),
+                  labelColor: (o = 1) => hexToRgba(colors.textMuted, o),
+                  propsForDots: { r: '3' },
+                }}
+                bezier
+                style={{ marginLeft: -AppSpacing.lg, marginTop: AppSpacing.sm }}
+              />
             </View>
           </View>
-        </View>
+        )}
 
         {/* Overdue Members Banner — primary source, shown immediately on open */}
         <View style={styles.remindersSection}>
@@ -256,28 +312,47 @@ export default function DashboardScreen() {
   );
 }
 
+function MetricTile({ icon, label, value, color, colors, shadow }: { icon: any; label: string; value: number; color: string; colors: any; shadow: any }) {
+  return (
+    <View style={[styles.metricTile, { backgroundColor: colors.surfaceContainerLow, borderLeftColor: color, borderLeftWidth: 4 }, shadow('#000', 0.08, 3)]}>
+      <View style={[styles.metricIconWrap, { backgroundColor: `${color}20` }]}>
+        <MaterialIcons name={icon} size={20} color={color} />
+      </View>
+      <Text style={[styles.metricValue, { color: colors.text }]}>{value}</Text>
+      <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{label}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
-  bentoGrid: { paddingHorizontal: AppSpacing.xl, gap: AppSpacing.md, marginBottom: AppSpacing.xl },
-  bentoRow: { flexDirection: 'row', gap: AppSpacing.md },
-  bentoCard: { borderRadius: AppRadius.xxl, padding: AppSpacing.xl },
-  bentoCardSmall: { flex: 1, borderRadius: AppRadius.xxl, padding: AppSpacing.lg },
-  bentoLabel: { fontSize: 12, fontWeight: '600', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: AppSpacing.sm },
-  bentoLabelSmall: { fontSize: 11, fontWeight: '600', letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: AppSpacing.xs },
-  bentoContent: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-  bentoContentSmall: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
-  bentoValue: { fontSize: 48, fontWeight: '800', letterSpacing: -1 },
-  bentoValueSmall: { fontSize: 32, fontWeight: '800', letterSpacing: -1 },
+  heroCard: { borderRadius: AppRadius.xxl, padding: AppSpacing.xl },
+  heroLabel: { color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '700', letterSpacing: 1.5, marginBottom: AppSpacing.md },
+  heroRow: { flexDirection: 'row', alignItems: 'center' },
+  heroStat: { flex: 1 },
+  heroStatLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 11, fontWeight: '600', marginBottom: 4 },
+  heroStatValue: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  heroDivider: { width: 1, height: 32, backgroundColor: 'rgba(255,255,255,0.25)', marginHorizontal: AppSpacing.sm },
 
-  financialSection: { paddingHorizontal: AppSpacing.xl, marginBottom: AppSpacing.xl, gap: AppSpacing.md },
-  financialRow: { flexDirection: 'column', gap: AppSpacing.md, marginBottom: AppSpacing.md },
-  incomeCard: { borderRadius: AppRadius.xxl, padding: AppSpacing.xl },
-  financialLabel: { fontSize: 12, fontWeight: '600', letterSpacing: 1.5, textTransform: 'uppercase' },
-  financialValue: { fontSize: 28, fontWeight: '700', marginTop: AppSpacing.sm },
-  miniCard: { flex: 1, borderRadius: AppRadius.xxl, padding: AppSpacing.lg },
-  miniValue: { fontSize: 20, fontWeight: '700', marginTop: AppSpacing.sm },
+  metricGrid: { paddingHorizontal: AppSpacing.xl, gap: AppSpacing.md, marginBottom: AppSpacing.xl },
+  metricRow: { flexDirection: 'row', gap: AppSpacing.md },
+  metricTile: { flex: 1, borderRadius: AppRadius.xxl, padding: AppSpacing.lg },
+  metricIconWrap: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: AppSpacing.sm },
+  metricValue: { fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
+  metricLabel: { fontSize: 12, fontWeight: '600', marginTop: 2 },
+
+  balanceBanner: { flexDirection: 'row', alignItems: 'center', borderRadius: AppRadius.xxl, padding: AppSpacing.lg, borderWidth: 1, gap: AppSpacing.md },
+  balanceIconWrap: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  balanceLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 1 },
+  balanceValue: { fontSize: 20, fontWeight: '800', marginTop: 2 },
+
+  chartCard: { borderRadius: AppRadius.xxl, padding: AppSpacing.lg, overflow: 'hidden' },
+  chartHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  legendRow: { flexDirection: 'row', gap: AppSpacing.md },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  legendDot: { width: 8, height: 8, borderRadius: 4 },
 
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: AppSpacing.lg },
   sectionTitle: { fontSize: 20, fontWeight: '600' },

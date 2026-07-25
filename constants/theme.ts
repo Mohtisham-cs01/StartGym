@@ -77,6 +77,18 @@ export const palette = {
   cyan300: '#67E8F9',
   cyan500: '#0891B2',
 
+  // Extra accents — used to give each section/card its own color identity
+  indigo400: '#818CF8',
+  indigo500: '#6366F1',
+  violet400: '#A78BFA',
+  violet500: '#8B5CF6',
+  pink400: '#F472B6',
+  pink500: '#EC4899',
+  orange400: '#FB923C',
+  orange500: '#F97316',
+  blue400: '#60A5FA',
+  blue500: '#3B82F6',
+
   // Light mode support
   slate50: '#F8FAFC',
   slate100: '#F3F4F6',
@@ -119,6 +131,11 @@ const lightColors = {
   dangerMuted: palette.red300,
   info: palette.cyan500,
   infoBg: '#ECFEFF',
+  accentIndigo: palette.indigo500,
+  accentViolet: palette.violet500,
+  accentPink: palette.pink500,
+  accentOrange: palette.orange500,
+  accentBlue: palette.blue500,
 };
 
 const darkColors = {
@@ -151,6 +168,11 @@ const darkColors = {
   dangerMuted: palette.red300,
   info: palette.cyan300,
   infoBg: 'rgba(103, 232, 249, 0.15)',
+  accentIndigo: palette.indigo400,
+  accentViolet: palette.violet400,
+  accentPink: palette.pink400,
+  accentOrange: palette.orange400,
+  accentBlue: palette.blue400,
 };
 
 export const gradients = {

@@ -12,13 +12,13 @@ export default function MembersScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <AppHeader title="Members" subtitle="Manage members, fees, and freezes" icon="people" />
+      <AppHeader title="Members" subtitle="Manage members, fees, and freezes" icon="people" accentColor={colors.accentBlue} />
 
       {/* Member List */}
       <MemberList />
 
       {/* FAB */}
-      <View style={[styles.fab, { backgroundColor: colors.primary }]}>
+      <View style={[styles.fab, { backgroundColor: colors.accentBlue }]}>
         <Link href="/add-member" asChild>
           <TouchableOpacity 
             style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}

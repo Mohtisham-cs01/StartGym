@@ -8,14 +8,16 @@ type AppHeaderProps = {
   title: string;
   subtitle?: string;
   icon?: keyof typeof MaterialIcons.glyphMap;
+  accentColor?: string;
   showAddButton?: boolean;
   addRoute?: string;
   addButtonLabel?: string;
 };
 
-export function AppHeader({ title, subtitle, icon = 'dashboard', showAddButton = false, addRoute, addButtonLabel = 'Add' }: AppHeaderProps) {
+export function AppHeader({ title, subtitle, icon = 'dashboard', accentColor, showAddButton = false, addRoute, addButtonLabel = 'Add' }: AppHeaderProps) {
   const { colors, radius, spacing } = useAppTheme();
   const router = useRouter();
+  const accent = accentColor ?? colors.primary;
 
   return (
     <View style={[styles.header, { backgroundColor: colors.surfaceContainerLow, borderBottomColor: colors.border }]}>
@@ -30,15 +32,15 @@ export function AppHeader({ title, subtitle, icon = 'dashboard', showAddButton =
           {showAddButton && addRoute && (
             <TouchableOpacity
               onPress={() => router.push(addRoute as any)}
-              style={[styles.addButton, { backgroundColor: colors.primary, borderRadius: radius.xl }]}
+              style={[styles.addButton, { backgroundColor: accent, borderRadius: radius.xl }]}
               activeOpacity={0.8}
             >
               <MaterialIcons name="add" size={18} color="#000" />
               <Text style={[styles.addButtonText, { color: '#000' }]}>{addButtonLabel}</Text>
             </TouchableOpacity>
           )}
-          <View style={[styles.iconBadge, { backgroundColor: `${colors.primary}20` }]}>
-            <MaterialIcons name={icon} size={24} color={colors.primary} />
+          <View style={[styles.iconBadge, { backgroundColor: `${accent}20` }]}>
+            <MaterialIcons name={icon} size={24} color={accent} />
           </View>
         </View>
       </SafeAreaView>

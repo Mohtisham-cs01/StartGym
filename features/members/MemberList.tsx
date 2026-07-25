@@ -225,24 +225,22 @@ export function MemberList() {
                       padding: spacing.lg,
                       flexDirection: 'row',
                       alignItems: 'center',
-                      borderWidth: 0,
-                      borderColor: 'transparent',
+                      borderLeftWidth: 4,
+                      borderLeftColor: sc.fg,
                     },
                     shadow('#000', 0.06, 2),
                   ]}
                 >
                   <View
                     style={{
-                      width: 56,
-                      height: 56,
-                      borderRadius: radius.xl,
+                      width: 48,
+                      height: 48,
+                      borderRadius: radius.lg,
                       alignItems: 'center',
                       justifyContent: 'center',
-                      marginRight: spacing.lg,
+                      marginRight: spacing.md,
                       overflow: 'hidden',
                       backgroundColor: colors.primaryMuted,
-                      borderWidth: 1.5,
-                      borderColor: sc.fg + '40',
                     }}
                   >
                     {item.photoUri ? (
@@ -252,7 +250,7 @@ export function MemberList() {
                         colors={gradients.avatar as unknown as [string, string, ...string[]]}
                         style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}
                       >
-                        <Text style={{ color: '#000000', fontWeight: '700', fontSize: 20 }}>
+                        <Text style={{ color: '#000000', fontWeight: '700', fontSize: 18 }}>
                           {item.name.charAt(0).toUpperCase()}
                         </Text>
                       </LinearGradient>
@@ -260,34 +258,29 @@ export function MemberList() {
                   </View>
 
                   <View className="flex-1">
-                    <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: 2 }}>
-                      {item.name}
-                    </Text>
-                    <Text style={{ fontSize: 12, color: colors.textMuted, marginBottom: 4 }}>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 3 }}>
+                      <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }} numberOfLines={1}>
+                        {item.name}
+                      </Text>
+                      <View style={{ paddingHorizontal: 7, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: sc.bg }}>
+                        <Text style={{ color: sc.fg, fontSize: 9, fontWeight: '700', letterSpacing: 0.5 }}>{sc.label}</Text>
+                      </View>
+                    </View>
+                    <Text style={{ fontSize: 12, color: colors.textMuted }}>
                       {item.memberCode} · {item.phone}
                     </Text>
-                    {item.creditBalance > 0 ? (
-                      <Text style={{ fontSize: 11, fontWeight: '700', color: colors.primary }}>Credit: PKR {item.creditBalance}</Text>
+                    {item.creditBalance !== 0 ? (
+                      <Text style={{ fontSize: 11, fontWeight: '700', color: item.creditBalance > 0 ? colors.success : colors.danger, marginTop: 2 }}>
+                        {item.creditBalance > 0 ? `Credit PKR ${item.creditBalance}` : `Owes PKR ${-item.creditBalance}`}
+                      </Text>
                     ) : null}
                   </View>
 
                   <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={{ fontSize: 12, fontWeight: '600', color: colors.textSecondary, letterSpacing: 1, marginBottom: 4 }}>
-                      PKR {item.monthlyFee}/mo
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>
+                      PKR {item.monthlyFee}
                     </Text>
-                    <View style={{
-                      paddingHorizontal: spacing.sm,
-                      paddingVertical: 2,
-                      borderRadius: radius.pill,
-                      backgroundColor: sc.bg
-                    }}>
-                      <Text style={{
-                        color: sc.fg,
-                        fontSize: 10, fontWeight: '700', letterSpacing: 1
-                      }}>
-                        {sc.label}
-                      </Text>
-                    </View>
+                    <Text style={{ fontSize: 10, color: colors.textMuted }}>/mo</Text>
                   </View>
                   <MaterialIcons name="chevron-right" size={20} color={colors.textMuted} style={{ marginLeft: spacing.xs }} />
                 </View>

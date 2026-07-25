@@ -8,7 +8,7 @@ export default function SettingsScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <AppHeader title="Settings" subtitle="Gym info, security, backup & export" icon="settings" />
+      <AppHeader title="Settings" subtitle="Gym info, security, backup & export" icon="settings" accentColor={colors.accentPink} />
       <SettingsForm />
     </View>
   );

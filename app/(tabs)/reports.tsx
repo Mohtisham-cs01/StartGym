@@ -10,14 +10,16 @@ import { ReportsView } from '../../features/reports/ReportsView';
 export default function ReportsScreen() {
   const { colors, radius, spacing, shadow } = useAppTheme();
   const [tab, setTab] = useState<'expenses' | 'reports'>('reports');
+  const accent = tab === 'reports' ? colors.accentViolet : colors.accentOrange;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <AppHeader title="Reports" subtitle="Income, expenses, and cash flow" icon="bar-chart" />
+      <AppHeader title="Reports" subtitle="Income, expenses, and cash flow" icon="bar-chart" accentColor={accent} />
 
       <View style={{ flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.xl, marginBottom: spacing.md }}>
         {(['reports', 'expenses'] as const).map((t) => {
           const active = tab === t;
+          const tabAccent = t === 'reports' ? colors.accentViolet : colors.accentOrange;
           return (
             <TouchableOpacity
               key={t}
@@ -25,7 +27,7 @@ export default function ReportsScreen() {
               style={{
                 flex: 1, paddingVertical: 10, alignItems: 'center',
                 borderRadius: radius.md,
-                backgroundColor: active ? colors.primary : colors.surfaceContainerLow,
+                backgroundColor: active ? tabAccent : colors.surfaceContainerLow,
                 borderWidth: active ? 0 : 1, borderColor: colors.border,
               }}
             >
@@ -38,7 +40,7 @@ export default function ReportsScreen() {
       {tab === 'reports' ? <ReportsView /> : <ExpenseList />}
 
       {tab === 'expenses' && (
-        <View style={[styles.fab, { backgroundColor: colors.primary }]}>
+        <View style={[styles.fab, { backgroundColor: accent }]}>
           <Link href="/add-expense" asChild>
             <TouchableOpacity
               style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}
