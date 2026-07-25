@@ -13,10 +13,16 @@ import { useState, useEffect } from 'react';
 import { eq } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../../constants/theme';
+import { formatMoney } from '../../utils/feeCalculations';
+import { useSettings } from '../../hooks/useSettings';
 
 const expenseSchema = z.object({
   title: z.string().min(1, 'Title is required'),
-  amount: z.string().min(1, 'Amount is required'),
+  amount: z
+    .string()
+    .min(1, 'Amount is required')
+    .regex(/^\d+(\.\d{1,2})?$/, 'Enter a valid amount')
+    .refine((v) => Number(v) > 0, 'Amount must be greater than 0'),
   categoryId: z.string().min(1, 'Category is required'),
   date: z.string().min(1, 'Date is required (YYYY-MM-DD)'),
   notes: z.string().optional(),
@@ -27,6 +33,7 @@ type ExpenseFormData = z.infer<typeof expenseSchema>;
 export function ExpenseForm({ expenseId }: { expenseId?: number }) {
   const router = useRouter();
   const { colors, radius, spacing, shadow } = useAppTheme();
+  const { currency } = useSettings();
   const [loading, setLoading] = useState(true);
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
   const [showCategoryModal, setShowCategoryModal] = useState(false);
@@ -110,7 +117,7 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
           date: data.date,
           notes: data.notes || null,
         }).returning({ id: expenses.id });
-        await logActivity('expense_added', `${data.title} (PKR ${data.amount}) added`, 'expense', inserted[0].id);
+        await logActivity('expense_added', `${data.title} (${formatMoney(Number(data.amount), currency)}) added`, 'expense', inserted[0].id);
       }
       refreshDatabase();
       router.back();
@@ -170,7 +177,7 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
           control={control}
           name="amount"
           render={({ field: { onChange, value } }) => (
-            <Input label="Amount (PKR)" placeholder="1500" keyboardType="numeric" value={value} onChangeText={onChange} error={errors.amount?.message} />
+            <Input label={`Amount (${currency})`} placeholder="1500" keyboardType="numeric" value={value} onChangeText={onChange} error={errors.amount?.message} />
           )}
         />
 

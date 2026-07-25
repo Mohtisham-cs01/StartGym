@@ -14,7 +14,18 @@ export function AppLockGate({ children }: { children: React.ReactNode }) {
   const [locked, setLocked] = useState(false);
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
+  const [lockedUntil, setLockedUntil] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now());
   const appState = useRef(AppState.currentState);
+
+  useEffect(() => {
+    if (!lockedUntil) return;
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, [lockedUntil]);
+
+  const lockoutSecondsLeft = lockedUntil ? Math.max(0, Math.ceil((lockedUntil - now) / 1000)) : 0;
+  const isLockedOut = lockoutSecondsLeft > 0;
 
   useEffect(() => {
     (async () => {
@@ -47,13 +58,24 @@ export function AppLockGate({ children }: { children: React.ReactNode }) {
   };
 
   const submitPin = async () => {
-    const ok = await verifyPin(pin);
-    if (ok) {
+    const result = await verifyPin(pin);
+    if (result.success) {
       setLocked(false);
       setPin('');
       setError('');
+      setLockedUntil(null);
+      return;
+    }
+    setPin('');
+    if (result.lockedUntil) {
+      setLockedUntil(result.lockedUntil);
+      setError('Too many attempts. Try again later.');
     } else {
-      setError('Incorrect PIN');
+      setError(
+        result.attemptsRemaining != null
+          ? `Incorrect PIN — ${result.attemptsRemaining} attempt${result.attemptsRemaining === 1 ? '' : 's'} left`
+          : 'Incorrect PIN'
+      );
     }
   };
 
@@ -65,8 +87,17 @@ export function AppLockGate({ children }: { children: React.ReactNode }) {
       <MaterialIcons name="lock" size={48} color={colors.primary} style={{ marginBottom: spacing.lg }} />
       <Text style={{ fontSize: 20, fontWeight: '800', color: colors.text, marginBottom: spacing.md }}>LiftDesk Locked</Text>
       <View style={{ width: '80%' }}>
-        <Input placeholder="Enter PIN" keyboardType="numeric" secureTextEntry value={pin} onChangeText={setPin} error={error} maxLength={8} />
-        <Button title="Unlock" onPress={submitPin} />
+        <Input
+          placeholder="Enter PIN"
+          keyboardType="numeric"
+          secureTextEntry
+          value={pin}
+          onChangeText={setPin}
+          error={isLockedOut ? `Locked — try again in ${lockoutSecondsLeft}s` : error}
+          maxLength={8}
+          editable={!isLockedOut}
+        />
+        <Button title={isLockedOut ? `Locked (${lockoutSecondsLeft}s)` : 'Unlock'} onPress={submitPin} disabled={isLockedOut} />
         <TouchableOpacity onPress={tryBiometric} style={{ marginTop: spacing.lg, alignItems: 'center' }}>
           <Text style={{ color: colors.primary, fontWeight: '700' }}>Use Fingerprint / Face ID</Text>
         </TouchableOpacity>
