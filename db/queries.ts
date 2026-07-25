@@ -72,15 +72,22 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     total: sum(sql`CASE WHEN ${members.creditBalance} < 0 THEN -${members.creditBalance} ELSE 0 END`),
   }).from(members).where(eq(members.isArchived, false));
 
+  // Must group by the same expression used in the select list, not the JS
+  // result key — drizzle's `{ ym: sql\`...\` }` only names the field in the
+  // mapped JS result, it does not emit `AS ym` in the generated SQL, so
+  // `.groupBy(sql\`ym\`)` fails at the database with "no such column: ym".
+  const paymentMonthExpr = sql<string>`strftime('%Y-%m', ${payments.paymentDate})`;
+  const expenseMonthExpr = sql<string>`strftime('%Y-%m', ${expenses.date})`;
+
   const incomeByMonth = await db.select({
-    ym: sql<string>`strftime('%Y-%m', ${payments.paymentDate})`,
+    ym: paymentMonthExpr,
     total: sum(payments.amount),
-  }).from(payments).where(gte(payments.paymentDate, sixMonthsAgo)).groupBy(sql`ym`);
+  }).from(payments).where(gte(payments.paymentDate, sixMonthsAgo)).groupBy(paymentMonthExpr);
 
   const expensesByMonth = await db.select({
-    ym: sql<string>`strftime('%Y-%m', ${expenses.date})`,
+    ym: expenseMonthExpr,
     total: sum(expenses.amount),
-  }).from(expenses).where(gte(expenses.date, sixMonthsAgo)).groupBy(sql`ym`);
+  }).from(expenses).where(gte(expenses.date, sixMonthsAgo)).groupBy(expenseMonthExpr);
 
   const incomeMap = new Map(incomeByMonth.map((r) => [r.ym, Number(r.total) || 0]));
   const expenseMap = new Map(expensesByMonth.map((r) => [r.ym, Number(r.total) || 0]));
