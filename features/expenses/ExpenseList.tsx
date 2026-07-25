@@ -61,7 +61,7 @@ export function ExpenseList() {
       radius={radius}
       spacing={spacing}
       shadow={shadow}
-      onPress={() => router.push(`/edit-expense?id=${item.id}`)}
+      router={router}
     />
   ), [categoriesMap, currency, colors, radius, spacing, shadow, router]);
 
@@ -106,10 +106,13 @@ export function ExpenseList() {
 
 interface ExpenseRowItem { id: number; title: string; amount: number; date: string; categoryId: number }
 
-const ExpenseRow = memo(function ExpenseRow({ item, catName, currency, colors, radius, spacing, shadow, onPress }: {
-  item: ExpenseRowItem; catName: string; currency: string; colors: any; radius: any; spacing: any; shadow: any; onPress: () => void;
+const ExpenseRow = memo(function ExpenseRow({ item, catName, currency, colors, radius, spacing, shadow, router }: {
+  item: ExpenseRowItem; catName: string; currency: string; colors: any; radius: any; spacing: any; shadow: any; router: ReturnType<typeof useRouter>;
 }) {
   const dotColor = colorForCategory(catName);
+  // Built here, not passed down as an inline closure, so identity only
+  // changes with this row's own id rather than on every parent re-render.
+  const onPress = useCallback(() => router.push(`/edit-expense?id=${item.id}`), [router, item.id]);
   return (
     <TouchableOpacity
       onPress={onPress}

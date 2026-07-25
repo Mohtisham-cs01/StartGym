@@ -106,7 +106,7 @@ export function MemberList() {
       radius={radius}
       spacing={spacing}
       shadow={shadow}
-      onPress={() => router.push(`/member/${item.id}`)}
+      router={router}
     />
   ), [currency, colors, gradients, radius, spacing, shadow, router]);
 
@@ -224,10 +224,14 @@ interface MemberRowItem {
   monthlyFee: number; creditBalance: number; derivedStatus: FilterType;
 }
 
-const MemberRow = memo(function MemberRow({ item, currency, colors, gradients, radius, spacing, shadow, onPress }: {
-  item: MemberRowItem; currency: string; colors: any; gradients: any; radius: any; spacing: any; shadow: any; onPress: () => void;
+const MemberRow = memo(function MemberRow({ item, currency, colors, gradients, radius, spacing, shadow, router }: {
+  item: MemberRowItem; currency: string; colors: any; gradients: any; radius: any; spacing: any; shadow: any; router: ReturnType<typeof useRouter>;
 }) {
   const sc = statusColors(item.derivedStatus, colors);
+  // Built here (not passed down as an inline closure from renderItem) so the
+  // handler's identity only changes when this row's own id changes, instead
+  // of on every parent re-render — otherwise it defeats this component's memo.
+  const onPress = useCallback(() => router.push(`/member/${item.id}`), [router, item.id]);
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.85} style={{ marginBottom: spacing.md }}>
       <View
