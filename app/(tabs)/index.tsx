@@ -27,7 +27,7 @@ function hexToRgba(hex: string, opacity: number): string {
 
 export default function DashboardScreen() {
   const router = useRouter();
-  const { colors, shadow } = useAppTheme();
+  const { colors, gradients, shadow } = useAppTheme();
   const [refreshing, setRefreshing] = useState(false);
 
   const [membersData, setMembersData] = useState<any[]>([]);
@@ -163,7 +163,7 @@ export default function DashboardScreen() {
         {/* Hero: This Month summary */}
         <View style={{ paddingHorizontal: AppSpacing.xl, marginBottom: AppSpacing.xl }}>
           <LinearGradient
-            colors={[colors.accentIndigo, colors.primary] as unknown as [string, string]}
+            colors={gradients.hero as unknown as [string, string, ...string[]]}
             start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
             style={[styles.heroCard, shadow('#000', 0.12, 4)]}
           >
@@ -190,7 +190,7 @@ export default function DashboardScreen() {
         {/* Metric grid */}
         <View style={styles.metricGrid}>
           <View style={styles.metricRow}>
-            <MetricTile icon="people" label="Total Members" value={dashboardStats.totalMembers} color={colors.accentBlue} colors={colors} shadow={shadow} />
+            <MetricTile icon="people" label="Total Members" value={dashboardStats.totalMembers} color={colors.primary} colors={colors} shadow={shadow} />
             <MetricTile icon="check-circle" label="Active" value={dashboardStats.activeMembers} color={colors.success} colors={colors} shadow={shadow} />
           </View>
           <View style={styles.metricRow}>
@@ -201,12 +201,12 @@ export default function DashboardScreen() {
 
         {/* Pending balance banner */}
         <View style={{ paddingHorizontal: AppSpacing.xl, marginBottom: AppSpacing.xl }}>
-          <View style={[styles.balanceBanner, { backgroundColor: `${colors.accentPink}18`, borderColor: `${colors.accentPink}40` }]}>
-            <View style={[styles.balanceIconWrap, { backgroundColor: `${colors.accentPink}25` }]}>
-              <MaterialIcons name="account-balance-wallet" size={22} color={colors.accentPink} />
+          <View style={[styles.balanceBanner, { backgroundColor: `${colors.warning}18`, borderColor: `${colors.warning}40` }]}>
+            <View style={[styles.balanceIconWrap, { backgroundColor: `${colors.warning}25` }]}>
+              <MaterialIcons name="account-balance-wallet" size={22} color={colors.warning} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.balanceLabel, { color: colors.accentPink }]}>PENDING BALANCE</Text>
+              <Text style={[styles.balanceLabel, { color: colors.warning }]}>PENDING BALANCE</Text>
               <Text style={[styles.balanceValue, { color: colors.text }]}>{formatMoney(dashboardStats.pendingBalance, currency)}</Text>
             </View>
           </View>
@@ -224,7 +224,7 @@ export default function DashboardScreen() {
                     <Text style={{ color: colors.textMuted, fontSize: 11 }}>Income</Text>
                   </View>
                   <View style={styles.legendItem}>
-                    <View style={[styles.legendDot, { backgroundColor: colors.accentOrange }]} />
+                    <View style={[styles.legendDot, { backgroundColor: colors.danger }]} />
                     <Text style={{ color: colors.textMuted, fontSize: 11 }}>Expenses</Text>
                   </View>
                 </View>
@@ -234,7 +234,7 @@ export default function DashboardScreen() {
                   labels: dashboardStats.trend.labels,
                   datasets: [
                     { data: dashboardStats.trend.income, color: (o = 1) => hexToRgba(colors.primary, o), strokeWidth: 2 },
-                    { data: dashboardStats.trend.expenses, color: (o = 1) => hexToRgba(colors.accentOrange, o), strokeWidth: 2 },
+                    { data: dashboardStats.trend.expenses, color: (o = 1) => hexToRgba(colors.danger, o), strokeWidth: 2 },
                   ],
                 }}
                 width={SCREEN_WIDTH - AppSpacing.xl * 2 - AppSpacing.lg * 2}

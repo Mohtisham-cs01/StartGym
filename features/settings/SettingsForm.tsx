@@ -100,7 +100,7 @@ export function SettingsForm() {
 
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
-      <SettingsSection icon="storefront" title="Gym Information" accent={colors.accentBlue} colors={colors} radius={radius} spacing={spacing} shadow={shadow}>
+      <SettingsSection icon="storefront" title="Gym Information" colors={colors} radius={radius} spacing={spacing} shadow={shadow}>
         <Controller control={control} name="gymName"
           render={({ field: { onChange, value } }) => (
             <Input label="Gym Name" placeholder="Enter gym name" value={value} onChangeText={onChange} error={errors.gymName?.message} />
@@ -134,15 +134,15 @@ export function SettingsForm() {
         <Button title="Save Settings" onPress={handleSubmit(onSubmit)} loading={isSubmitting} style={{ marginTop: 4 }} />
       </SettingsSection>
 
-      <SettingsSection icon="lock" title="App Lock" accent={colors.danger} colors={colors} radius={radius} spacing={spacing} shadow={shadow}>
+      <SettingsSection icon="lock" title="App Lock" colors={colors} radius={radius} spacing={spacing} shadow={shadow}>
         <AppLockSettings />
       </SettingsSection>
 
-      <SettingsSection icon="backup" title="Backup & Restore" accent={colors.accentViolet} colors={colors} radius={radius} spacing={spacing} shadow={shadow}>
+      <SettingsSection icon="backup" title="Backup & Restore" colors={colors} radius={radius} spacing={spacing} shadow={shadow}>
         <BackupSettings />
       </SettingsSection>
 
-      <SettingsSection icon="file-download" title="Export Data" accent={colors.accentOrange} colors={colors} radius={radius} spacing={spacing} shadow={shadow}>
+      <SettingsSection icon="file-download" title="Export Data" colors={colors} radius={radius} spacing={spacing} shadow={shadow}>
         <View style={{ gap: spacing.sm }}>
           <ExportButton label="Export Members (CSV)" busy={exporting === 'members'} onPress={() => runExport('members', exportMembersCsv)} colors={colors} radius={radius} />
           <ExportButton label="Export Payments (CSV)" busy={exporting === 'payments'} onPress={() => runExport('payments', exportPaymentsCsv)} colors={colors} radius={radius} />
