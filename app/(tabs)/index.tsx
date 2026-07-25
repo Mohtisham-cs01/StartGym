@@ -203,7 +203,7 @@ export default function DashboardScreen() {
             <MetricTile icon="check-circle" label="Active" value={dashboardStats.activeMembers} color={colors.success} iconColor={colors.primary} colors={colors} shadow={shadow} />
           </View>
           <View style={styles.metricRow}>
-            <MetricTile icon="event" label="Due Today" value={dashboardStats.dueToday} color={colors.danger} iconColor={colors.primary} colors={colors} shadow={shadow} />
+            <MetricTile icon="event" label="Due Today" value={dashboardStats.dueToday} color={colors.overdue} iconColor={colors.primary} colors={colors} shadow={shadow} />
             <MetricTile icon="date-range" label="Due This Week" value={dashboardStats.dueThisWeek} color={colors.warning} iconColor={colors.primary} colors={colors} shadow={shadow} />
           </View>
         </View>

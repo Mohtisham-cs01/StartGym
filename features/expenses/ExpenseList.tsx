@@ -124,7 +124,7 @@ export function ExpenseList() {
             </View>
             
             <View style={styles.expenseRight}>
-              <Text style={[styles.expenseAmount, { color: colors.danger }]} numberOfLines={1}>
+              <Text style={[styles.expenseAmount, { color: colors.overdue }]} numberOfLines={1}>
                 {item.amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
               </Text>
               <MaterialIcons name="chevron-right" size={16} color={colors.primary} />
