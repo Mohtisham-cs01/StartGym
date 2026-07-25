@@ -1,12 +1,12 @@
-import { View, Text, FlatList, TouchableOpacity, TextInput, Image, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
-import { db, subscribeToRefresh } from '../../db/client';
-import { members, freezes, payments } from '../../db/schema';
-import { like, desc } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useState, useMemo, useEffect } from 'react';
-import { useRouter } from 'expo-router';
+import { desc, like } from 'drizzle-orm';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, FlatList, Image, RefreshControl, ScrollView, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useAppTheme } from '../../constants/theme';
+import { db, subscribeToRefresh } from '../../db/client';
+import { freezes, members, payments } from '../../db/schema';
 import { todayStr } from '../../utils/feeCalculations';
 
 import { useFocusEffect } from '@react-navigation/native';
@@ -107,7 +107,7 @@ export function MemberList() {
 
   const statusColors = (status: FilterType) => {
     if (status === 'Active') return { bg: `${colors.primary}20`, fg: colors.primary, label: 'ACTIVE' };
-    if (status === 'Overdue') return { bg: `${colors.danger}20`, fg: colors.danger, label: 'OVERDUE' };
+    if (status === 'Overdue') return { bg: `${colors.overdue}20`, fg: colors.overdue, label: 'OVERDUE' };
     if (status === 'Frozen') return { bg: `${colors.warning}20`, fg: colors.warning, label: 'FROZEN' };
     if (status === 'Archived') return { bg: `${colors.textMuted}20`, fg: colors.textMuted, label: 'ARCHIVED' };
     return { bg: `${colors.textMuted}20`, fg: colors.textMuted, label: 'INACTIVE' };
@@ -151,7 +151,7 @@ export function MemberList() {
             ...shadow('#000', 0.04, 1),
           }}
         >
-          <MaterialIcons name="search" size={24} color={colors.border} />
+          <MaterialIcons name="search" size={24} color={colors.primary} />
           <TextInput
             style={{ flex: 1, marginLeft: spacing.md, color: colors.text, fontSize: 16 }}
             placeholder="Search by name, phone, member ID, or receipt no..."
@@ -161,7 +161,7 @@ export function MemberList() {
           />
           {searchQuery.length > 0 && (
             <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={8}>
-              <MaterialIcons name="close" size={18} color={colors.textMuted} />
+              <MaterialIcons name="close" size={18} color={colors.primary} />
             </TouchableOpacity>
           )}
         </View>
@@ -192,7 +192,7 @@ export function MemberList() {
             backgroundColor: colors.surfaceAlt, alignItems: 'center', justifyContent: 'center',
             marginBottom: spacing.md,
           }}>
-            <MaterialIcons name="group-off" size={44} color={colors.textMuted} />
+            <MaterialIcons name="group-off" size={44} color={colors.primary} />
           </View>
           <Text style={{ color: colors.textSecondary, fontSize: 16, fontWeight: '600' }}>
             {membersData.length === 0 ? 'No members yet' : 'No members found'}
@@ -284,7 +284,7 @@ export function MemberList() {
                     </Text>
                     <Text style={{ fontSize: 10, color: colors.textMuted }}>/mo</Text>
                   </View>
-                  <MaterialIcons name="chevron-right" size={20} color={colors.textMuted} style={{ marginLeft: spacing.xs }} />
+                  <MaterialIcons name="chevron-right" size={20} color={colors.primary} style={{ marginLeft: spacing.xs }} />
                 </View>
               </TouchableOpacity>
             );

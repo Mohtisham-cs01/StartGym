@@ -288,11 +288,11 @@ export default function DashboardScreen() {
             dashboardStats.overdue.slice(0, 8).map(({ member, daysOverdue }) => (
               <View
                 key={member.id}
-                style={[styles.reminderCard, { backgroundColor: `${colors.danger}15`, borderColor: `${colors.danger}30`, borderWidth: 1 }, shadow('#000', 0.08, 2)]}
+                style={[styles.reminderCard, { backgroundColor: `${colors.overdue}15`, borderColor: `${colors.overdue}30`, borderWidth: 1 }, shadow('#000', 0.08, 2)]}
               >
                 <TouchableOpacity
                   onPress={() => router.push(`/member/${member.id}`)}
-                  style={[styles.memberAvatar, { backgroundColor: 'transparent', borderWidth: 2, borderColor: colors.danger }]}
+                  style={[styles.memberAvatar, { backgroundColor: 'transparent', borderWidth: 2, borderColor: colors.overdue }]}
                 >
                   {member.photoUri ? (
                     <Image source={{ uri: member.photoUri }} style={styles.memberAvatarImage} />
@@ -302,7 +302,7 @@ export default function DashboardScreen() {
                 </TouchableOpacity>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.memberName, { color: colors.text }]}>{member.name}</Text>
-                  <Text style={[styles.dueLabel, { color: colors.danger, fontWeight: '600' }]}>
+                  <Text style={[styles.dueLabel, { color: colors.overdue, fontWeight: '600' }]}>
                     {daysOverdue === 0 ? 'Due Today' : `${daysOverdue} day${daysOverdue > 1 ? 's' : ''} overdue`}
                   </Text>
                 </View>

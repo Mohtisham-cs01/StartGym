@@ -103,7 +103,7 @@ export default function MemberDetailScreen() {
   else if (isOverdue) status = 'Overdue';
   else if (member.status === 'inactive') status = 'Inactive';
 
-  const statusColor = status === 'Active' ? colors.primary : status === 'Overdue' ? colors.danger : status === 'Frozen' ? colors.warning : colors.textMuted;
+  const statusColor = status === 'Active' ? colors.primary : status === 'Overdue' ? colors.overdue : status === 'Frozen' ? colors.warning : colors.textMuted;
   const statusBg = `${statusColor}20`;
 
   return (
@@ -196,7 +196,7 @@ export default function MemberDetailScreen() {
           )}
           <View style={[styles.detailRow, { borderBottomColor: colors.border }]}>
             <Text style={{ color: colors.textSecondary }}>Due Date</Text>
-            <Text style={[styles.detailVal, { color: isOverdue ? colors.danger : colors.text }]}>{member.dueDate}</Text>
+            <Text style={[styles.detailVal, { color: isOverdue ? colors.overdue : colors.text }]}>{member.dueDate}</Text>
           </View>
           {member.creditBalance > 0 && (
             <View style={[styles.detailRow, { borderBottomColor: colors.border }]}>

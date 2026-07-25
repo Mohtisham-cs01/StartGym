@@ -8,7 +8,7 @@ import { useAppTheme } from '../../constants/theme';
 import { db, subscribeToRefresh } from '../../db/client';
 import { expenseCategories, expenses } from '../../db/schema';
 
-const PALETTE = ['#F59E0B', '#3B82F6', '#8B5CF6', '#EC4899', '#10B981', '#EF4444', '#06B6D4', '#F97316'];
+const PALETTE = ['#F59E0B', '#3B82F6', '#8B5CF6', '#FACC15', '#10B981', '#EF4444', '#06B6D4', '#F97316'];
 
 function colorForCategory(name: string) {
   let hash = 0;
@@ -93,25 +93,40 @@ export function ExpenseList() {
             onPress={() => router.push(`/edit-expense?id=${item.id}`)}
             style={[
               styles.expenseCard,
-              { backgroundColor: colors.surfaceContainerLow, borderRadius: radius.xxl, marginBottom: spacing.md, padding: spacing.lg, gap: spacing.md, borderWidth: 1, borderColor: colors.border, borderLeftWidth: 4, borderLeftColor: dotColor },
-              shadow('#000', 0.08, 2),
+              { 
+                backgroundColor: colors.surfaceContainerLow, 
+                borderRadius: radius.xl, 
+                marginBottom: spacing.md, 
+                padding: spacing.md,
+                borderWidth: 1, 
+                borderColor: colors.border,
+              },
+              shadow('#000', 0.06, 3),
             ]}
             activeOpacity={0.7}
           >
-            <View style={[styles.expenseDot, { backgroundColor: `${dotColor}20`, borderRadius: radius.md }]}>
+            <View style={[styles.expenseDot, { backgroundColor: `${dotColor}15`, borderRadius: radius.md }]}>
               <MaterialIcons name="receipt-long" size={20} color={colors.primary} />
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.expenseTitle, { color: colors.text }]}>{item.title}</Text>
+            
+            <View style={{ flex: 1, marginLeft: spacing.sm }}>
+              <Text style={[styles.expenseTitle, { color: colors.text }]} numberOfLines={1}>
+                {item.title}
+              </Text>
               <View style={styles.expenseMeta}>
-                <View style={[styles.categoryTag, { backgroundColor: `${dotColor}20`, borderRadius: radius.sm }]}>
+                <View style={[styles.categoryTag, { backgroundColor: `${dotColor}15`, borderRadius: radius.sm }]}>
                   <Text style={[styles.categoryTagText, { color: dotColor }]}>{catName}</Text>
                 </View>
-                <Text style={[styles.expenseDate, { color: colors.textMuted }]}>{item.date}</Text>
+                <Text style={[styles.expenseDate, { color: colors.textSecondary }]} numberOfLines={1}>
+                  {item.date}
+                </Text>
               </View>
             </View>
-            <View style={styles.expenseAmountWrap}>
-              <Text style={[styles.expenseAmount, { color: colors.danger }]}>-PKR {item.amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")}</Text>
+            
+            <View style={styles.expenseRight}>
+              <Text style={[styles.expenseAmount, { color: colors.danger }]} numberOfLines={1}>
+                {item.amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
+              </Text>
               <MaterialIcons name="chevron-right" size={16} color={colors.primary} />
             </View>
           </TouchableOpacity>
@@ -126,13 +141,50 @@ const styles = StyleSheet.create({
   emptyIconWrap: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
   emptyTitle: { fontSize: 18, fontWeight: '700', marginTop: 12 },
   emptySub: { fontSize: 13, marginTop: 6, textAlign: 'center' },
-  expenseCard: { flexDirection: 'row', alignItems: 'center' },
-  expenseDot: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  expenseTitle: { fontSize: 15, fontWeight: '700', marginBottom: 6 },
-  expenseMeta: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  categoryTag: { paddingHorizontal: 8, paddingVertical: 2 },
-  categoryTagText: { fontSize: 11, fontWeight: '600' },
-  expenseDate: { fontSize: 11 },
-  expenseAmountWrap: { alignItems: 'flex-end', flexDirection: 'row', gap: 2 },
-  expenseAmount: { fontWeight: '800', fontSize: 15 },
+  expenseCard: { 
+    flexDirection: 'row', 
+    alignItems: 'center',
+  },
+  expenseDot: { 
+    width: 42, 
+    height: 42, 
+    alignItems: 'center', 
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  expenseTitle: { 
+    fontSize: 15, 
+    fontWeight: '700', 
+    marginBottom: 4,
+  },
+  expenseMeta: { 
+    flexDirection: 'row', 
+    alignItems: 'center', 
+    gap: 8,
+    flexWrap: 'wrap',
+  },
+  categoryTag: { 
+    paddingHorizontal: 8, 
+    paddingVertical: 3,
+  },
+  categoryTagText: { 
+    fontSize: 10, 
+    fontWeight: '700',
+  },
+  expenseDate: { 
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  expenseRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    flexShrink: 0,
+    marginLeft: 8,
+  },
+  expenseAmount: { 
+    fontWeight: '800', 
+    fontSize: 14,
+    textAlign: 'right',
+  },
 });

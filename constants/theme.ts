@@ -67,6 +67,9 @@ export const palette = {
   amber400: "#FBBF24",
   amber500: "#F59E0B",
 
+  yellow300: "#FDE047",
+  yellow600: "#CA8A04",
+
   red300: "#FCA5A5",
   red400: "#FFB4AB",
   red500: "#EF4444",
@@ -129,6 +132,8 @@ const lightColors = {
   danger: palette.red500,
   dangerBg: "#FEE2E2",
   dangerMuted: palette.red300,
+  overdue: palette.yellow600,
+  overdueBg: "#FEF9C3",
   info: palette.cyan500,
   infoBg: "#ECFEFF",
   accentIndigo: palette.indigo500,
@@ -166,6 +171,8 @@ const darkColors = {
   danger: palette.red400,
   dangerBg: "rgba(255, 180, 171, 0.15)",
   dangerMuted: palette.red300,
+  overdue: palette.yellow300,
+  overdueBg: "rgba(253, 224, 71, 0.15)",
   info: palette.cyan300,
   infoBg: "rgba(103, 232, 249, 0.15)",
   accentIndigo: palette.indigo400,
