@@ -184,7 +184,7 @@ export default function DashboardScreen() {
               <View style={styles.heroStat}>
                 <Text style={[styles.heroStatLabel, { color: colors.textMuted }]}>Profit</Text>
                 <Text
-                  style={[styles.heroStatValue, { color: dashboardStats.profit < 0 ? colors.danger : colors.primary }]}
+                  style={[styles.heroStatValue, { color: dashboardStats.profit < 0 ? colors.overdue : colors.primary }]}
                   numberOfLines={1}
                   adjustsFontSizeToFit
                   minimumFontScale={0.7}
