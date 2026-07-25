@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import * as Google from 'expo-auth-session/providers/google';
 import * as WebBrowser from 'expo-web-browser';
 
@@ -21,14 +22,26 @@ export const DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.file'];
 // We don't request offline access, so there's no refresh_token: once the
 // access token expires, the user has to sign in again interactively. See
 // DriveAuthError in driveApi.ts for how callers detect that and re-prompt.
+// No iOS OAuth client has been created yet (only Android + Web). The
+// library throws synchronously if `iosClientId` is missing on iOS, which
+// would crash the whole Settings screen — so we pass the web client id as
+// a harmless placeholder just to satisfy that check. It is NOT a working
+// iOS sign-in config; BackupSettings hides the Drive buttons on iOS
+// (see isGoogleDriveSupported) so this placeholder is never actually used
+// to start a real sign-in.
 export function useGoogleAuth() {
   return Google.useAuthRequest({
     androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
+    iosClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
     webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
     scopes: DRIVE_SCOPES,
     selectAccount: true,
   });
 }
+
+// Google Drive backup is only wired up for Android right now (no iOS OAuth
+// client exists yet). Gate the UI on this instead of letting sign-in fail.
+export const isGoogleDriveSupported = Platform.OS === 'android';
 
 export type GoogleAuthResponse = ReturnType<typeof useGoogleAuth>[1];
 

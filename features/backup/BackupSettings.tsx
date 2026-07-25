@@ -4,7 +4,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../../constants/theme';
 import { db } from '../../db/client';
 import { settings } from '../../db/schema';
-import { useGoogleAuth, getAccessToken } from './googleAuth';
+import { useGoogleAuth, getAccessToken, isGoogleDriveSupported } from './googleAuth';
 import { shareBackupLocally, backupToDrive } from './backup';
 import { pickBackupFile, applyRestoredBackup, listDriveBackups, downloadDriveBackup } from './restore';
 import { DriveAuthError, DriveBackupFile } from './driveApi';
@@ -190,25 +190,33 @@ export function BackupSettings() {
 
       <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
-      <Row
-        icon="backup"
-        label="Backup to Google Drive"
-        busy={busy === 'drive-backup'}
-        disabled={anyBusy || !request}
-        primary
-        onPress={startDriveBackup}
-        colors={colors}
-        radius={radius}
-      />
-      <Row
-        icon="restore"
-        label="Restore from Google Drive"
-        busy={busy === 'drive-restore'}
-        disabled={anyBusy || !request}
-        onPress={startDriveRestore}
-        colors={colors}
-        radius={radius}
-      />
+      {isGoogleDriveSupported ? (
+        <>
+          <Row
+            icon="backup"
+            label="Backup to Google Drive"
+            busy={busy === 'drive-backup'}
+            disabled={anyBusy || !request}
+            primary
+            onPress={startDriveBackup}
+            colors={colors}
+            radius={radius}
+          />
+          <Row
+            icon="restore"
+            label="Restore from Google Drive"
+            busy={busy === 'drive-restore'}
+            disabled={anyBusy || !request}
+            onPress={startDriveRestore}
+            colors={colors}
+            radius={radius}
+          />
+        </>
+      ) : (
+        <Text style={{ fontSize: 12, color: colors.textMuted, textAlign: 'center', paddingVertical: 4 }}>
+          Google Drive backup is available on Android for now — use &quot;Backup Now&quot; above to save/share a file on this device.
+        </Text>
+      )}
 
       <Modal visible={!!driveFiles} transparent animationType="slide" onRequestClose={() => setDriveFiles(null)}>
         <View style={styles.modalOverlay}>

@@ -7,7 +7,6 @@ import { useRouter } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
 import { Dimensions, StyleSheet, Image } from 'react-native';
 import { LineChart } from 'react-native-chart-kit';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useAppTheme, spacing as AppSpacing, radius as AppRadius } from '../../constants/theme';
 import { todayStr, daysBetween, formatMoney } from '../../utils/feeCalculations';
 
@@ -27,7 +26,7 @@ function hexToRgba(hex: string, opacity: number): string {
 
 export default function DashboardScreen() {
   const router = useRouter();
-  const { colors, gradients, shadow } = useAppTheme();
+  const { colors, shadow } = useAppTheme();
   const [refreshing, setRefreshing] = useState(false);
 
   const [membersData, setMembersData] = useState<any[]>([]);
