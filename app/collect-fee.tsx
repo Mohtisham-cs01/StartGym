@@ -38,7 +38,11 @@ export default function CollectFeeScreen() {
         const m = rows[0];
         setMember(m);
         const payableMinor = calculatePayableFee(m.monthlyFee, m.discountType, m.discountValue);
-        setAmountReceived(String(Math.round(fromMinorUnits(payableMinor))));
+        // Prefill with what's actually owed for one month, including any
+        // existing balance — not just the flat monthly fee — so the owner
+        // doesn't under-collect from a member who was short last time.
+        const dueMinor = payableMinor - m.creditBalance;
+        setAmountReceived(String(Math.max(0, Math.round(fromMinorUnits(dueMinor)))));
       }
     })();
   }, [memberId]);
@@ -57,6 +61,9 @@ export default function CollectFeeScreen() {
 
   const payableFee = calculatePayableFee(member.monthlyFee, member.discountType, member.discountValue);
   const expected = payableFee * (Number(monthsPaid) || 0);
+  // What's actually owed once the member's existing credit/debt is applied —
+  // matches the same `due` math collectFee() itself uses (PaymentActions.ts).
+  const due = expected - member.creditBalance;
 
   const onSubmit = async () => {
     const amount = Number(amountReceived);
@@ -115,6 +122,7 @@ export default function CollectFeeScreen() {
           <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '600' }}>
             Monthly payable fee: {formatCurrency(payableFee, currency)}{'\n'}Expected for {monthsPaid || 0} month(s): {formatCurrency(expected, currency)}
             {member.creditBalance !== 0 ? `\nCurrent ${member.creditBalance > 0 ? 'credit' : 'balance due'}: ${formatCurrency(Math.abs(member.creditBalance), currency)}` : ''}
+            {member.creditBalance !== 0 ? `\nTotal due now (incl. balance): ${formatCurrency(Math.max(0, due), currency)}` : ''}
           </Text>
         </View>
 

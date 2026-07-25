@@ -47,11 +47,12 @@ export default function MemberDetailScreen() {
   const handleArchiveToggle = () => {
     if (!member) return;
     const willArchive = !member.isArchived;
+    const owesMoney = willArchive && member.creditBalance < 0;
     Alert.alert(
       willArchive ? 'Archive Member' : 'Unarchive Member',
       willArchive
-        ? 'This hides the member from active lists. Their payment history is kept and nothing is deleted.'
-        : 'This restores the member to active lists.',
+        ? `This hides the member from active lists and dashboard/report totals. Their payment history is kept — LiftDesk has no permanent delete.${owesMoney ? '\n\n⚠️ This member has an outstanding balance. It will stop appearing in Pending Balance while archived — unarchive them to collect it or see it in reports again.' : ''}`
+        : 'This restores the member to active lists and report totals.',
       [
         { text: 'Cancel', style: 'cancel' },
         {

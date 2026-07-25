@@ -51,7 +51,12 @@ export async function exportPaymentsCsv() {
     balanceBefore: fromMinorUnits(r.balanceBefore),
     balanceAfter: fromMinorUnits(r.balanceAfter),
     feeAtPayment: fromMinorUnits(r.feeAtPayment),
-    discountAtPayment: fromMinorUnits(r.discountAtPayment),
+    // discountAtPayment has no discountType-at-payment snapshot, so unlike
+    // the other columns here we can't tell whether a given historical row
+    // was a flat (money) or percent discount — scaling it as money would be
+    // wrong for percent rows (e.g. rendering "15%" as "0.15"). Left as the
+    // raw stored number rather than guessing.
+    discountAtPayment: r.discountAtPayment,
   }));
   const csv = toCsv(displayRows);
   return writeAndShare(`payments-${Date.now()}.csv`, csv);
