@@ -1,11 +1,12 @@
-import { View, Text, FlatList, StyleSheet, TouchableOpacity } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { View, Text, FlatList, StyleSheet } from 'react-native';
+import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { db } from '../db/client';
 import { activityLogs } from '../db/schema';
 import { desc } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../constants/theme';
+import { AppHeader } from '../components/AppHeader';
 
 const ACTION_ICONS: Record<string, keyof typeof MaterialIcons.glyphMap> = {
   member_added: 'person-add',
@@ -22,7 +23,6 @@ const ACTION_ICONS: Record<string, keyof typeof MaterialIcons.glyphMap> = {
 };
 
 export default function ActivityLogScreen() {
-  const router = useRouter();
   const { colors, radius, spacing, shadow } = useAppTheme();
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,12 +38,7 @@ export default function ActivityLogScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 55, paddingBottom: spacing.md, paddingHorizontal: spacing.lg }}>
-        <TouchableOpacity onPress={() => router.back()} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surfaceContainerLow, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border }}>
-          <MaterialIcons name="arrow-back" size={20} color={colors.text} />
-        </TouchableOpacity>
-        <Text style={{ fontSize: 17, fontWeight: '700', color: colors.text, marginLeft: spacing.md }}>Activity Log</Text>
-      </View>
+      <AppHeader title="Activity Log" showBack />
 
       {!loading && logs.length === 0 ? (
         <View style={styles.empty}>

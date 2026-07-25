@@ -16,6 +16,7 @@ export const palette = {
   // Apex Vitality Primary Volt Green
   volt300: '#DFF97A',
   volt400: '#ABD600',
+  volt450: '#D5F85C',
   volt500: '#C3F400',
   volt600: '#8AC400',
   volt700: '#556D00',
@@ -151,7 +152,7 @@ const darkColors = {
   text: palette.onSurface,
   textSecondary: palette.onSurfaceVariant,
   textMuted: palette.outline,
-  primary: palette.volt500,
+  primary: palette.volt450,
   primaryContainer: palette.volt400,
   primaryMuted: palette.volt900,
   onPrimary: palette.onPrimary,
@@ -176,7 +177,7 @@ const darkColors = {
 
 export const gradients = {
   hero: [palette.volt700, palette.volt600, palette.sage600] as const,
-  primaryButton: [palette.volt300, palette.volt500] as const,
+  primaryButton: [palette.volt300, palette.volt450] as const,
   avatar: [palette.volt500, palette.volt600] as const,
   card: [palette.surfaceContainer, palette.surfaceHigh] as const,
 };

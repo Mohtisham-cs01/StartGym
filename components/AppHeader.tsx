@@ -12,10 +12,29 @@ type AppHeaderProps = {
   showAddButton?: boolean;
   addRoute?: string;
   addButtonLabel?: string;
+  /** Detail/modal screens: shows a back/close button instead of the icon badge. */
+  showBack?: boolean;
+  /** 'arrow-back' for pushed screens, 'close' for modals. Defaults to 'arrow-back'. */
+  backIcon?: keyof typeof MaterialIcons.glyphMap;
+  onBackPress?: () => void;
+  /** Extra actions rendered on the right, e.g. edit/delete icon buttons. */
+  rightElement?: React.ReactNode;
 };
 
-export function AppHeader({ title, subtitle, icon = 'dashboard', accentColor, showAddButton = false, addRoute, addButtonLabel = 'Add' }: AppHeaderProps) {
-  const { colors, radius, spacing } = useAppTheme();
+export function AppHeader({
+  title,
+  subtitle,
+  icon = 'dashboard',
+  accentColor,
+  showAddButton = false,
+  addRoute,
+  addButtonLabel = 'Add',
+  showBack = false,
+  backIcon = 'arrow-back',
+  onBackPress,
+  rightElement,
+}: AppHeaderProps) {
+  const { colors, radius } = useAppTheme();
   const router = useRouter();
   const accent = accentColor ?? colors.primary;
 
@@ -23,12 +42,29 @@ export function AppHeader({ title, subtitle, icon = 'dashboard', accentColor, sh
     <View style={[styles.header, { backgroundColor: colors.surfaceContainerLow, borderBottomColor: colors.border }]}>
       <SafeAreaView edges={['top']} style={styles.headerInner}>
         <View style={styles.headerLeft}>
-          <Text style={[styles.headerTitle, { color: colors.text }]}>{title}</Text>
-          {subtitle ? (
-            <Text style={[styles.headerSubtitle, { color: colors.textMuted }]} numberOfLines={2}>{subtitle}</Text>
-          ) : null}
+          {showBack && (
+            <TouchableOpacity
+              onPress={onBackPress ?? (() => router.back())}
+              style={[styles.backButton, { backgroundColor: colors.surfaceContainerHigh, borderColor: colors.border }]}
+              hitSlop={4}
+            >
+              <MaterialIcons name={backIcon} size={20} color={colors.text} />
+            </TouchableOpacity>
+          )}
+          <View style={{ flex: 1 }}>
+            <Text
+              style={[styles.headerTitle, showBack && styles.headerTitleCompact, { color: colors.text }]}
+              numberOfLines={1}
+            >
+              {title}
+            </Text>
+            {subtitle ? (
+              <Text style={[styles.headerSubtitle, { color: colors.textMuted }]} numberOfLines={2}>{subtitle}</Text>
+            ) : null}
+          </View>
         </View>
         <View style={styles.headerRight}>
+          {rightElement}
           {showAddButton && addRoute && (
             <TouchableOpacity
               onPress={() => router.push(addRoute as any)}
@@ -39,9 +75,11 @@ export function AppHeader({ title, subtitle, icon = 'dashboard', accentColor, sh
               <Text style={[styles.addButtonText, { color: '#000' }]}>{addButtonLabel}</Text>
             </TouchableOpacity>
           )}
-          <View style={[styles.iconBadge, { backgroundColor: `${accent}20` }]}>
-            <MaterialIcons name={icon} size={24} color={accent} />
-          </View>
+          {!showBack && (
+            <View style={[styles.iconBadge, { backgroundColor: `${accent}20` }]}>
+              <MaterialIcons name={icon} size={24} color={accent} />
+            </View>
+          )}
         </View>
       </SafeAreaView>
     </View>
@@ -63,11 +101,17 @@ const styles = StyleSheet.create({
   headerLeft: {
     flex: 1,
     paddingRight: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
   headerTitle: {
     fontSize: 24,
     fontWeight: '700',
     letterSpacing: -0.5,
+  },
+  headerTitleCompact: {
+    fontSize: 18,
   },
   headerSubtitle: {
     fontSize: 13,
@@ -78,6 +122,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+  },
+  backButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
   },
   addButton: {
     flexDirection: 'row',

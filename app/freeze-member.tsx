@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Input } from '../components/Input';
 import { Button } from '../components/Button';
 import { DateField } from '../components/DatePicker';
+import { AppHeader } from '../components/AppHeader';
 import { useAppTheme } from '../constants/theme';
 import { createFreeze } from '../features/freezes/FreezeActions';
 import { addDays, todayStr } from '../utils/feeCalculations';
@@ -39,8 +40,10 @@ export default function FreezeMemberScreen() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: 'Freeze Membership', presentation: 'modal' }} />
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <Stack.Screen options={{ headerShown: false, presentation: 'modal' }} />
+      <AppHeader title="Freeze Membership" showBack backIcon="close" />
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled">
       <View style={[styles.card, { backgroundColor: colors.card, borderRadius: radius.xxl, borderWidth: 1, borderColor: colors.border, padding: spacing.xl }, shadow('#000', 0.05, 3)]}>
         <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: spacing.md }}>Freeze Membership</Text>
         <Text style={{ fontSize: 13, color: colors.textSecondary, marginBottom: spacing.xl }}>
@@ -71,7 +74,8 @@ export default function FreezeMemberScreen() {
 
         <Button title="Freeze Membership" onPress={onSubmit} loading={submitting} style={{ marginTop: 12 }} />
       </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 

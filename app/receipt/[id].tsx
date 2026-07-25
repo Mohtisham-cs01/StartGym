@@ -1,17 +1,17 @@
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native';
-import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
+import { useLocalSearchParams, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { db } from '../../db/client';
 import { payments, settings } from '../../db/schema';
 import { eq } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../../constants/theme';
+import { AppHeader } from '../../components/AppHeader';
 import { monthsCoveredLabel } from '../../utils/feeCalculations';
 import { shareReceiptPdf, printReceipt, ReceiptSize, ReceiptData } from '../../utils/receiptPdf';
 
 export default function ReceiptScreen() {
   const { id } = useLocalSearchParams();
-  const router = useRouter();
   const { colors, radius, spacing, shadow } = useAppTheme();
 
   const [payment, setPayment] = useState<any>(null);
@@ -68,12 +68,7 @@ export default function ReceiptScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 55, paddingBottom: spacing.md, paddingHorizontal: spacing.lg }}>
-        <TouchableOpacity onPress={() => router.back()} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surfaceContainerLow, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border }}>
-          <MaterialIcons name="close" size={20} color={colors.text} />
-        </TouchableOpacity>
-        <Text style={{ fontSize: 17, fontWeight: '700', color: colors.text, marginLeft: spacing.md }}>Receipt</Text>
-      </View>
+      <AppHeader title="Receipt" showBack backIcon="close" />
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg }}>
         <View style={[styles.receiptCard, { backgroundColor: colors.card, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border }, shadow('#000', 0.06, 3)]}>

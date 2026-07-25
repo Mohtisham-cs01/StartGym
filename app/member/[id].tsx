@@ -7,6 +7,7 @@ import { eq, desc } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAppTheme } from '../../constants/theme';
+import { AppHeader } from '../../components/AppHeader';
 import { useEffect, useState } from 'react';
 import { calculatePayableFee, todayStr } from '../../utils/feeCalculations';
 
@@ -83,12 +84,7 @@ export default function MemberDetailScreen() {
     return (
       <>
         <Stack.Screen options={{ headerShown: false }} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 55, paddingBottom: spacing.md, paddingHorizontal: spacing.lg, backgroundColor: colors.background }}>
-          <TouchableOpacity onPress={() => router.back()} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surfaceContainerLow, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border }}>
-            <MaterialIcons name="arrow-back" size={20} color={colors.text} />
-          </TouchableOpacity>
-          <Text style={{ fontSize: 17, fontWeight: '700', color: colors.text, marginLeft: spacing.md }}>Member Profile</Text>
-        </View>
+        <AppHeader title="Member Profile" showBack />
         <View style={[styles.center, { backgroundColor: colors.background }]}>
           <Text style={{ color: colors.textSecondary }}>Member not found</Text>
         </View>
@@ -114,41 +110,26 @@ export default function MemberDetailScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      <View style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingTop: 55,
-        paddingBottom: spacing.md,
-        paddingHorizontal: spacing.lg,
-        backgroundColor: colors.background,
-      }}>
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surfaceContainerLow, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border }}
-        >
-          <MaterialIcons name="arrow-back" size={20} color={colors.text} />
-        </TouchableOpacity>
-
-        <Text style={{ fontSize: 17, fontWeight: '700', color: colors.text, flex: 1, textAlign: 'center' }}>
-          {member?.name || 'Member Profile'}
-        </Text>
-
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          <TouchableOpacity
-            onPress={() => router.push(`/edit-member?id=${memberId}`)}
-            style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: `${colors.primary}15`, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <MaterialIcons name="edit" size={18} color={colors.primary} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={handleArchiveToggle}
-            style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: `${colors.danger}15`, alignItems: 'center', justifyContent: 'center' }}
-          >
-            <MaterialIcons name={member.isArchived ? 'unarchive' : 'archive'} size={18} color={colors.danger} />
-          </TouchableOpacity>
-        </View>
-      </View>
+      <AppHeader
+        title={member.name}
+        showBack
+        rightElement={
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            <TouchableOpacity
+              onPress={() => router.push(`/edit-member?id=${memberId}`)}
+              style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: `${colors.primary}15`, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <MaterialIcons name="edit" size={18} color={colors.primary} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={handleArchiveToggle}
+              style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: `${colors.danger}15`, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <MaterialIcons name={member.isArchived ? 'unarchive' : 'archive'} size={18} color={colors.danger} />
+            </TouchableOpacity>
+          </View>
+        }
+      />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg }}>
 
         <View style={styles.profileHero}>

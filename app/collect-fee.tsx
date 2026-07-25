@@ -7,6 +7,7 @@ import { eq } from 'drizzle-orm';
 import { Input } from '../components/Input';
 import { Button } from '../components/Button';
 import { DateField } from '../components/DatePicker';
+import { AppHeader } from '../components/AppHeader';
 import { useAppTheme } from '../constants/theme';
 import { calculatePayableFee, todayStr } from '../utils/feeCalculations';
 import { collectFee, PaymentMethod, PaymentType } from '../features/payments/PaymentActions';
@@ -42,9 +43,12 @@ export default function CollectFeeScreen() {
 
   if (!member) {
     return (
-      <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <Stack.Screen options={{ title: 'Collect Fee', presentation: 'modal' }} />
-        <ActivityIndicator size="large" color={colors.primary} />
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
+        <Stack.Screen options={{ headerShown: false, presentation: 'modal' }} />
+        <AppHeader title="Collect Fee" showBack backIcon="close" />
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
       </View>
     );
   }
@@ -97,8 +101,10 @@ export default function CollectFeeScreen() {
   );
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: 'Collect Fee', presentation: 'modal' }} />
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <Stack.Screen options={{ headerShown: false, presentation: 'modal' }} />
+      <AppHeader title="Collect Fee" showBack backIcon="close" />
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled">
       <View style={[styles.card, { backgroundColor: colors.card, borderRadius: radius.xxl, borderWidth: 1, borderColor: colors.border, padding: spacing.xl }, shadow('#000', 0.05, 3)]}>
         <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: 4 }}>Collect Fee</Text>
         <Text style={{ fontSize: 13, color: colors.textSecondary, marginBottom: spacing.xl }}>{member.name} · {member.memberCode}</Text>
@@ -140,7 +146,8 @@ export default function CollectFeeScreen() {
 
         <Button title="Collect Fee & Generate Receipt" onPress={onSubmit} loading={submitting} style={{ marginTop: 12 }} />
       </View>
-    </ScrollView>
+      </ScrollView>
+    </View>
   );
 }
 

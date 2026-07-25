@@ -59,12 +59,12 @@ export default function RootLayout() {
         <Stack>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="member/[id]" options={{ headerShown: false }} />
-          <Stack.Screen name="add-member" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="edit-member" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="add-expense" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="edit-expense" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="freeze-member" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="collect-fee" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="add-member" options={{ headerShown: false, presentation: 'modal' }} />
+          <Stack.Screen name="edit-member" options={{ headerShown: false, presentation: 'modal' }} />
+          <Stack.Screen name="add-expense" options={{ headerShown: false, presentation: 'modal' }} />
+          <Stack.Screen name="edit-expense" options={{ headerShown: false, presentation: 'modal' }} />
+          <Stack.Screen name="freeze-member" options={{ headerShown: false, presentation: 'modal' }} />
+          <Stack.Screen name="collect-fee" options={{ headerShown: false, presentation: 'modal' }} />
           <Stack.Screen name="receipt/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="activity-log" options={{ headerShown: false }} />
           <Stack.Screen name="manage-categories" options={{ headerShown: false }} />

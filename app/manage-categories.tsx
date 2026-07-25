@@ -1,5 +1,5 @@
 import { View, Text, FlatList, StyleSheet, TouchableOpacity, Alert, TextInput } from 'react-native';
-import { Stack, useRouter } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { db, refreshDatabase } from '../db/client';
 import { expenseCategories, expenses } from '../db/schema';
@@ -7,9 +7,9 @@ import { eq, count } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../constants/theme';
 import { Input } from '../components/Input';
+import { AppHeader } from '../components/AppHeader';
 
 export default function ManageCategoriesScreen() {
-  const router = useRouter();
   const { colors, radius, spacing, shadow } = useAppTheme();
   const [categories, setCategories] = useState<{ id: number; name: string }[]>([]);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -75,12 +75,7 @@ export default function ManageCategoriesScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen options={{ headerShown: false }} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 55, paddingBottom: spacing.md, paddingHorizontal: spacing.lg }}>
-        <TouchableOpacity onPress={() => router.back()} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surfaceContainerLow, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.border }}>
-          <MaterialIcons name="arrow-back" size={20} color={colors.text} />
-        </TouchableOpacity>
-        <Text style={{ fontSize: 17, fontWeight: '700', color: colors.text, marginLeft: spacing.md }}>Expense Categories</Text>
-      </View>
+      <AppHeader title="Expense Categories" showBack />
 
       <View style={{ flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.xl, marginBottom: spacing.md }}>
         <View style={{ flex: 1 }}>
