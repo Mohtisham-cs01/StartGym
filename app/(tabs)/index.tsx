@@ -1,10 +1,7 @@
-import { View, Text, ActivityIndicator, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
-import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
+import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { db, refreshDatabase, subscribeToRefresh } from '../../db/client';
-import migrations from '../../drizzle/migrations';
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import { settings, expenseCategories, members, payments, expenses, freezes } from '../../db/schema';
-import { count } from 'drizzle-orm';
+import { settings, members, payments, expenses, freezes } from '../../db/schema';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
@@ -19,8 +16,6 @@ const SCREEN_WIDTH = Dimensions.get('window').width;
 export default function DashboardScreen() {
   const router = useRouter();
   const { isDark, colors, gradients, radius, spacing, shadow } = useAppTheme();
-  const { success, error } = useMigrations(db, migrations);
-  const [isSeeding, setIsSeeding] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const [membersData, setMembersData] = useState<any[]>([]);
@@ -48,20 +43,16 @@ export default function DashboardScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      if (success && !isSeeding) {
-        fetchData();
-      }
-    }, [success, isSeeding])
+      fetchData();
+    }, [])
   );
 
   useEffect(() => {
-    if (success && !isSeeding) {
-      const unsubscribe = subscribeToRefresh(() => {
-        fetchData();
-      });
-      return unsubscribe;
-    }
-  }, [success, isSeeding]);
+    const unsubscribe = subscribeToRefresh(() => {
+      fetchData();
+    });
+    return unsubscribe;
+  }, []);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -73,42 +64,6 @@ export default function DashboardScreen() {
       setRefreshing(false);
     }
   }, []);
-
-  useEffect(() => {
-    if (success) {
-      seedDatabase().finally(() => setIsSeeding(false));
-    }
-  }, [success]);
-
-  const seedDatabase = async () => {
-    try {
-      const settingsCount = await db.select({ value: count() }).from(settings);
-      if (settingsCount[0].value === 0) {
-        await db.insert(settings).values({});
-      }
-      const categoriesCount = await db.select({ value: count() }).from(expenseCategories);
-      if (categoriesCount[0].value === 0) {
-        await db.insert(expenseCategories).values([
-          { name: 'Rent / Lease' },
-          { name: 'Electricity Bill' },
-          { name: 'Water Bill' },
-          { name: 'Gas Bill' },
-          { name: 'Internet & WiFi' },
-          { name: 'Equipment Purchase' },
-          { name: 'Equipment Repair' },
-          { name: 'Equipment Maintenance' },
-          { name: 'Supplements & Products' },
-          { name: 'Staff Salaries' },
-          { name: 'Trainer Fees' },
-          { name: 'Cleaning & Hygiene' },
-          { name: 'Marketing & Ads' },
-          { name: 'Software & Apps' },
-          { name: 'Insurance' },
-          { name: 'Miscellaneous' },
-        ]);
-      }
-    } catch (e) { console.error('Error seeding DB:', e); }
-  };
 
   const today = todayStr();
 
@@ -165,16 +120,6 @@ export default function DashboardScreen() {
       pendingBalance,
     };
   }, [membersData, freezesData, paymentsData, expensesData, today]);
-
-  if (error) return <View style={[styles.center, { backgroundColor: colors.background }]}><Text style={{ color: colors.danger }}>Migration error: {error.message}</Text></View>;
-  if (!success || isSeeding) {
-    return (
-      <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator size="large" color={colors.primaryMuted} />
-        <Text style={{ color: colors.textSecondary, marginTop: spacing.md, fontSize: 14 }}>Setting up LiftDesk...</Text>
-      </View>
-    );
-  }
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
