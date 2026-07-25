@@ -162,29 +162,39 @@ export default function DashboardScreen() {
       >
         {/* Hero: This Month summary */}
         <View style={{ paddingHorizontal: AppSpacing.xl, marginBottom: AppSpacing.xl }}>
-          <LinearGradient
-            colors={gradients.hero as unknown as [string, string, ...string[]]}
-            start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
-            style={[styles.heroCard, shadow('#000', 0.12, 4)]}
-          >
-            <Text style={styles.heroLabel}>THIS MONTH</Text>
+          <View style={[styles.heroCard, { backgroundColor: colors.surfaceContainerHigh, borderColor: colors.border }, shadow('#000', 0.2, 4)]}>
+            <View style={styles.heroHeaderRow}>
+              <View style={[styles.heroAccentDot, { backgroundColor: colors.primary }]} />
+              <Text style={[styles.heroLabel, { color: colors.primary }]}>THIS MONTH</Text>
+            </View>
             <View style={styles.heroRow}>
               <View style={styles.heroStat}>
-                <Text style={styles.heroStatLabel}>Income</Text>
-                <Text style={styles.heroStatValue} numberOfLines={1}>{formatMoney(dashboardStats.thisMonthIncome, currency)}</Text>
+                <Text style={[styles.heroStatLabel, { color: colors.textMuted }]}>Income</Text>
+                <Text style={[styles.heroStatValue, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                  {formatMoney(dashboardStats.thisMonthIncome, currency)}
+                </Text>
               </View>
-              <View style={styles.heroDivider} />
+              <View style={[styles.heroDivider, { backgroundColor: colors.border }]} />
               <View style={styles.heroStat}>
-                <Text style={styles.heroStatLabel}>Expenses</Text>
-                <Text style={styles.heroStatValue} numberOfLines={1}>{formatMoney(dashboardStats.thisMonthExpenses, currency)}</Text>
+                <Text style={[styles.heroStatLabel, { color: colors.textMuted }]}>Expenses</Text>
+                <Text style={[styles.heroStatValue, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                  {formatMoney(dashboardStats.thisMonthExpenses, currency)}
+                </Text>
               </View>
-              <View style={styles.heroDivider} />
+              <View style={[styles.heroDivider, { backgroundColor: colors.border }]} />
               <View style={styles.heroStat}>
-                <Text style={styles.heroStatLabel}>Profit</Text>
-                <Text style={styles.heroStatValue} numberOfLines={1}>{formatMoney(dashboardStats.profit, currency)}</Text>
+                <Text style={[styles.heroStatLabel, { color: colors.textMuted }]}>Profit</Text>
+                <Text
+                  style={[styles.heroStatValue, { color: dashboardStats.profit < 0 ? colors.danger : colors.primary }]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.7}
+                >
+                  {formatMoney(dashboardStats.profit, currency)}
+                </Text>
               </View>
             </View>
-          </LinearGradient>
+          </View>
         </View>
 
         {/* Metric grid */}
@@ -328,13 +338,15 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
-  heroCard: { borderRadius: AppRadius.xxl, padding: AppSpacing.xl },
-  heroLabel: { color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '700', letterSpacing: 1.5, marginBottom: AppSpacing.md },
-  heroRow: { flexDirection: 'row', alignItems: 'center' },
+  heroCard: { borderRadius: AppRadius.xxl, padding: AppSpacing.xl, borderWidth: 1 },
+  heroHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: AppSpacing.lg },
+  heroAccentDot: { width: 8, height: 8, borderRadius: 4 },
+  heroLabel: { fontSize: 12, fontWeight: '800', letterSpacing: 1.5 },
+  heroRow: { flexDirection: 'row', alignItems: 'flex-start' },
   heroStat: { flex: 1 },
-  heroStatLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 11, fontWeight: '600', marginBottom: 4 },
-  heroStatValue: { color: '#fff', fontSize: 15, fontWeight: '800' },
-  heroDivider: { width: 1, height: 32, backgroundColor: 'rgba(255,255,255,0.25)', marginHorizontal: AppSpacing.sm },
+  heroStatLabel: { fontSize: 11, fontWeight: '600', marginBottom: 6 },
+  heroStatValue: { fontSize: 17, fontWeight: '800', letterSpacing: -0.3 },
+  heroDivider: { width: 1, height: 34, marginHorizontal: AppSpacing.sm },
 
   metricGrid: { paddingHorizontal: AppSpacing.xl, gap: AppSpacing.md, marginBottom: AppSpacing.xl },
   metricRow: { flexDirection: 'row', gap: AppSpacing.md },
