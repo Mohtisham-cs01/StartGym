@@ -115,7 +115,7 @@ export default function ReceiptScreen() {
           onPress={withBusy(() => printReceipt(data, size))}
           style={[styles.actionBtn, { backgroundColor: colors.surfaceContainerLow, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border }]}
         >
-          <MaterialIcons name="print" size={18} color={colors.text} />
+          <MaterialIcons name="print" size={18} color={colors.primary} />
           <Text style={[styles.actionText, { color: colors.text }]}>Print</Text>
         </TouchableOpacity>
 
@@ -124,7 +124,7 @@ export default function ReceiptScreen() {
           onPress={withBusy(() => shareReceiptPdf(data, size))}
           style={[styles.actionBtn, { backgroundColor: colors.surfaceContainerLow, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border }]}
         >
-          <MaterialIcons name="chat" size={18} color={colors.text} />
+          <MaterialIcons name="chat" size={18} color={colors.primary} />
           <Text style={[styles.actionText, { color: colors.text }]}>Share via WhatsApp</Text>
         </TouchableOpacity>
 

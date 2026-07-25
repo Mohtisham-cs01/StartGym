@@ -48,7 +48,7 @@ export function AppHeader({
               style={[styles.backButton, { backgroundColor: colors.surfaceContainerHigh, borderColor: colors.border }]}
               hitSlop={4}
             >
-              <MaterialIcons name={backIcon} size={20} color={colors.text} />
+              <MaterialIcons name={backIcon} size={20} color={colors.primary} />
             </TouchableOpacity>
           )}
           <View style={{ flex: 1 }}>

@@ -1,14 +1,14 @@
-import { View, Text, ScrollView, Image, TouchableOpacity, Alert, StyleSheet, Modal } from 'react-native';
-import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
-import { db, refreshDatabase, subscribeToRefresh } from '../../db/client';
-import { members, payments, freezes } from '../../db/schema';
-import { logActivity } from '../../db/activityLog';
-import { eq, desc } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
+import { desc, eq } from 'drizzle-orm';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useAppTheme } from '../../constants/theme';
-import { AppHeader } from '../../components/AppHeader';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { Alert, Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AppHeader } from '../../components/AppHeader';
+import { useAppTheme } from '../../constants/theme';
+import { logActivity } from '../../db/activityLog';
+import { db, refreshDatabase, subscribeToRefresh } from '../../db/client';
+import { freezes, members, payments } from '../../db/schema';
 import { calculatePayableFee, todayStr } from '../../utils/feeCalculations';
 
 import { useFocusEffect } from '@react-navigation/native';
@@ -173,7 +173,7 @@ export default function MemberDetailScreen() {
             onPress={() => router.push(`/freeze-member?memberId=${memberId}` as any)}
             style={[styles.actionBtn, { backgroundColor: colors.surfaceContainerLow, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border }]}
           >
-            <MaterialIcons name="ac-unit" size={18} color={colors.text} />
+            <MaterialIcons name="ac-unit" size={18} color={colors.primary} />
             <Text style={[styles.actionBtnText, { color: colors.text }]}>Freeze</Text>
           </TouchableOpacity>
         </View>
@@ -235,7 +235,7 @@ export default function MemberDetailScreen() {
 
         {(!paymentsData || paymentsData.length === 0) ? (
           <View style={{ alignItems: 'center', paddingVertical: spacing.xxl }}>
-            <MaterialIcons name="receipt-long" size={40} color={colors.textMuted} />
+            <MaterialIcons name="receipt-long" size={40} color={colors.primary} />
             <Text style={{ textAlign: 'center', color: colors.textMuted, marginTop: spacing.sm }}>No payments recorded yet.</Text>
           </View>
         ) : (
