@@ -16,9 +16,10 @@ async function listPhotoFiles(): Promise<string[]> {
   return FileSystem.readDirectoryAsync(PHOTOS_DIR);
 }
 
-// Zips the SQLite database plus every member photo and shares the file
-// (e.g. to Google Drive, WhatsApp, or any app the user picks in the share sheet).
-export async function createBackup(): Promise<string> {
+// Zips the SQLite database plus every member photo into a local file and
+// marks backupLastSyncedAt. Shared by the local-share and Google Drive
+// upload flows so the zip-building logic only lives in one place.
+export async function buildBackupZip(): Promise<string> {
   const zip = new JSZip();
 
   const dbBase64 = await FileSystem.readAsStringAsync(DB_PATH, { encoding: FileSystem.EncodingType.Base64 });
@@ -39,6 +40,14 @@ export async function createBackup(): Promise<string> {
     await db.update(settings).set({ backupLastSyncedAt: new Date().toISOString() }).where(eq(settings.id, rows[0].id));
   }
   await logActivity('backup_created', `Backup created with ${photoFiles.length} photo(s)`);
+
+  return zipPath;
+}
+
+// Builds the backup zip and hands it to the OS share sheet (WhatsApp,
+// Files, manually picking Google Drive, etc).
+export async function createBackup(): Promise<string> {
+  const zipPath = await buildBackupZip();
 
   if (await Sharing.isAvailableAsync()) {
     await Sharing.shareAsync(zipPath, { mimeType: 'application/zip', dialogTitle: 'Save LiftDesk Backup' });
