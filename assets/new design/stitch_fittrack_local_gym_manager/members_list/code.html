@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>EliteGym | Members Management</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            "colors": {
+                    "tertiary-container": "#dce4e1",
+                    "inverse-primary": "#506600",
+                    "surface-container-highest": "#323537",
+                    "secondary-fixed-dim": "#bec9c4",
+                    "on-tertiary": "#2a3230",
+                    "secondary": "#bec9c4",
+                    "error": "#ffb4ab",
+                    "error-container": "#93000a",
+                    "on-surface-variant": "#c4c9ac",
+                    "outline": "#8e9379",
+                    "on-secondary": "#28332f",
+                    "surface-container-high": "#272a2c",
+                    "on-background": "#e0e3e5",
+                    "surface": "#101415",
+                    "primary": "#ffffff",
+                    "on-tertiary-fixed": "#151d1b",
+                    "surface-container-low": "#191c1e",
+                    "background": "#101415",
+                    "surface-variant": "#323537",
+                    "secondary-container": "#3e4945",
+                    "on-tertiary-container": "#5e6663",
+                    "surface-tint": "#abd600",
+                    "tertiary-fixed": "#dce4e1",
+                    "surface-dim": "#101415",
+                    "surface-bright": "#363a3b",
+                    "tertiary-fixed-dim": "#c0c8c5",
+                    "on-surface": "#e0e3e5",
+                    "on-secondary-fixed": "#141e1b",
+                    "primary-container": "#c3f400",
+                    "primary-fixed": "#c3f400",
+                    "on-primary-container": "#556d00",
+                    "on-tertiary-fixed-variant": "#404946",
+                    "surface-container-lowest": "#0b0f10",
+                    "on-secondary-container": "#acb8b3",
+                    "primary-fixed-dim": "#abd600",
+                    "on-primary-fixed-variant": "#3c4d00",
+                    "tertiary": "#ffffff",
+                    "on-secondary-fixed-variant": "#3e4945",
+                    "on-primary-fixed": "#161e00",
+                    "surface-container": "#1d2022",
+                    "outline-variant": "#444933",
+                    "secondary-fixed": "#dae5e0",
+                    "on-error": "#690005",
+                    "inverse-surface": "#e0e3e5",
+                    "on-error-container": "#ffdad6",
+                    "inverse-on-surface": "#2d3133",
+                    "on-primary": "#283500"
+            },
+            "borderRadius": {
+                    "DEFAULT": "0.25rem",
+                    "lg": "0.5rem",
+                    "xl": "0.75rem",
+                    "full": "9999px"
+            },
+            "spacing": {
+                    "base": "8px",
+                    "container-padding-desktop": "32px",
+                    "container-padding-mobile": "16px",
+                    "gutter": "24px",
+                    "stack-md": "16px",
+                    "stack-sm": "8px",
+                    "stack-lg": "32px"
+            },
+            "fontFamily": {
+                    "label-sm": ["Inter"],
+                    "display-lg": ["Inter"],
+                    "body-md": ["Inter"],
+                    "headline-lg": ["Inter"],
+                    "body-lg": ["Inter"],
+                    "display-lg-mobile": ["Inter"],
+                    "headline-md": ["Inter"],
+                    "label-md": ["Inter"]
+            },
+            "fontSize": {
+                    "label-sm": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                    "display-lg": ["48px", {"lineHeight": "56px", "letterSpacing": "-0.04em", "fontWeight": "800"}],
+                    "body-md": ["16px", {"lineHeight": "24px", "fontWeight": "400"}],
+                    "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                    "body-lg": ["18px", {"lineHeight": "28px", "fontWeight": "400"}],
+                    "display-lg-mobile": ["36px", {"lineHeight": "42px", "letterSpacing": "-0.02em", "fontWeight": "800"}],
+                    "headline-md": ["24px", {"lineHeight": "32px", "fontWeight": "700"}],
+                    "label-md": ["14px", {"lineHeight": "20px", "letterSpacing": "0.02em", "fontWeight": "600"}]
+            }
+          },
+        },
+      }
+    </script>
+<style>
+        body {
+            background-color: #101415; /* Dark background from design system */
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .glass-input {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .glass-chip {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        body {
+            min-height: 100dvh;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="text-on-surface antialiased bg-background">
+<!-- TopAppBar -->
+<header class="fixed top-0 w-full bg-surface/80 backdrop-blur-md border-b border-outline-variant/10 flex justify-between items-center px-container-padding-mobile h-16 z-50">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full overflow-hidden bg-primary-container flex items-center justify-center">
+<img class="w-full h-full object-cover" data-alt="EliteGym Logo" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAwCsa_Cb-mSuDXYUbOb6Kro-PvKR7uGBZBNqDz0lTfHTDDf3ovmZbxXsdQH6A4rI9HxbJ-0hmGanhFy2k3mezmtMIAHoTE0s_Tx2HOpJJ-RtWd1MyGuQuRSF2WdcN9EdYsVF8xwmRdEdBEDQsTM-CrArTguuBhuE41VwnLkxS15kwrhqmlZe5ED18hIaNdr_UiW6cX76n2lbMyi7eDXzfeLquw7i2I_6muQ0WtAPo-yAF0HaKpUjl0eHvO6SRPWC2xq0xUkLCehI2v"/>
+</div>
+<h1 class="font-headline-md text-headline-md font-bold text-primary">EliteGym</h1>
+</div>
+<button class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-surface-container-high transition-colors active:scale-95">
+<span class="material-symbols-outlined text-primary">notifications</span>
+</button>
+</header>
+<!-- Main Content Canvas -->
+<main class="pt-24 pb-32 px-container-padding-mobile max-w-5xl mx-auto">
+<!-- Search & Filter Section -->
+<section class="mb-stack-lg space-y-stack-md">
+<div class="relative group">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline">search</span>
+<input class="glass-input w-full h-12 pl-12 pr-4 rounded-xl focus:ring-1 focus:ring-primary-container outline-none transition-all text-body-lg text-white placeholder:text-outline" placeholder="Search members by name or phone..." type="text"/>
+</div>
+<!-- Filter Chips -->
+<div class="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
+<button class="px-6 py-2 rounded-full bg-primary-container text-on-primary-container font-label-md text-label-md whitespace-nowrap active:scale-95 transition-all">All</button>
+<button class="glass-chip px-6 py-2 rounded-full text-on-surface-variant font-label-md text-label-md whitespace-nowrap hover:bg-white/10 transition-all">Paid</button>
+<button class="glass-chip px-6 py-2 rounded-full text-on-surface-variant font-label-md text-label-md whitespace-nowrap hover:bg-white/10 transition-all">Unpaid</button>
+<button class="glass-chip px-6 py-2 rounded-full text-on-surface-variant font-label-md text-label-md whitespace-nowrap hover:bg-white/10 transition-all">Overdue</button>
+</div>
+</section>
+<!-- Members Grid/List -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-gutter">
+<!-- Member Card 1 -->
+<div class="glass-card rounded-xl p-stack-md flex items-center gap-4 hover:bg-white/10 transition-all group cursor-pointer border-transparent">
+<div class="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="Julian Thorne" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCOMoGVh1lDmgQaxqjY0V30zjq1TkJ-WAgw6rdbOJuXcmx66p9BgipQGHFR-CyBKvishR_Z_qS4Uxrzv3G8_kuBrECmHFtFw1FiarV7bzr5kmqbbMp_KbD3AdY7AOqV-Z54kgb6FA6PyNwjl8incbPCPEeH2MFGeLusLSZBq2ZN3w3I_oj4dEh7qW80L5-qjMawbhp_ayIW6AiKnN5pittTSP8piDl_XpZhEsxqF_eJNby1mMANrv6zviAN2qCXSYSpFzMNUV-dPeZ4"/>
+</div>
+<div class="flex-grow">
+<h3 class="font-headline-md text-headline-md text-on-surface text-[18px]">Julian Thorne</h3>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm">+1 (555) 012-3456</p>
+</div>
+<div class="text-right">
+<p class="font-label-md text-label-md text-on-surface">$120/mo</p>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container text-[10px] font-bold uppercase tracking-wider mt-1">PAID</span>
+</div>
+</div>
+<!-- Member Card 2 -->
+<div class="glass-card rounded-xl p-stack-md flex items-center gap-4 hover:bg-white/10 transition-all group cursor-pointer">
+<div class="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="Elena Rodriguez" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBayGKx6OpuYpZRrkZgqp9sFuJExlpwrfpttPlmeLiDJzSoJ79R1EdPITCUdvz8ydluKcD6LDb5TtmO20eOw278kjqOUl4wmUtRvwkoZK24cs1jyHn7oChLxPzRLvEd-sjq0W6rsRmqQJPMVgJBI7L7jSXmSlVIVaSRmYYeDrLdPX24LlqXEWVjabGaq3te4kAOA84Hpi_SgveYrDSOFuP6AUr1mGI7n_s_3QdQTWEDH4aUnNgUTLMZL_HK3hGiykcejPg6MGhbejjD"/>
+</div>
+<div class="flex-grow">
+<h3 class="font-headline-md text-headline-md text-on-surface text-[18px]">Elena Rodriguez</h3>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm">+1 (555) 987-6543</p>
+</div>
+<div class="text-right">
+<p class="font-label-md text-label-md text-on-surface">$150/mo</p>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-error-container text-error text-[10px] font-bold uppercase tracking-wider mt-1">OVERDUE</span>
+</div>
+</div>
+<!-- Member Card 3 -->
+<div class="glass-card rounded-xl p-stack-md flex items-center gap-4 hover:bg-white/10 transition-all group cursor-pointer">
+<div class="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="Marcus Chen" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDbAXTGWHEynjXqESfL8JPFyWpNvq9xnotY3HMEntSiFWcSa36xmZqutmE_5B1hx1ScoAr-ceyUffv4WO_Fj3rPfHLPUV6noW5QRkMWOKnARmfEuOYtew8BV-5DfMThkYBLXpw4iOyH0FP12EMYn4PmMmt8mYsSQ_XL57IpRjaOcVGxjI4riVQL1JemV3wMuKwV6FWFnDx3vppFyJvnbtlHJD-Ew2vcbnbqbUMUX4bSxSD0lnHMIfsIB_tt2YCxb_KEh9dgOKcVsKzL"/>
+</div>
+<div class="flex-grow">
+<h3 class="font-headline-md text-headline-md text-on-surface text-[18px]">Marcus Chen</h3>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm">+1 (555) 444-2211</p>
+</div>
+<div class="text-right">
+<p class="font-label-md text-label-md text-on-surface">$120/mo</p>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container text-[10px] font-bold uppercase tracking-wider mt-1">PAID</span>
+</div>
+</div>
+<!-- Member Card 4 -->
+<div class="glass-card rounded-xl p-stack-md flex items-center gap-4 hover:bg-white/10 transition-all group cursor-pointer">
+<div class="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="Sarah Jenkins" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDS7oD2UKrzYukhL2iFYM4a5lmszEHIK9uCsOQ5bkGt_R9EBzLNnL_RD3CyV9sOBPZ1y2r7SH-_LLX_oc2o40NZ07yazMet9V1m09540EcACVyqdgnLKm56s3NwGm9e3Nn9cHvpOI2PqPLuWFhljzrFndZech7RGaRMgtVtLSCMFp_y2mCjstEsAent4nj8rVGkYlG-rytMkzpKIVBSS-QNkDhNQCDBt3iRYHJlBB026olBzGyfWw5YbmY6vJCUyhq-gDjR5gE6uZAk"/>
+</div>
+<div class="flex-grow">
+<h3 class="font-headline-md text-headline-md text-on-surface text-[18px]">Sarah Jenkins</h3>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm">+1 (555) 222-3333</p>
+</div>
+<div class="text-right">
+<p class="font-label-md text-label-md text-on-surface">$180/mo</p>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-[10px] font-bold uppercase tracking-wider mt-1">UNPAID</span>
+</div>
+</div>
+<!-- Member Card 5 -->
+<div class="glass-card rounded-xl p-stack-md flex items-center gap-4 hover:bg-white/10 transition-all group cursor-pointer">
+<div class="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="David Miller" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAl7MdPaAhXfIgB9Vq6eg08KAUUwypYqpnY8r8NZso93TlEq5fK6dhRmSp2lHHh4C61isdl_6d67SYxC_-LfkD426uN00L6aMkdsfRUgIbCtieqJj_mHdyaPCDyA7Uw13HiMD8YwgH3IreWHUiTsDA8kuozEKqlfYXB1Vz0J3hWbFP5XBxr3HqC1gQubFeH49P9AzOs-SIFUAm4bCWBsjCOPaTU3wqJiTvSsb8Lht9cR1HXW1hC2K55HIQwRDNn8yKO7VBw3pN3RQcm"/>
+</div>
+<div class="flex-grow">
+<h3 class="font-headline-md text-headline-md text-on-surface text-[18px]">David Miller</h3>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm">+1 (555) 666-7777</p>
+</div>
+<div class="text-right">
+<p class="font-label-md text-label-md text-on-surface">$120/mo</p>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container text-[10px] font-bold uppercase tracking-wider mt-1">PAID</span>
+</div>
+</div>
+<!-- Member Card 6 -->
+<div class="glass-card rounded-xl p-stack-md flex items-center gap-4 hover:bg-white/10 transition-all group cursor-pointer">
+<div class="w-14 h-14 rounded-xl overflow-hidden flex-shrink-0">
+<img class="w-full h-full object-cover" data-alt="Ava Thompson" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDxnSnnW9teGWhztzFfR8oUYIxi6xxqCJiyrhJl28PSl_TDzkUjjXSFEt7MsLENzx14kjO3ZJAar5QTr9tDhn3j1sUuvUXvaWXyhzohdr6aEttE-F8xF38og5YMF6rTvMCyaWUQm6DLEBoQUL5HZE9OC0pMVGAwpaEKO_IgHS7E5euW_WgbwYUXdPkTN7XUUH94x8rgPILuGT3vkm1hDlDbfLEHOx4V9N6RBTp5YscIeIUHZbXa7O-CM2zqKkO5W9r3_wknhQ5IXtBC"/>
+</div>
+<div class="flex-grow">
+<h3 class="font-headline-md text-headline-md text-on-surface text-[18px]">Ava Thompson</h3>
+<p class="font-body-md text-body-md text-on-surface-variant text-sm">+1 (555) 888-9999</p>
+</div>
+<div class="text-right">
+<p class="font-label-md text-label-md text-on-surface">$150/mo</p>
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container text-[10px] font-bold uppercase tracking-wider mt-1">PAID</span>
+</div>
+</div>
+</div>
+</main>
+<!-- FAB Action Button (Light Green Accent) -->
+<button class="fixed bottom-24 right-6 w-14 h-14 bg-primary-container text-on-primary-container rounded-full flex items-center justify-center shadow-[0_8px_30px_rgb(195,244,0,0.3)] hover:scale-105 active:scale-95 transition-all z-40 group">
+<span class="material-symbols-outlined text-[28px]">person_add</span>
+<span class="absolute right-16 bg-surface-container-highest text-white px-3 py-1 rounded-lg text-label-md opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">Add Member</span>
+</button>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center h-20 px-4 pb-safe bg-surface/80 backdrop-blur-md border-t border-outline-variant/10 rounded-t-2xl">
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary transition-all active:scale-90" href="#">
+<span class="material-symbols-outlined">dashboard</span>
+<span class="font-label-sm text-label-sm mt-1">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center text-primary active:scale-90" href="#">
+<div class="bg-primary-container/20 rounded-full px-4 py-1 flex flex-col items-center">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">group</span>
+<span class="font-label-sm text-label-sm">Members</span>
+</div>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary transition-all active:scale-90" href="#">
+<span class="material-symbols-outlined">payments</span>
+<span class="font-label-sm text-label-sm mt-1">Expenses</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant hover:text-primary transition-all active:scale-90" href="#">
+<span class="material-symbols-outlined">analytics</span>
+<span class="font-label-sm text-label-sm mt-1">Reports</span>
+</a>
+</nav>
+<script>
+        // Search interactivity
+        const searchInput = document.querySelector('input[type="text"]');
+        const cards = document.querySelectorAll('main .glass-card');
+
+        searchInput.addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            cards.forEach(card => {
+                const name = card.querySelector('h3').textContent.toLowerCase();
+                const phone = card.querySelector('p').textContent.toLowerCase();
+                if (name.includes(term) || phone.includes(term)) {
+                    card.classList.remove('hidden');
+                    card.classList.add('flex');
+                } else {
+                    card.classList.add('hidden');
+                    card.classList.remove('flex');
+                }
+            });
+        });
+
+        // Filter chips interactivity
+        const filterChips = document.querySelectorAll('section .overflow-x-auto button');
+        filterChips.forEach(chip => {
+            chip.addEventListener('click', () => {
+                filterChips.forEach(c => {
+                    c.classList.remove('bg-primary-container', 'text-on-primary-container');
+                    c.classList.add('glass-chip', 'text-on-surface-variant');
+                });
+                chip.classList.add('bg-primary-container', 'text-on-primary-container');
+                chip.classList.remove('glass-chip', 'text-on-surface-variant');
+                
+                const filter = chip.textContent.toUpperCase();
+                cards.forEach(card => {
+                    const status = card.querySelector('span[class*="rounded-full"]').textContent;
+                    if (filter === 'ALL' || status === filter) {
+                        card.classList.remove('hidden');
+                        card.classList.add('flex');
+                    } else {
+                        card.classList.add('hidden');
+                        card.classList.remove('flex');
+                    }
+                });
+            });
+        });
+    </script>
+</body></html>
