@@ -1,13 +1,13 @@
-import { View, Text, FlatList, StyleSheet, TouchableOpacity, Alert, TextInput } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
+import { count, eq } from 'drizzle-orm';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { Alert, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { AppHeader } from '../components/AppHeader';
+import { Input } from '../components/Input';
+import { useAppTheme } from '../constants/theme';
 import { db, refreshDatabase } from '../db/client';
 import { expenseCategories, expenses } from '../db/schema';
-import { eq, count } from 'drizzle-orm';
-import { MaterialIcons } from '@expo/vector-icons';
-import { useAppTheme } from '../constants/theme';
-import { Input } from '../components/Input';
-import { AppHeader } from '../components/AppHeader';
 
 export default function ManageCategoriesScreen() {
   const { colors, radius, spacing, shadow } = useAppTheme();
@@ -113,7 +113,7 @@ export default function ManageCategoriesScreen() {
               </TouchableOpacity>
             ) : (
               <TouchableOpacity onPress={() => startEdit(item.id, item.name)} style={{ padding: 6 }}>
-                <MaterialIcons name="edit" size={18} color={colors.textMuted} />
+                <MaterialIcons name="edit" size={18} color={colors.primary} />
               </TouchableOpacity>
             )}
             <TouchableOpacity onPress={() => deleteCategory(item.id, item.name)} style={{ padding: 6 }}>

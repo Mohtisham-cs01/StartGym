@@ -1,25 +1,28 @@
-import { View, ScrollView, Text, TouchableOpacity, Image, ActivityIndicator, Alert } from 'react-native';
-import { useForm, Controller } from 'react-hook-form';
+import { MaterialIcons } from '@expo/vector-icons';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { eq } from 'drizzle-orm';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { ActivityIndicator, Alert, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { z } from 'zod';
-import { Input } from '../../components/Input';
 import { Button } from '../../components/Button';
+import { Input } from '../../components/Input';
+import { useAppTheme } from '../../constants/theme';
+import { logActivity } from '../../db/activityLog';
 import { db, refreshDatabase } from '../../db/client';
 import { members } from '../../db/schema';
-import { logActivity } from '../../db/activityLog';
-import { useRouter } from 'expo-router';
-import { pickMemberPhoto } from '../../utils/imagePicker';
-import { MaterialIcons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useState, useEffect } from 'react';
-import { eq } from 'drizzle-orm';
-import { useAppTheme } from '../../constants/theme';
 import { fromMinorUnits, toMinorUnits } from '../../utils/feeCalculations';
 import type { DiscountType } from '../../utils/feeCalculations';
+import { pickMemberPhoto } from '../../utils/imagePicker';
 
 const editMemberSchema = z.object({
   name: z.string().min(1, 'Name is required'),
-  phone: z.string().min(1, 'Phone is required'),
+  phone: z.string()
+    .min(9, 'Phone must be at least 9 digits')
+    .max(11, 'Phone cannot exceed 11 digits')
+    .regex(/^\d+$/, 'Phone must contain only digits'),
   address: z.string().optional(),
   monthlyFee: z.string().min(1, 'Monthly fee is required'),
   discountValue: z.string().optional(),
@@ -140,7 +143,15 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
       />
       <Controller control={control} name="phone"
         render={({ field: { onChange, value } }) => (
-          <Input label="Phone Number" placeholder="0300 1234567" keyboardType="phone-pad" value={value} onChangeText={onChange} error={errors.phone?.message} />
+          <Input
+            label="Phone Number (Required)"
+            placeholder="03001234567"
+            keyboardType="phone-pad"
+            value={value}
+            onChangeText={(text) => onChange(text.replace(/[^0-9]/g, ''))}
+            error={errors.phone?.message}
+            maxLength={11}
+          />
         )}
       />
       <Controller control={control} name="address"

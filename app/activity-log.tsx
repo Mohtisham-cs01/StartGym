@@ -1,12 +1,12 @@
-import { View, Text, FlatList, StyleSheet } from 'react-native';
+import { MaterialIcons } from '@expo/vector-icons';
+import { desc } from 'drizzle-orm';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { AppHeader } from '../components/AppHeader';
+import { useAppTheme } from '../constants/theme';
 import { db } from '../db/client';
 import { activityLogs } from '../db/schema';
-import { desc } from 'drizzle-orm';
-import { MaterialIcons } from '@expo/vector-icons';
-import { useAppTheme } from '../constants/theme';
-import { AppHeader } from '../components/AppHeader';
 
 const ACTION_ICONS: Record<string, keyof typeof MaterialIcons.glyphMap> = {
   member_added: 'person-add',
@@ -42,7 +42,7 @@ export default function ActivityLogScreen() {
 
       {!loading && logs.length === 0 ? (
         <View style={styles.empty}>
-          <MaterialIcons name="history" size={40} color={colors.textMuted} />
+          <MaterialIcons name="history" size={40} color={colors.primary} />
           <Text style={{ color: colors.textMuted, marginTop: spacing.sm }}>No activity recorded yet.</Text>
         </View>
       ) : (

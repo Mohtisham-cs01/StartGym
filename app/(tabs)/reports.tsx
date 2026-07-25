@@ -1,9 +1,9 @@
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useRouter, Link } from 'expo-router';
+import { Link } from 'expo-router';
 import { useState } from 'react';
-import { useAppTheme } from '../../constants/theme';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AppHeader } from '../../components/AppHeader';
+import { useAppTheme } from '../../constants/theme';
 import { ExpenseList } from '../../features/expenses/ExpenseList';
 import { ReportsView } from '../../features/reports/ReportsView';
 
@@ -15,21 +15,24 @@ export default function ReportsScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <AppHeader title="Reports" subtitle="Income, expenses, and cash flow" icon="bar-chart" />
 
-      <View style={{ flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.xl, marginBottom: spacing.md }}>
+      {/* Tab Bar - Just below header */}
+      <View style={[styles.tabBar, { backgroundColor: colors.surfaceContainerLow, borderBottomColor: colors.border }]}>
         {(['reports', 'expenses'] as const).map((t) => {
           const active = tab === t;
           return (
             <TouchableOpacity
               key={t}
               onPress={() => setTab(t)}
-              style={{
-                flex: 1, paddingVertical: 10, alignItems: 'center',
-                borderRadius: radius.md,
-                backgroundColor: active ? colors.primary : colors.surfaceContainerLow,
-                borderWidth: active ? 0 : 1, borderColor: colors.border,
-              }}
+              style={[styles.tab, { borderBottomColor: active ? colors.primary : 'transparent' }]}
             >
-              <Text style={{ fontWeight: '700', fontSize: 13, color: active ? '#000' : colors.textSecondary, textTransform: 'capitalize' }}>{t}</Text>
+              <MaterialIcons 
+                name={t === 'reports' ? 'bar-chart' : 'receipt-long'} 
+                size={20} 
+                color={active ? colors.primary : colors.textSecondary} 
+              />
+              <Text style={[styles.tabText, { color: active ? colors.primary : colors.textSecondary }]}>
+                {t === 'reports' ? 'Reports' : 'Expenses'}
+              </Text>
             </TouchableOpacity>
           );
         })}
@@ -55,6 +58,24 @@ export default function ReportsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  tabBar: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+    paddingHorizontal: 20,
+  },
+  tab: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    borderBottomWidth: 3,
+  },
+  tabText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
   fab: {
     position: 'absolute',
     bottom: 100,

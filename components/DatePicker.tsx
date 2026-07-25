@@ -1,6 +1,6 @@
-import { View, Text, TouchableOpacity, Modal } from 'react-native';
-import { useState } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useState } from 'react';
+import { Modal, Text, TouchableOpacity, View } from 'react-native';
 import { useAppTheme } from '../constants/theme';
 
 const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -69,13 +69,13 @@ export function DatePickerModal({
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.xl }}>
             <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>{title}</Text>
             <TouchableOpacity onPress={onClose}>
-              <MaterialIcons name="close" size={24} color={colors.textSecondary} />
+              <MaterialIcons name="close" size={24} color={colors.primary} />
             </TouchableOpacity>
           </View>
 
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.lg }}>
             <TouchableOpacity onPress={prevMonth} style={{ padding: 8, borderRadius: radius.md, backgroundColor: colors.surfaceAlt }}>
-              <MaterialIcons name="chevron-left" size={22} color={colors.text} />
+              <MaterialIcons name="chevron-left" size={22} color={colors.primary} />
             </TouchableOpacity>
             <TouchableOpacity onPress={goToday}>
               <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>
@@ -83,7 +83,7 @@ export function DatePickerModal({
               </Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={nextMonth} style={{ padding: 8, borderRadius: radius.md, backgroundColor: colors.surfaceAlt }}>
-              <MaterialIcons name="chevron-right" size={22} color={colors.text} />
+              <MaterialIcons name="chevron-right" size={22} color={colors.primary} />
             </TouchableOpacity>
           </View>
 
@@ -174,7 +174,7 @@ export function DateField({
         <Text style={{ flex: 1, fontSize: 15, color: value ? colors.text : colors.textMuted, fontWeight: value ? '600' : '400' }}>
           {value ? formatDisplayDate(value) : placeholder}
         </Text>
-        <MaterialIcons name="keyboard-arrow-down" size={22} color={colors.textSecondary} />
+        <MaterialIcons name="keyboard-arrow-down" size={22} color={colors.primary} />
       </TouchableOpacity>
       {error && (
         <Text style={{ fontSize: 11, color: colors.danger, marginTop: 4, marginLeft: 2, fontWeight: '500' }}>{error}</Text>
