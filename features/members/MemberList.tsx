@@ -225,6 +225,8 @@ export function MemberList() {
                       padding: spacing.lg,
                       flexDirection: 'row',
                       alignItems: 'center',
+                      borderWidth: 1,
+                      borderColor: colors.border,
                       borderLeftWidth: 4,
                       borderLeftColor: sc.fg,
                     },

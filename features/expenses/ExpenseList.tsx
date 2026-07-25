@@ -93,7 +93,7 @@ export function ExpenseList() {
             onPress={() => router.push(`/edit-expense?id=${item.id}`)}
             style={[
               styles.expenseCard,
-              { backgroundColor: colors.surfaceContainerLow, borderRadius: radius.xxl, marginBottom: spacing.md, padding: spacing.lg, gap: spacing.md, borderLeftWidth: 4, borderLeftColor: dotColor },
+              { backgroundColor: colors.surfaceContainerLow, borderRadius: radius.xxl, marginBottom: spacing.md, padding: spacing.lg, gap: spacing.md, borderWidth: 1, borderColor: colors.border, borderLeftWidth: 4, borderLeftColor: dotColor },
               shadow('#000', 0.08, 2),
             ]}
             activeOpacity={0.7}

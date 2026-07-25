@@ -5,18 +5,18 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        primary: "#4F46E5",
-        background: "#F3F4F6",
-        surface: "#FFFFFF",
-        card: "#FFFFFF",
-        text: "#111827",
-        textSecondary: "#6B7280",
-        textMuted: "#9CA3AF",
-        border: "#E5E7EB",
-        danger: "#EF4444",
-        success: "#059669",
-        warning: "#D97706",
-        info: "#0891B2"
+        primary: "#C3F400",
+        background: "#101415",
+        surface: "#1D2022",
+        card: "#1D2022",
+        text: "#E0E3E5",
+        textSecondary: "#C4C9AC",
+        textMuted: "#8E9379",
+        border: "#2D3032",
+        danger: "#FFB4AB",
+        success: "#34D399",
+        warning: "#FBBF24",
+        info: "#67E8F9"
       }
     },
   },

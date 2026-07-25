@@ -27,7 +27,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#000000",
+          "backgroundColor": "#101415",
           "image": "./assets/images/loogo.png",
           "imageWidth": 200
         }
@@ -44,7 +44,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/loogo.png",
-          "color": "#4F46E5"
+          "color": "#C3F400"
         }
       ],
       "expo-secure-store",

@@ -1,33 +1,30 @@
 /**
  * LiftDesk Premium Design System — Apex Vitality
- * Modern minimalist dark-mode aesthetic for elite fitness facilities.
- * Based on Material Design tonal surfaces with muted teal accent.
+ * Neon-on-Obsidian: deep near-black glass surfaces with a volt-green accent.
+ * Simulated glassmorphism (tonal solid surfaces, no real blur — React
+ * Native has no backdrop-filter without a native dependency).
  */
 
 import { Platform, useColorScheme } from 'react-native';
 import { useThemeStore } from '../store/themeStore';
 
 // ---------------------------------------------------------------------------
-// Apex Vitality Palette — Sophisticated dark mode with tonal depth
+// Apex Vitality Palette — Obsidian surfaces with a volt-green accent
 // ---------------------------------------------------------------------------
 
 export const palette = {
-  // Apex Vitality Primary Teal
-  teal50: '#ACEEF3',
-  teal100: '#90D1D7',
-  teal200: '#91D2D7',
-  teal300: '#ADEEF4',
-  teal500: '#3F8186',
-  teal600: '#21686D',
-  teal700: '#0F5C61',
-  teal800: '#004F54',
-  teal900: '#00363A',
+  // Apex Vitality Primary Volt Green
+  volt300: '#DFF97A',
+  volt400: '#ABD600',
+  volt500: '#C3F400',
+  volt600: '#8AC400',
+  volt700: '#556D00',
+  volt900: '#161E00',
 
-  // Secondary Teal-Gray
-  tealGray400: '#B3CBCE',
-  tealGray500: '#647B7E',
-  tealGray600: '#374D50',
-  tealGray700: '#344A4D',
+  // Secondary Sage
+  sage400: '#C4C9AC',
+  sage500: '#8E9379',
+  sage600: '#444933',
 
   // Tertiary Soft Peach
   peach100: '#FFDBCA',
@@ -37,27 +34,27 @@ export const palette = {
   peach500: '#6B3A1D',
   peach600: '#794628',
 
-  // Surface & Depth
-  surface: '#001717',
-  surfaceDim: '#001717',
-  surfaceBright: '#223E3E',
-  surfaceLowest: '#001111',
-  surfaceLow: '#022020',
-  surfaceContainer: '#062424',
-  surfaceHigh: '#122E2F',
-  surfaceHighest: '#1E3939',
-  surfaceVariant: '#1E3939',
+  // Surface & Depth — Obsidian
+  surface: '#101415',
+  surfaceDim: '#101415',
+  surfaceBright: '#363A3B',
+  surfaceLowest: '#0B0F10',
+  surfaceLow: '#191C1E',
+  surfaceContainer: '#1D2022',
+  surfaceHigh: '#272A2C',
+  surfaceHighest: '#323537',
+  surfaceVariant: '#323537',
 
   // Text
-  onSurface: '#CAE8E8',
-  onSurfaceVariant: '#BFC8C9',
-  onPrimary: '#00363A',
-  onSecondary: '#1E3437',
+  onSurface: '#E0E3E5',
+  onSurfaceVariant: '#C4C9AC',
+  onPrimary: '#101415',
+  onSecondary: '#28332F',
   onTertiary: '#4F2509',
 
   // Outlines
-  outline: '#899293',
-  outlineVariant: '#3F4849',
+  outline: '#8E9379',
+  outlineVariant: '#2D3032',
 
   // Status Colors
   emerald300: '#6EE7B7',
@@ -104,23 +101,24 @@ export const palette = {
 };
 
 const lightColors = {
-  background: palette.slate50,
+  background: '#F6F7F2',
   surface: palette.white,
-  surfaceAlt: palette.slate100,
+  surfaceAlt: '#EEF1E6',
   surfaceContainer: palette.white,
-  surfaceContainerLow: palette.slate50,
-  surfaceContainerHigh: palette.slate100,
+  surfaceContainerLow: '#F0F2EA',
+  surfaceContainerHigh: '#E7EADC',
+  surfaceContainerHighest: '#DFE3D0',
   card: palette.white,
-  border: palette.slate200,
-  borderSubtle: palette.slate200,
-  text: palette.slate900,
-  textSecondary: palette.slate500,
+  border: '#E1E5D5',
+  borderSubtle: '#EBEEDF',
+  text: '#161A12',
+  textSecondary: '#54594A',
   textMuted: palette.slate400,
-  primary: palette.teal500,
-  primaryContainer: palette.teal200,
-  primaryMuted: palette.teal50,
-  onPrimary: palette.white,
-  onPrimaryContainer: palette.teal700,
+  primary: palette.volt600,
+  primaryContainer: '#E8F9B0',
+  primaryMuted: '#F1FAD1',
+  onPrimary: palette.black,
+  onPrimaryContainer: palette.volt700,
   success: palette.emerald500,
   successBg: '#ECFDF5',
   successMuted: palette.emerald400,
@@ -153,13 +151,13 @@ const darkColors = {
   text: palette.onSurface,
   textSecondary: palette.onSurfaceVariant,
   textMuted: palette.outline,
-  primary: palette.teal300,
-  primaryContainer: palette.teal200,
-  primaryMuted: palette.teal800,
+  primary: palette.volt500,
+  primaryContainer: palette.volt400,
+  primaryMuted: palette.volt900,
   onPrimary: palette.onPrimary,
-  onPrimaryContainer: palette.teal700,
+  onPrimaryContainer: palette.volt700,
   success: palette.emerald400,
-  successBg: palette.emerald950,
+  successBg: 'rgba(52, 211, 153, 0.15)',
   successMuted: palette.emerald300,
   warning: palette.amber300,
   warningBg: 'rgba(251, 191, 36, 0.15)',
@@ -177,9 +175,9 @@ const darkColors = {
 };
 
 export const gradients = {
-  hero: [palette.teal600, palette.teal500, palette.tealGray500] as const,
-  primaryButton: [palette.teal300, palette.teal500] as const,
-  avatar: [palette.teal500, palette.teal600] as const,
+  hero: [palette.volt700, palette.volt600, palette.sage600] as const,
+  primaryButton: [palette.volt300, palette.volt500] as const,
+  avatar: [palette.volt500, palette.volt600] as const,
   card: [palette.surfaceContainer, palette.surfaceHigh] as const,
 };
 

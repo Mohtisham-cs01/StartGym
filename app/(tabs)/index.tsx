@@ -215,7 +215,7 @@ export default function DashboardScreen() {
         {/* Trend chart */}
         {hasTrendData && (
           <View style={{ paddingHorizontal: AppSpacing.xl, marginBottom: AppSpacing.xl }}>
-            <View style={[styles.chartCard, { backgroundColor: colors.surfaceContainerLow }, shadow('#000', 0.08, 2)]}>
+            <View style={[styles.chartCard, { backgroundColor: colors.surfaceContainerLow, borderColor: colors.border }, shadow('#000', 0.08, 2)]}>
               <View style={styles.chartHeaderRow}>
                 <Text style={[styles.sectionTitle, { color: colors.text, fontSize: 16 }]}>Income vs Expenses</Text>
                 <View style={styles.legendRow}>
@@ -314,7 +314,7 @@ export default function DashboardScreen() {
 
 function MetricTile({ icon, label, value, color, colors, shadow }: { icon: any; label: string; value: number; color: string; colors: any; shadow: any }) {
   return (
-    <View style={[styles.metricTile, { backgroundColor: colors.surfaceContainerLow, borderLeftColor: color, borderLeftWidth: 4 }, shadow('#000', 0.08, 3)]}>
+    <View style={[styles.metricTile, { backgroundColor: colors.surfaceContainerLow, borderColor: colors.border, borderLeftColor: color, borderLeftWidth: 4 }, shadow('#000', 0.08, 3)]}>
       <View style={[styles.metricIconWrap, { backgroundColor: `${color}20` }]}>
         <MaterialIcons name={icon} size={20} color={color} />
       </View>
@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
 
   metricGrid: { paddingHorizontal: AppSpacing.xl, gap: AppSpacing.md, marginBottom: AppSpacing.xl },
   metricRow: { flexDirection: 'row', gap: AppSpacing.md },
-  metricTile: { flex: 1, borderRadius: AppRadius.xxl, padding: AppSpacing.lg },
+  metricTile: { flex: 1, borderRadius: AppRadius.xxl, padding: AppSpacing.lg, borderWidth: 1 },
   metricIconWrap: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: AppSpacing.sm },
   metricValue: { fontSize: 28, fontWeight: '800', letterSpacing: -0.5 },
   metricLabel: { fontSize: 12, fontWeight: '600', marginTop: 2 },
@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
   balanceLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 1 },
   balanceValue: { fontSize: 20, fontWeight: '800', marginTop: 2 },
 
-  chartCard: { borderRadius: AppRadius.xxl, padding: AppSpacing.lg, overflow: 'hidden' },
+  chartCard: { borderRadius: AppRadius.xxl, padding: AppSpacing.lg, overflow: 'hidden', borderWidth: 1 },
   chartHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   legendRow: { flexDirection: 'row', gap: AppSpacing.md },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },

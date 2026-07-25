@@ -18,7 +18,7 @@ export default function MembersScreen() {
       <MemberList />
 
       {/* FAB */}
-      <View style={[styles.fab, { backgroundColor: colors.primary }]}>
+      <View style={[styles.fab, { backgroundColor: colors.primary, shadowColor: colors.primary }]}>
         <Link href="/add-member" asChild>
           <TouchableOpacity 
             style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}
