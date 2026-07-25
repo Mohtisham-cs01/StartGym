@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/loogo.png",
-    "scheme": "liftdesk",
+    "scheme": ["liftdesk", "com.hmzahmza.LiftDesk"],
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {

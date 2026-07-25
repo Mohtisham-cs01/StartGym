@@ -5,26 +5,29 @@ WebBrowser.maybeCompleteAuthSession();
 
 export const DRIVE_SCOPES = ['https://www.googleapis.com/auth/drive.file'];
 
-const REDIRECT_URI_OPTIONS = { native: 'liftdesk:/oauthredirect' };
-
 // Wraps expo-auth-session's Google provider with this app's OAuth client
 // config. The native Android flow uses PKCE (response_type=code +
 // code_verifier), which needs no client secret — the secret kept in .env
 // is intentionally never read anywhere in app code.
 //
+// Deliberately NOT overriding the native redirect URI here. Google's
+// Android OAuth client validates the redirect against the app's actual
+// package name (it expects `${applicationId}:/oauthredirect`, which is
+// expo-auth-session's own default) — an arbitrary custom scheme like
+// `liftdesk:/oauthredirect` gets rejected with "doesn't comply with
+// Google's OAuth 2.0 policy". app.json's `scheme` array must include the
+// package name so Android actually has an intent filter to catch it.
+//
 // We don't request offline access, so there's no refresh_token: once the
 // access token expires, the user has to sign in again interactively. See
 // DriveAuthError in driveApi.ts for how callers detect that and re-prompt.
 export function useGoogleAuth() {
-  return Google.useAuthRequest(
-    {
-      androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
-      webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-      scopes: DRIVE_SCOPES,
-      selectAccount: true,
-    },
-    REDIRECT_URI_OPTIONS
-  );
+  return Google.useAuthRequest({
+    androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
+    webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
+    scopes: DRIVE_SCOPES,
+    selectAccount: true,
+  });
 }
 
 export type GoogleAuthResponse = ReturnType<typeof useGoogleAuth>[1];
