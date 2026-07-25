@@ -11,6 +11,15 @@ export async function createFreeze(memberId: number, startDate: string, endDate:
   const member = memberRows[0];
   if (!member) throw new Error('Member not found');
 
+  // Reject a freeze that overlaps one already on file for this member —
+  // without this, two overlapping freezes each shift the due date forward
+  // independently, silently double-extending it.
+  const existingFreezes = await db.select().from(freezes).where(eq(freezes.memberId, memberId));
+  const overlaps = existingFreezes.some((f) => f.startDate <= endDate && f.endDate >= startDate);
+  if (overlaps) {
+    throw new Error('This member already has a freeze that overlaps these dates. Edit or remove it first.');
+  }
+
   const durationDays = daysBetween(startDate, endDate) + 1;
   const newDueDate = addDays(member.dueDate, durationDays);
 

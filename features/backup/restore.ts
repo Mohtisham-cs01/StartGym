@@ -1,13 +1,22 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as DocumentPicker from 'expo-document-picker';
+import * as SQLite from 'expo-sqlite';
 import JSZip from 'jszip';
 import { PHOTOS_DIR } from '../../utils/imagePicker';
 import { listBackupFiles, downloadBackupFile } from './driveApi';
 import type { DriveBackupFile } from './driveApi';
 
 const DB_PATH = `${FileSystem.documentDirectory}SQLite/liftdesk-v2.db`;
+const VALIDATE_DB_FILENAME = 'liftdesk-restore-check.db';
+const TEMP_PHOTOS_DIR = `${FileSystem.documentDirectory}photos-restore-staging/`;
 const SQLITE_MAGIC = 'SQLite format 3';
 const BASE64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+// Tables a genuine LiftDesk database must have. Used to reject a
+// valid-but-unrelated SQLite file (e.g. from a different app) that would
+// otherwise pass the magic-header check and only fail later, after the
+// user's real database has already been overwritten.
+const EXPECTED_TABLES = ['members', 'payments', 'expenses', 'settings', 'freezes', 'expense_categories', 'activity_logs'];
 
 export type { DriveBackupFile };
 
@@ -42,6 +51,32 @@ function decodeBase64Prefix(base64: string, byteLength: number): string {
   return output;
 }
 
+// Opens the candidate database in a throwaway file and checks it actually
+// has LiftDesk's tables, not just a valid SQLite header. Always cleans up
+// the temp file, even on failure.
+async function assertIsLiftDeskDatabase(dbBase64: string): Promise<void> {
+  const validatePath = `${FileSystem.documentDirectory}SQLite/${VALIDATE_DB_FILENAME}`;
+  await FileSystem.makeDirectoryAsync(`${FileSystem.documentDirectory}SQLite`, { intermediates: true }).catch(() => {});
+  await FileSystem.writeAsStringAsync(validatePath, dbBase64, { encoding: FileSystem.EncodingType.Base64 });
+  try {
+    const checkDb = SQLite.openDatabaseSync(VALIDATE_DB_FILENAME);
+    try {
+      const placeholders = EXPECTED_TABLES.map(() => '?').join(',');
+      const rows = checkDb.getAllSync<{ name: string }>(
+        `SELECT name FROM sqlite_master WHERE type='table' AND name IN (${placeholders})`,
+        EXPECTED_TABLES
+      );
+      if (rows.length < EXPECTED_TABLES.length) {
+        throw new Error('Backup file does not contain a LiftDesk database — is this a valid LiftDesk backup?');
+      }
+    } finally {
+      checkDb.closeSync();
+    }
+  } finally {
+    await FileSystem.deleteAsync(validatePath, { idempotent: true });
+  }
+}
+
 // Lets the user pick a previously-created backup zip from local storage.
 export async function pickBackupFile(): Promise<string | null> {
   const result = await DocumentPicker.getDocumentAsync({ type: ['application/zip', 'application/x-zip-compressed'] });
@@ -64,6 +99,12 @@ export async function downloadDriveBackup(accessToken: string, fileId: string): 
 // so the app must be restarted after this completes for the restored data
 // to take effect. Caller is responsible for confirming with the user before
 // calling this — it overwrites all current data.
+//
+// Everything that can fail (unzip, header check, table check, extracting
+// every photo) happens against temp files/locations BEFORE either the live
+// database or the live photos directory is touched, so an interruption
+// partway through (app killed, crash) leaves the current data untouched
+// rather than in a half-replaced state.
 export async function applyRestoredBackup(zipUri: string): Promise<void> {
   const zipBase64 = await FileSystem.readAsStringAsync(zipUri, { encoding: FileSystem.EncodingType.Base64 });
   const zip = await JSZip.loadAsync(zipBase64, { base64: true });
@@ -72,17 +113,17 @@ export async function applyRestoredBackup(zipUri: string): Promise<void> {
   if (!dbEntry) throw new Error('Backup file is missing the database — is this a valid LiftDesk backup?');
   const dbBase64 = await dbEntry.async('base64');
 
-  // Validate the SQLite header before touching the live DB file, so a
-  // corrupted/malicious zip can't silently brick the app on next launch.
   const header = decodeBase64Prefix(dbBase64, SQLITE_MAGIC.length);
   if (header !== SQLITE_MAGIC) {
     throw new Error('Backup file does not contain a valid database — is this a valid LiftDesk backup?');
   }
+  await assertIsLiftDeskDatabase(dbBase64);
 
-  await FileSystem.writeAsStringAsync(DB_PATH, dbBase64, { encoding: FileSystem.EncodingType.Base64 });
-
-  await FileSystem.deleteAsync(PHOTOS_DIR, { idempotent: true });
-  await FileSystem.makeDirectoryAsync(PHOTOS_DIR, { intermediates: true });
+  // Stage every photo into a scratch directory first — nothing under the
+  // live PHOTOS_DIR is touched until every photo has been written
+  // successfully.
+  await FileSystem.deleteAsync(TEMP_PHOTOS_DIR, { idempotent: true });
+  await FileSystem.makeDirectoryAsync(TEMP_PHOTOS_DIR, { intermediates: true });
 
   const photoEntries = zip.folder('photos');
   if (photoEntries) {
@@ -90,9 +131,15 @@ export async function applyRestoredBackup(zipUri: string): Promise<void> {
     for (const name of files) {
       const filename = sanitizePhotoFilename(name);
       const content = await zip.files[name].async('base64');
-      await FileSystem.writeAsStringAsync(`${PHOTOS_DIR}${filename}`, content, { encoding: FileSystem.EncodingType.Base64 });
+      await FileSystem.writeAsStringAsync(`${TEMP_PHOTOS_DIR}${filename}`, content, { encoding: FileSystem.EncodingType.Base64 });
     }
   }
+
+  // Both remaining steps are single filesystem calls (no per-item loop left
+  // to interrupt) — this is as close to atomic as expo-file-system allows.
+  await FileSystem.writeAsStringAsync(DB_PATH, dbBase64, { encoding: FileSystem.EncodingType.Base64 });
+  await FileSystem.deleteAsync(PHOTOS_DIR, { idempotent: true });
+  await FileSystem.moveAsync({ from: TEMP_PHOTOS_DIR, to: PHOTOS_DIR });
 
   // Not logged via `logActivity`: the live db connection points at a file
   // that was just replaced out from under it, so writes through it here are

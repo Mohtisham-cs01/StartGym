@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { subscribeToRefresh } from '../db/client';
 
@@ -25,16 +25,27 @@ export function useLiveQuery<T>(fetcher: () => Promise<T>): UseLiveQueryResult<T
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
+  // Focus and the global refresh subscription can each trigger a run() in
+  // quick succession (e.g. returning to a screen right after a write that
+  // also calls refreshDatabase()). If the two overlapping fetches resolve
+  // out of order, an older response landing after a newer one would
+  // silently clobber fresher data. This counter makes a run() ignore its
+  // own result once a newer run has started.
+  const requestId = useRef(0);
+
   const run = useCallback(async () => {
+    const id = ++requestId.current;
     try {
       const result = await fetcher();
+      if (id !== requestId.current) return;
       setData(result);
       setError(null);
     } catch (err) {
+      if (id !== requestId.current) return;
       console.error('useLiveQuery fetch failed:', err);
       setError(err instanceof Error ? err : new Error('Failed to load data'));
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
   }, [fetcher]);
 

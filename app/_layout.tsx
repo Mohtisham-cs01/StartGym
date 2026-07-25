@@ -15,8 +15,17 @@ import { useAppTheme } from '@/constants/theme';
 import { useThemeStore } from '@/store/themeStore';
 import { AppLockGate } from '@/components/AppLockGate';
 import { AutoBackupCheck } from '@/components/AutoBackupCheck';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 
 export default function RootLayout() {
+  return (
+    <ErrorBoundary>
+      <RootLayoutInner />
+    </ErrorBoundary>
+  );
+}
+
+function RootLayoutInner() {
   const { colors, isDark } = useAppTheme();
   const { success, error } = useMigrations(db, migrations);
   const [isSeeding, setIsSeeding] = useState(true);
