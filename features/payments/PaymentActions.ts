@@ -44,7 +44,7 @@ export async function collectFee(input: CollectFeeInput): Promise<CollectFeeResu
     throw new Error('Existing credit is not enough to cover the monthly fee — enter an amount to collect.');
   }
 
-  const monthsPaid = Math.max(plan.monthsCovered, 1);
+  const monthsPaid = Math.max(plan.netMonthsAdvanced, 1);
 
   // Receipt-display balance snapshot (positive = still owed, negative =
   // credit banked ahead) — kept in this sign convention for backward
@@ -91,5 +91,5 @@ export async function collectFee(input: CollectFeeInput): Promise<CollectFeeResu
   await logActivity('fee_collected', `${member.name} paid ${formatCurrency(input.amountReceived, currency)} (${receiptNumber})`, 'payment', paymentId);
 
   refreshDatabase();
-  return { paymentId, receiptNumber, monthsCovered: plan.monthsCovered, paymentType: plan.paymentType };
+  return { paymentId, receiptNumber, monthsCovered: plan.netMonthsAdvanced, paymentType: plan.paymentType };
 }

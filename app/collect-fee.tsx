@@ -1,19 +1,27 @@
-import { View, Text, ScrollView, TouchableOpacity, Alert, StyleSheet, ActivityIndicator } from 'react-native';
-import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { db } from '../db/client';
-import { members } from '../db/schema';
+import { MaterialIcons } from '@expo/vector-icons';
 import { eq } from 'drizzle-orm';
-import { Input } from '../components/Input';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AppHeader } from '../components/AppHeader';
 import { Button } from '../components/Button';
 import { DateField } from '../components/DatePicker';
-import { AppHeader } from '../components/AppHeader';
+import { Input } from '../components/Input';
 import { useAppTheme } from '../constants/theme';
-import { calculatePayableFee, formatCurrency, fromMinorUnits, planPayment, toMinorUnits, todayStr } from '../utils/feeCalculations';
+import { db } from '../db/client';
+import { members } from '../db/schema';
 import { collectFee, PaymentMethod } from '../features/payments/PaymentActions';
 import { useSettings } from '../hooks/useSettings';
+import { calculatePayableFee, formatCurrency, fromMinorUnits, planPayment, todayStr, toMinorUnits } from '../utils/feeCalculations';
 
 const PAYMENT_METHODS: PaymentMethod[] = ['cash', 'jazzcash', 'easypaisa'];
+
+// "2026-08-25" -> "25 Aug 2026", for the payment summary — easier to scan
+// at a glance than the raw ISO date used elsewhere in the app.
+function formatHumanDate(dateStr: string): string {
+  const d = new Date(dateStr);
+  return `${d.getDate()} ${d.toLocaleString('en', { month: 'short' })} ${d.getFullYear()}`;
+}
 
 export default function CollectFeeScreen() {
   const { memberId } = useLocalSearchParams();
@@ -62,7 +70,8 @@ export default function CollectFeeScreen() {
   // Live preview — uses the exact same function collectFee() itself calls,
   // so what the owner sees here is guaranteed to match what gets recorded.
   const plan = planPayment(member.creditBalance, amountMinor, payableFee, member.dueDate);
-  const stillOwed = plan.monthsCovered === 0 ? Math.max(0, payableFee - plan.newCreditBalance) : 0;
+  const monthsCovered = plan.netMonthsAdvanced;
+  const stillOwed = monthsCovered === 0 ? Math.max(0, payableFee - plan.newCreditBalance) : 0;
 
   const onSubmit = async () => {
     const amount = Number(amountReceived);
@@ -124,22 +133,28 @@ export default function CollectFeeScreen() {
           onChangeText={setAmountReceived}
         />
 
-        {/* Live preview — the months/due-date/credit outcome the owner will
-            get on submit, computed by the exact same rule collectFee() uses.
-            No manual "months paid" or "payment type" picker: both are
-            derived from the amount, not chosen — the due date only ever
-            advances when the money on the books actually covers it. */}
-        <View style={[styles.previewBox, { backgroundColor: colors.surfaceAlt, borderColor: colors.border, borderRadius: radius.md, marginBottom: spacing.md }]}>
-          {plan.monthsCovered === 0 ? (
-            <Text style={{ color: colors.overdue, fontSize: 12, fontWeight: '700' }}>
-              Partial — due date stays {plan.newDueDate}. Still short {formatCurrency(stillOwed, currency)}.
-            </Text>
-          ) : (
-            <Text style={{ color: colors.success, fontSize: 12, fontWeight: '700' }}>
-              Covers {plan.monthsCovered} month{plan.monthsCovered > 1 ? 's' : ''} — due date moves to {plan.newDueDate}.
-              {plan.newCreditBalance > 0 ? ` ${formatCurrency(plan.newCreditBalance, currency)} banked as credit for next time.` : ''}
-            </Text>
+        {/* Always-visible live summary — the exact months/due-date/credit
+            outcome of the amount currently entered, computed by the same
+            rule collectFee() itself uses, so the owner knows the effect of
+            this payment before they ever tap submit. No manual "months
+            paid" or "payment type" picker: both are derived from the
+            amount, never chosen — the due date only advances when the
+            money on the books actually covers it. */}
+        <View style={[styles.summaryCard, { backgroundColor: colors.surfaceContainerLow, borderColor: monthsCovered > 0 ? colors.success : colors.overdue, borderRadius: radius.lg, marginBottom: spacing.lg }]}>
+          <Text style={[styles.summaryTitle, { color: colors.textSecondary }]}>Payment Summary</Text>
+
+          <SummaryRow
+            icon={monthsCovered > 0 ? 'check-circle' : 'error'}
+            color={monthsCovered > 0 ? colors.success : colors.overdue}
+            label={monthsCovered > 0 ? `${monthsCovered} Month${monthsCovered > 1 ? 's' : ''} Covered` : 'Partial Payment — Due Date Unchanged'}
+          />
+          {monthsCovered > 0 && plan.newCreditBalance > 0 && (
+            <SummaryRow icon="check-circle" color={colors.success} label={`${formatCurrency(plan.newCreditBalance, currency)} Credit Remaining`} />
           )}
+          {monthsCovered === 0 && (
+            <SummaryRow icon="error" color={colors.overdue} label={`Still Owes ${formatCurrency(stillOwed, currency)}`} />
+          )}
+          <SummaryRow icon="event" color={colors.primary} label={`Next Due: ${formatHumanDate(plan.newDueDate)}`} />
         </View>
 
         <DateField label="Payment Date" value={paymentDate} onChange={setPaymentDate} />
@@ -160,9 +175,21 @@ export default function CollectFeeScreen() {
   );
 }
 
+function SummaryRow({ icon, color, label }: { icon: 'check-circle' | 'error' | 'event'; color: string; label: string }) {
+  return (
+    <View style={styles.summaryRow}>
+      <MaterialIcons name={icon} size={16} color={color} />
+      <Text style={[styles.summaryRowText, { color }]}>{label}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   card: {},
   hintBox: { padding: 10, borderWidth: 1 },
-  previewBox: { padding: 10, borderWidth: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  summaryCard: { padding: 14, borderWidth: 1.5 },
+  summaryTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 8 },
+  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  summaryRowText: { fontSize: 13, fontWeight: '700' },
 });

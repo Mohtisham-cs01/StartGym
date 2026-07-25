@@ -43,8 +43,10 @@ export function calculatePayableFee(monthlyFeeMinor: number, discountType: Disco
 export type PaymentType = 'full' | 'partial' | 'advance';
 
 export interface PaymentPlan {
-  /** Whole months this payment (plus any existing/legacy balance) covers — 0 for a partial payment. */
+  /** Whole months this payment itself covers, on top of any legacy correction — 0 for a partial payment. Use `netMonthsAdvanced` to display "how many months did the due date move", which also counts any legacy correction. */
   monthsCovered: number;
+  /** Total months the due date actually moved by (legacyShift + monthsCovered) — what to show the owner as "N months covered". Equal to monthsCovered whenever there's no legacy correction, which is every balance going forward. */
+  netMonthsAdvanced: number;
   /** Leftover after consuming whole months, always in [0, payableFee) — banked ahead if > 0. */
   newCreditBalance: number;
   newDueDate: string;
@@ -97,7 +99,7 @@ export function planPayment(creditBalance: number, amountReceived: number, payab
   const newDueDate = monthsCovered > 0 ? addMonths(baseDueDate, monthsCovered) : baseDueDate;
   const paymentType: PaymentType = monthsCovered === 0 ? 'partial' : monthsCovered === 1 ? 'full' : 'advance';
 
-  return { monthsCovered, newCreditBalance, newDueDate, paymentType, legacyShift, basePool, baseDueDate };
+  return { monthsCovered, netMonthsAdvanced: legacyShift + monthsCovered, newCreditBalance, newDueDate, paymentType, legacyShift, basePool, baseDueDate };
 }
 
 export function addMonths(dateStr: string, months: number): string {
