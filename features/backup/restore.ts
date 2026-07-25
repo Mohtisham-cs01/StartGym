@@ -1,7 +1,10 @@
 import * as FileSystem from 'expo-file-system/legacy';
 import * as DocumentPicker from 'expo-document-picker';
 import * as SQLite from 'expo-sqlite';
+import { migrate } from 'drizzle-orm/expo-sqlite/migrator';
 import JSZip from 'jszip';
+import { db, reconnectDb, refreshDatabase } from '../../db/client';
+import migrations from '../../drizzle/migrations';
 import { PHOTOS_DIR } from '../../utils/imagePicker';
 import { listBackupFiles, downloadBackupFile } from './driveApi';
 import type { DriveBackupFile } from './driveApi';
@@ -19,6 +22,13 @@ const BASE64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012345
 const EXPECTED_TABLES = ['members', 'payments', 'expenses', 'settings', 'freezes', 'expense_categories', 'activity_logs'];
 
 export type { DriveBackupFile };
+
+// Thrown only after the restored files are already safely written to disk —
+// the restore itself succeeded, but bringing the live connection up to date
+// in this same session failed for some reason. Callers should tell the user
+// their data IS restored and a manual app restart will finish applying it,
+// rather than reporting the restore as failed.
+export class RestoreReconnectError extends Error {}
 
 // Rejects zip entry names that could escape PHOTOS_DIR (path traversal via
 // "..", a leading slash, or a nested directory) — only a bare filename is
@@ -95,16 +105,23 @@ export async function downloadDriveBackup(accessToken: string, fileId: string): 
 }
 
 // Restores the database file and photos from a backup zip (local or
-// downloaded from Drive). expo-sqlite keeps an open handle to the database,
-// so the app must be restarted after this completes for the restored data
-// to take effect. Caller is responsible for confirming with the user before
-// calling this — it overwrites all current data.
+// downloaded from Drive). Caller is responsible for confirming with the
+// user before calling this — it overwrites all current data.
 //
 // Everything that can fail (unzip, header check, table check, extracting
 // every photo) happens against temp files/locations BEFORE either the live
 // database or the live photos directory is touched, so an interruption
 // partway through (app killed, crash) leaves the current data untouched
 // rather than in a half-replaced state.
+//
+// After the file is swapped in, this reconnects expo-sqlite to the new file
+// and re-runs any pending migrations immediately — a backup taken by an
+// older version of the app can restore a database that's behind on schema
+// (e.g. still storing money as float rupees instead of integer paisa), and
+// without this step every amount would silently read 100x too small under
+// the current code's assumptions until the user happened to fully kill and
+// reopen the app (simply backgrounding/foregrounding it does not reopen the
+// SQLite connection or re-run migrations).
 export async function applyRestoredBackup(zipUri: string): Promise<void> {
   const zipBase64 = await FileSystem.readAsStringAsync(zipUri, { encoding: FileSystem.EncodingType.Base64 });
   const zip = await JSZip.loadAsync(zipBase64, { base64: true });
@@ -141,7 +158,22 @@ export async function applyRestoredBackup(zipUri: string): Promise<void> {
   await FileSystem.deleteAsync(PHOTOS_DIR, { idempotent: true });
   await FileSystem.moveAsync({ from: TEMP_PHOTOS_DIR, to: PHOTOS_DIR });
 
-  // Not logged via `logActivity`: the live db connection points at a file
-  // that was just replaced out from under it, so writes through it here are
-  // unsafe until the app restarts and reopens the (now restored) database.
+  // Reopen the SQLite connection against the file we just wrote (the old
+  // connection is still pointing at the pre-restore file's cached state),
+  // then bring it up to the current schema. Not logged via `logActivity`:
+  // that would run against the connection before it's been reconnected.
+  //
+  // The restored files are already safely on disk at this point — if
+  // reconnecting or migrating fails for some reason, that's a distinct,
+  // less severe problem than the restore itself failing, so it's reported
+  // separately (a manual app restart will finish the job).
+  try {
+    reconnectDb();
+    await migrate(db, migrations);
+    refreshDatabase();
+  } catch (error) {
+    throw new RestoreReconnectError(
+      error instanceof Error ? error.message : 'Could not refresh the app with the restored data.'
+    );
+  }
 }

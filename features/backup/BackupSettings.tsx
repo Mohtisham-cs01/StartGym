@@ -6,7 +6,7 @@ import { db } from '../../db/client';
 import { settings } from '../../db/schema';
 import { useGoogleAuth, getAccessToken, isGoogleDriveSupported } from './googleAuth';
 import { shareBackupLocally, backupToDrive } from './backup';
-import { pickBackupFile, applyRestoredBackup, listDriveBackups, downloadDriveBackup } from './restore';
+import { pickBackupFile, applyRestoredBackup, listDriveBackups, downloadDriveBackup, RestoreReconnectError } from './restore';
 import { DriveAuthError, DriveBackupFile } from './driveApi';
 
 type PendingAction = 'backup' | 'restore' | null;
@@ -134,8 +134,12 @@ export function BackupSettings() {
             setBusy(busyKey);
             try {
               await applyRestoredBackup(uri);
-              Alert.alert('Restore Complete', 'Please close and reopen LiftDesk for the restored data to take effect.');
+              Alert.alert('Restore Complete', 'Your data has been restored.');
             } catch (e) {
+              if (e instanceof RestoreReconnectError) {
+                Alert.alert('Restore Complete', `Your data was restored, but LiftDesk couldn't refresh automatically (${friendlyError(e, 'unknown error')}). Please close and reopen the app.`);
+                return;
+              }
               Alert.alert('Restore Failed', friendlyError(e, 'Something went wrong while restoring the backup.'));
             } finally {
               setBusy(null);
