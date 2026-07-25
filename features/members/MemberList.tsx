@@ -7,7 +7,8 @@ import { ActivityIndicator, FlatList, Image, RefreshControl, ScrollView, Text, T
 import { useAppTheme } from '../../constants/theme';
 import { db, subscribeToRefresh } from '../../db/client';
 import { freezes, members, payments } from '../../db/schema';
-import { todayStr } from '../../utils/feeCalculations';
+import { formatMoney, todayStr } from '../../utils/feeCalculations';
+import { useSettings } from '../../hooks/useSettings';
 
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback } from 'react';
@@ -17,6 +18,7 @@ type FilterType = 'All' | 'Active' | 'Inactive' | 'Overdue' | 'Frozen' | 'Archiv
 export function MemberList() {
   const router = useRouter();
   const { colors, gradients, radius, spacing, shadow } = useAppTheme();
+  const { currency } = useSettings();
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<FilterType>('All');
 
@@ -160,7 +162,7 @@ export function MemberList() {
             onChangeText={setSearchQuery}
           />
           {searchQuery.length > 0 && (
-            <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={8}>
+            <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Clear search">
               <MaterialIcons name="close" size={18} color={colors.primary} />
             </TouchableOpacity>
           )}
@@ -245,18 +247,7 @@ export function MemberList() {
                       backgroundColor: colors.primaryMuted,
                     }}
                   >
-                    {item.photoUri ? (
-                      <Image source={{ uri: item.photoUri }} style={{ width: '100%', height: '100%' }} />
-                    ) : (
-                      <LinearGradient
-                        colors={gradients.avatar as unknown as [string, string, ...string[]]}
-                        style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}
-                      >
-                        <Text style={{ color: '#000000', fontWeight: '700', fontSize: 18 }}>
-                          {item.name.charAt(0).toUpperCase()}
-                        </Text>
-                      </LinearGradient>
-                    )}
+                    <MemberThumb photoUri={item.photoUri} name={item.name} gradients={gradients} />
                   </View>
 
                   <View className="flex-1">
@@ -273,14 +264,14 @@ export function MemberList() {
                     </Text>
                     {item.creditBalance !== 0 ? (
                       <Text style={{ fontSize: 11, fontWeight: '700', color: item.creditBalance > 0 ? colors.success : colors.danger, marginTop: 2 }}>
-                        {item.creditBalance > 0 ? `Credit PKR ${item.creditBalance}` : `Owes PKR ${-item.creditBalance}`}
+                        {item.creditBalance > 0 ? `Credit ${formatMoney(item.creditBalance, currency)}` : `Owes ${formatMoney(-item.creditBalance, currency)}`}
                       </Text>
                     ) : null}
                   </View>
 
                   <View style={{ alignItems: 'flex-end' }}>
                     <Text style={{ fontSize: 13, fontWeight: '700', color: colors.text }}>
-                      PKR {item.monthlyFee}
+                      {formatMoney(item.monthlyFee, currency)}
                     </Text>
                     <Text style={{ fontSize: 10, color: colors.textMuted }}>/mo</Text>
                   </View>
@@ -292,5 +283,22 @@ export function MemberList() {
         />
       )}
     </View>
+  );
+}
+
+// Falls back to initials if photoUri is set but the file is missing/corrupt
+// (e.g. after a partial restore) instead of rendering a blank box.
+function MemberThumb({ photoUri, name, gradients }: { photoUri?: string | null; name: string; gradients: any }) {
+  const [failed, setFailed] = useState(false);
+  if (photoUri && !failed) {
+    return <Image source={{ uri: photoUri }} style={{ width: '100%', height: '100%' }} onError={() => setFailed(true)} />;
+  }
+  return (
+    <LinearGradient
+      colors={gradients.avatar as unknown as [string, string, ...string[]]}
+      style={{ width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Text style={{ color: '#000000', fontWeight: '700', fontSize: 18 }}>{name.charAt(0).toUpperCase()}</Text>
+    </LinearGradient>
   );
 }

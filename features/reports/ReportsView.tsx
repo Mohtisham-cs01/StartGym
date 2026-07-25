@@ -1,37 +1,39 @@
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { db, subscribeToRefresh } from '../../db/client';
-import { members, payments, expenses, freezes, settings } from '../../db/schema';
+import { members, payments, expenses, freezes } from '../../db/schema';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { useAppTheme } from '../../constants/theme';
 import { formatMoney, todayStr } from '../../utils/feeCalculations';
+import { useSettings } from '../../hooks/useSettings';
 
 export function ReportsView() {
   const { colors, spacing, shadow } = useAppTheme();
+  const { currency } = useSettings();
 
   const [membersData, setMembersData] = useState<any[]>([]);
   const [freezesData, setFreezesData] = useState<any[]>([]);
   const [paymentsData, setPaymentsData] = useState<any[]>([]);
   const [expensesData, setExpensesData] = useState<any[]>([]);
-  const [currency, setCurrency] = useState('PKR');
+  const [loaded, setLoaded] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
-      const [m, fz, p, e, s] = await Promise.all([
+      const [m, fz, p, e] = await Promise.all([
         db.select().from(members),
         db.select().from(freezes),
         db.select().from(payments),
         db.select().from(expenses),
-        db.select().from(settings).limit(1),
       ]);
       setMembersData(m);
       setFreezesData(fz);
       setPaymentsData(p);
       setExpensesData(e);
-      if (s[0]) setCurrency(s[0].currency);
     } catch (err) {
       console.error(err);
+    } finally {
+      setLoaded(true);
     }
   }, []);
 
@@ -101,6 +103,14 @@ export function ReportsView() {
       <Text style={[styles.tileValue, { color: colors.text }]} numberOfLines={1}>{value}</Text>
     </View>
   );
+
+  if (!loaded) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
 
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.xl, paddingBottom: 120 }}>

@@ -14,8 +14,9 @@ import { pickMemberPhoto } from '../../utils/imagePicker';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { useAppTheme } from '../../constants/theme';
-import { addMonths } from '../../utils/feeCalculations';
+import { addMonths, formatMoney } from '../../utils/feeCalculations';
 import type { DiscountType } from '../../utils/feeCalculations';
+import { useSettings } from '../../hooks/useSettings';
 
 const memberSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -33,6 +34,7 @@ type MemberFormData = z.infer<typeof memberSchema>;
 export function MemberForm() {
   const router = useRouter();
   const { colors, radius, spacing, shadow } = useAppTheme();
+  const { currency } = useSettings();
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [discountType, setDiscountType] = useState<DiscountType>('none');
 
@@ -130,7 +132,7 @@ export function MemberForm() {
 
         <Controller control={control} name="monthlyFee"
           render={({ field: { onChange, value } }) => (
-            <Input label="Monthly Fee (PKR)" placeholder="5000" keyboardType="numeric" value={value ? value.toString() : ''} onChangeText={onChange} error={errors.monthlyFee?.message} />
+            <Input label={`Monthly Fee (${currency})`} placeholder="5000" keyboardType="numeric" value={value ? value.toString() : ''} onChangeText={onChange} error={errors.monthlyFee?.message} />
           )}
         />
 
@@ -151,7 +153,7 @@ export function MemberForm() {
                 }}
               >
                 <Text style={{ fontWeight: '700', fontSize: 12, color: active ? '#000' : colors.textSecondary }}>
-                  {type === 'none' ? 'No Discount' : type === 'flat' ? 'Flat (Rs)' : 'Percent (%)'}
+                  {type === 'none' ? 'No Discount' : type === 'flat' ? `Flat (${currency})` : 'Percent (%)'}
                 </Text>
               </TouchableOpacity>
             );
@@ -162,7 +164,7 @@ export function MemberForm() {
           <Controller control={control} name="discountValue"
             render={({ field: { onChange, value } }) => (
               <Input
-                label={discountType === 'flat' ? 'Discount Amount (Rs)' : 'Discount (%)'}
+                label={discountType === 'flat' ? `Discount Amount (${currency})` : 'Discount (%)'}
                 placeholder={discountType === 'flat' ? '500' : '10'}
                 keyboardType="numeric"
                 value={value}
@@ -176,7 +178,7 @@ export function MemberForm() {
           <View style={[styles.hintBox, { backgroundColor: `${colors.primary}12`, borderColor: `${colors.primary}30`, borderRadius: radius.md, marginBottom: spacing.lg }]}>
             <MaterialIcons name="payments" size={15} color={colors.primary} />
             <Text style={[styles.hintText, { color: colors.primary }]}>
-              Payable Fee: PKR {Math.round(payableFee)}
+              Payable Fee: {formatMoney(payableFee, currency)}
             </Text>
           </View>
         )}

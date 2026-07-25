@@ -223,7 +223,7 @@ export function BackupSettings() {
           <View style={[styles.modalSheet, { backgroundColor: colors.card, borderRadius: radius.xxl }]}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.lg }}>
               <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text }}>Drive Backups</Text>
-              <TouchableOpacity onPress={() => setDriveFiles(null)}>
+              <TouchableOpacity onPress={() => setDriveFiles(null)} accessibilityRole="button" accessibilityLabel="Close">
                 <MaterialIcons name="close" size={24} color={colors.textSecondary} />
               </TouchableOpacity>
             </View>

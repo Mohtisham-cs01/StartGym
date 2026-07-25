@@ -9,8 +9,9 @@ import { Button } from '../components/Button';
 import { DateField } from '../components/DatePicker';
 import { AppHeader } from '../components/AppHeader';
 import { useAppTheme } from '../constants/theme';
-import { calculatePayableFee, todayStr } from '../utils/feeCalculations';
+import { calculatePayableFee, formatMoney, todayStr } from '../utils/feeCalculations';
 import { collectFee, PaymentMethod, PaymentType } from '../features/payments/PaymentActions';
+import { useSettings } from '../hooks/useSettings';
 
 const PAYMENT_METHODS: PaymentMethod[] = ['cash', 'jazzcash', 'easypaisa'];
 const PAYMENT_TYPES: PaymentType[] = ['full', 'partial', 'advance'];
@@ -19,6 +20,7 @@ export default function CollectFeeScreen() {
   const { memberId } = useLocalSearchParams();
   const router = useRouter();
   const { colors, radius, spacing, shadow } = useAppTheme();
+  const { currency } = useSettings();
 
   const [member, setMember] = useState<any>(null);
   const [amountReceived, setAmountReceived] = useState('');
@@ -111,12 +113,12 @@ export default function CollectFeeScreen() {
 
         <View style={[styles.hintBox, { backgroundColor: `${colors.primary}12`, borderColor: `${colors.primary}30`, borderRadius: radius.md, marginBottom: spacing.lg }]}>
           <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '600' }}>
-            Monthly payable fee: PKR {Math.round(payableFee)}{'\n'}Expected for {monthsPaid || 0} month(s): PKR {Math.round(expected)}
-            {member.creditBalance !== 0 ? `\nCurrent ${member.creditBalance > 0 ? 'credit' : 'balance due'}: PKR ${Math.abs(member.creditBalance)}` : ''}
+            Monthly payable fee: {formatMoney(payableFee, currency)}{'\n'}Expected for {monthsPaid || 0} month(s): {formatMoney(expected, currency)}
+            {member.creditBalance !== 0 ? `\nCurrent ${member.creditBalance > 0 ? 'credit' : 'balance due'}: ${formatMoney(Math.abs(member.creditBalance), currency)}` : ''}
           </Text>
         </View>
 
-        <Input label="Amount Received (PKR)" keyboardType="numeric" value={amountReceived} onChangeText={setAmountReceived} />
+        <Input label={`Amount Received (${currency})`} keyboardType="numeric" value={amountReceived} onChangeText={setAmountReceived} />
 
         <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 }}>Months Paid</Text>
         <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm }}>

@@ -47,6 +47,8 @@ export function AppHeader({
               onPress={onBackPress ?? (() => router.back())}
               style={[styles.backButton, { backgroundColor: colors.surfaceContainerHigh, borderColor: colors.border }]}
               hitSlop={4}
+              accessibilityRole="button"
+              accessibilityLabel={backIcon === 'close' ? 'Close' : 'Go back'}
             >
               <MaterialIcons name={backIcon} size={20} color={colors.primary} />
             </TouchableOpacity>
@@ -70,6 +72,8 @@ export function AppHeader({
               onPress={() => router.push(addRoute as any)}
               style={[styles.addButton, { backgroundColor: accent, borderRadius: radius.xl }]}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={addButtonLabel}
             >
               <MaterialIcons name="add" size={18} color="#000" />
               <Text style={[styles.addButtonText, { color: '#000' }]}>{addButtonLabel}</Text>

@@ -9,7 +9,8 @@ import { useAppTheme } from '../../constants/theme';
 import { logActivity } from '../../db/activityLog';
 import { db, refreshDatabase, subscribeToRefresh } from '../../db/client';
 import { freezes, members, payments } from '../../db/schema';
-import { calculatePayableFee, todayStr } from '../../utils/feeCalculations';
+import { calculatePayableFee, formatMoney, todayStr } from '../../utils/feeCalculations';
+import { useSettings } from '../../hooks/useSettings';
 
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback } from 'react';
@@ -18,12 +19,14 @@ export default function MemberDetailScreen() {
   const { id } = useLocalSearchParams();
   const router = useRouter();
   const { colors, gradients, radius, spacing, shadow } = useAppTheme();
+  const { currency } = useSettings();
   const memberId = Number(id);
 
   const [memberData, setMemberData] = useState<any[]>([]);
   const [paymentsData, setPaymentsData] = useState<any[]>([]);
   const [freezesData, setFreezesData] = useState<any[]>([]);
   const [isImageModalVisible, setIsImageModalVisible] = useState(false);
+  const [photoLoadFailed, setPhotoLoadFailed] = useState(false);
 
   const fetchData = async () => {
     try {
@@ -33,6 +36,7 @@ export default function MemberDetailScreen() {
       setMemberData(m);
       setPaymentsData(p);
       setFreezesData(f);
+      setPhotoLoadFailed(false);
     } catch (error) {
       console.error(error);
     }
@@ -118,12 +122,16 @@ export default function MemberDetailScreen() {
             <TouchableOpacity
               onPress={() => router.push(`/edit-member?id=${memberId}`)}
               style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: `${colors.primary}15`, alignItems: 'center', justifyContent: 'center' }}
+              accessibilityRole="button"
+              accessibilityLabel="Edit member"
             >
               <MaterialIcons name="edit" size={18} color={colors.primary} />
             </TouchableOpacity>
             <TouchableOpacity
               onPress={handleArchiveToggle}
               style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: `${colors.danger}15`, alignItems: 'center', justifyContent: 'center' }}
+              accessibilityRole="button"
+              accessibilityLabel={member.isArchived ? 'Unarchive member' : 'Archive member'}
             >
               <MaterialIcons name={member.isArchived ? 'unarchive' : 'archive'} size={18} color={colors.danger} />
             </TouchableOpacity>
@@ -135,11 +143,11 @@ export default function MemberDetailScreen() {
         <View style={styles.profileHero}>
           <TouchableOpacity
             style={[styles.avatarWrap, { shadowColor: colors.primary }]}
-            onPress={() => member.photoUri && setIsImageModalVisible(true)}
-            disabled={!member.photoUri}
+            onPress={() => member.photoUri && !photoLoadFailed && setIsImageModalVisible(true)}
+            disabled={!member.photoUri || photoLoadFailed}
           >
-            {member.photoUri ? (
-              <Image source={{ uri: member.photoUri }} style={styles.avatar} />
+            {member.photoUri && !photoLoadFailed ? (
+              <Image source={{ uri: member.photoUri }} style={styles.avatar} onError={() => setPhotoLoadFailed(true)} />
             ) : (
               <LinearGradient colors={gradients.avatar as unknown as [string, string, ...string[]]} style={styles.avatar}>
                 <Text style={styles.avatarText}>{member.name.charAt(0).toUpperCase()}</Text>
@@ -186,12 +194,12 @@ export default function MemberDetailScreen() {
           </View>
           <View style={[styles.detailRow, { borderBottomColor: colors.border }]}>
             <Text style={{ color: colors.textSecondary }}>Monthly Fee</Text>
-            <Text style={[styles.detailVal, { color: colors.text }]}>PKR {member.monthlyFee}</Text>
+            <Text style={[styles.detailVal, { color: colors.text }]}>{formatMoney(member.monthlyFee, currency)}</Text>
           </View>
           {member.discountType !== 'none' && (
             <View style={[styles.detailRow, { borderBottomColor: colors.border }]}>
               <Text style={{ color: colors.textSecondary }}>Payable Fee (after discount)</Text>
-              <Text style={[styles.detailVal, { color: colors.primary }]}>PKR {Math.round(payableFee)}</Text>
+              <Text style={[styles.detailVal, { color: colors.primary }]}>{formatMoney(payableFee, currency)}</Text>
             </View>
           )}
           <View style={[styles.detailRow, { borderBottomColor: colors.border }]}>
@@ -201,7 +209,7 @@ export default function MemberDetailScreen() {
           {member.creditBalance > 0 && (
             <View style={[styles.detailRow, { borderBottomColor: colors.border }]}>
               <Text style={{ color: colors.textSecondary }}>Credit Balance</Text>
-              <Text style={[styles.detailVal, { color: colors.primary }]}>PKR {member.creditBalance}</Text>
+              <Text style={[styles.detailVal, { color: colors.primary }]}>{formatMoney(member.creditBalance, currency)}</Text>
             </View>
           )}
           {member.notes ? (
@@ -250,7 +258,7 @@ export default function MemberDetailScreen() {
                 <Text style={{ fontSize: 12, color: colors.textMuted }}>{p.paymentDate} · {p.paymentMethod}</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={{ fontWeight: '800', fontSize: 15, color: colors.text, marginBottom: 4 }}>PKR {p.amount}</Text>
+                <Text style={{ fontWeight: '800', fontSize: 15, color: colors.text, marginBottom: 4 }}>{formatMoney(p.amount, currency)}</Text>
                 <View style={[styles.feeBadge, { backgroundColor: `${colors.primary}20`, borderRadius: radius.sm }]}>
                   <Text style={[styles.feeBadgeText, { color: colors.primary }]}>{p.paymentType.toUpperCase()}</Text>
                 </View>
@@ -265,7 +273,12 @@ export default function MemberDetailScreen() {
         <View style={styles.modalOverlay}>
           <TouchableOpacity style={styles.modalCloseArea} onPress={() => setIsImageModalVisible(false)}>
             <View style={styles.modalContent}>
-              <TouchableOpacity style={styles.closeButton} onPress={() => setIsImageModalVisible(false)}>
+              <TouchableOpacity
+                style={styles.closeButton}
+                onPress={() => setIsImageModalVisible(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Close photo preview"
+              >
                 <MaterialIcons name="close" size={32} color="#FFFFFF" />
               </TouchableOpacity>
               {member?.photoUri && (

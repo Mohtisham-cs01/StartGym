@@ -1,7 +1,8 @@
-import { View, Text, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, RefreshControl, ActivityIndicator } from 'react-native';
 import { db, refreshDatabase, subscribeToRefresh } from '../../db/client';
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import { settings, members, payments, expenses, freezes } from '../../db/schema';
+import { members, payments, expenses, freezes } from '../../db/schema';
+import { useSettings } from '../../hooks/useSettings';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
@@ -29,11 +30,12 @@ export default function DashboardScreen() {
   const { colors, shadow } = useAppTheme();
   const [refreshing, setRefreshing] = useState(false);
 
+  const { currency } = useSettings();
   const [membersData, setMembersData] = useState<any[]>([]);
   const [freezesData, setFreezesData] = useState<any[]>([]);
   const [paymentsData, setPaymentsData] = useState<any[]>([]);
   const [expensesData, setExpensesData] = useState<any[]>([]);
-  const [currency, setCurrency] = useState('PKR');
+  const [loaded, setLoaded] = useState(false);
 
   const fetchData = async () => {
     try {
@@ -41,14 +43,14 @@ export default function DashboardScreen() {
       const fz = await db.select().from(freezes);
       const p = await db.select().from(payments);
       const e = await db.select().from(expenses);
-      const s = await db.select().from(settings).limit(1);
       setMembersData(m);
       setFreezesData(fz);
       setPaymentsData(p);
       setExpensesData(e);
-      if (s[0]) setCurrency(s[0].currency);
     } catch (error) {
       console.error(error);
+    } finally {
+      setLoaded(true);
     }
   };
 
@@ -147,6 +149,17 @@ export default function DashboardScreen() {
   }, [membersData, freezesData, paymentsData, expensesData, today]);
 
   const hasTrendData = dashboardStats.trend.income.some((v) => v > 0) || dashboardStats.trend.expenses.some((v) => v > 0);
+
+  if (!loaded) {
+    return (
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
+        <AppHeader title="Dashboard" subtitle="Here's your gym's performance overview" icon="dashboard" />
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -294,11 +307,7 @@ export default function DashboardScreen() {
                   onPress={() => router.push(`/member/${member.id}`)}
                   style={[styles.memberAvatar, { backgroundColor: 'transparent', borderWidth: 2, borderColor: colors.overdue }]}
                 >
-                  {member.photoUri ? (
-                    <Image source={{ uri: member.photoUri }} style={styles.memberAvatarImage} />
-                  ) : (
-                    <Text style={[styles.avatarText, { color: colors.text }]}>{member.name.charAt(0).toUpperCase()}</Text>
-                  )}
+                  <ReminderAvatar photoUri={member.photoUri} name={member.name} textColor={colors.text} />
                 </TouchableOpacity>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.memberName, { color: colors.text }]}>{member.name}</Text>
@@ -331,6 +340,16 @@ function MetricTile({ icon, label, value, color, iconColor, colors, shadow }: { 
       <Text style={[styles.metricLabel, { color: colors.textSecondary }]}>{label}</Text>
     </View>
   );
+}
+
+// Falls back to initials if photoUri is set but the file is missing/corrupt
+// (e.g. after a partial restore) instead of rendering a blank box.
+function ReminderAvatar({ photoUri, name, textColor }: { photoUri?: string | null; name: string; textColor: string }) {
+  const [failed, setFailed] = useState(false);
+  if (photoUri && !failed) {
+    return <Image source={{ uri: photoUri }} style={styles.memberAvatarImage} onError={() => setFailed(true)} />;
+  }
+  return <Text style={[styles.avatarText, { color: textColor }]}>{name.charAt(0).toUpperCase()}</Text>;
 }
 
 const styles = StyleSheet.create({
