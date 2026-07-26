@@ -16,6 +16,8 @@ import { useThemeStore } from '@/store/themeStore';
 import { AppLockGate } from '@/components/AppLockGate';
 import { AutoBackupCheck } from '@/components/AutoBackupCheck';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { DialogProvider } from '@/features/dialogs';
+import { initNotifications, resyncAllNotifications } from '@/features/notifications/NotificationService';
 
 export default function RootLayout() {
   return (
@@ -42,6 +44,19 @@ function RootLayoutInner() {
     }
   }, [success]);
 
+  // Deliberately NOT part of the seeding chain above and NOT awaited — this
+  // can trigger a native OS permission dialog (requestPermissionsAsync),
+  // which must never gate first paint. Blocking "Setting up LiftDesk..."
+  // on it previously made the app look permanently stuck if that system
+  // dialog didn't render visibly over the loading screen. Fire-and-forget
+  // once the app is already interactive instead.
+  useEffect(() => {
+    if (!success || isSeeding) return;
+    initNotifications()
+      .then(() => resyncAllNotifications())
+      .catch((e) => console.error('Notification init/resync failed:', e));
+  }, [success, isSeeding]);
+
   if (error) {
     return (
       <View style={[styles.center, { backgroundColor: colors.background }]}>
@@ -63,22 +78,24 @@ function RootLayoutInner() {
 
   return (
     <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
-      <AppLockGate>
-        <AutoBackupCheck />
-        <Stack>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="member/[id]" options={{ headerShown: false }} />
-          <Stack.Screen name="add-member" options={{ headerShown: false, presentation: 'modal' }} />
-          <Stack.Screen name="edit-member" options={{ headerShown: false, presentation: 'modal' }} />
-          <Stack.Screen name="add-expense" options={{ headerShown: false, presentation: 'modal' }} />
-          <Stack.Screen name="edit-expense" options={{ headerShown: false, presentation: 'modal' }} />
-          <Stack.Screen name="freeze-member" options={{ headerShown: false, presentation: 'modal' }} />
-          <Stack.Screen name="collect-fee" options={{ headerShown: false, presentation: 'modal' }} />
-          <Stack.Screen name="receipt/[id]" options={{ headerShown: false }} />
-          <Stack.Screen name="activity-log" options={{ headerShown: false }} />
-          <Stack.Screen name="manage-categories" options={{ headerShown: false }} />
-        </Stack>
-      </AppLockGate>
+      <DialogProvider>
+        <AppLockGate>
+          <AutoBackupCheck />
+          <Stack>
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="member/[id]" options={{ headerShown: false }} />
+            <Stack.Screen name="add-member" options={{ headerShown: false, presentation: 'modal' }} />
+            <Stack.Screen name="edit-member" options={{ headerShown: false, presentation: 'modal' }} />
+            <Stack.Screen name="add-expense" options={{ headerShown: false, presentation: 'modal' }} />
+            <Stack.Screen name="edit-expense" options={{ headerShown: false, presentation: 'modal' }} />
+            <Stack.Screen name="freeze-member" options={{ headerShown: false, presentation: 'modal' }} />
+            <Stack.Screen name="collect-fee" options={{ headerShown: false, presentation: 'modal' }} />
+            <Stack.Screen name="receipt/[id]" options={{ headerShown: false }} />
+            <Stack.Screen name="activity-log" options={{ headerShown: false }} />
+            <Stack.Screen name="manage-categories" options={{ headerShown: false }} />
+          </Stack>
+        </AppLockGate>
+      </DialogProvider>
       <StatusBar style="auto" />
     </ThemeProvider>
   );

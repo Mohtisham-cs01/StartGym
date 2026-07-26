@@ -1,0 +1,1 @@
+ALTER TABLE `payments` ADD `change_given` integer DEFAULT 0 NOT NULL;

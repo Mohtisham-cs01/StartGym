@@ -1,11 +1,12 @@
-import { View, Text, Switch, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
 import { useEffect, useState } from 'react';
 import { db } from '../../db/client';
 import { settings } from '../../db/schema';
 import { eq } from 'drizzle-orm';
+import { SettingSwitch } from '../../components/settings';
 import { useAppTheme } from '../../constants/theme';
 import { useThemeStore, ThemePreference } from '../../store/themeStore';
-import { syncFeeReminders, cancelAllReminders } from '../../utils/notifications';
+import { resyncAllNotifications, cancelAllNotifications } from '../notifications/NotificationService';
 
 const THEME_OPTIONS: { value: ThemePreference; label: string; icon: 'light-mode' | 'dark-mode' | 'brightness-auto' }[] = [
   { value: 'light', label: 'Light', icon: 'light-mode' },
@@ -43,9 +44,9 @@ export function PreferencesSettings() {
       await db.update(settings).set({ notificationEnabled: value }).where(eq(settings.id, settingsId));
     }
     if (value) {
-      await syncFeeReminders();
+      await resyncAllNotifications();
     } else {
-      await cancelAllReminders();
+      await cancelAllNotifications();
     }
   };
 
@@ -59,6 +60,9 @@ export function PreferencesSettings() {
             <TouchableOpacity
               key={opt.value}
               onPress={() => changeTheme(opt.value)}
+              accessibilityRole="button"
+              accessibilityLabel={`${opt.label} theme`}
+              accessibilityState={{ selected: active }}
               style={{
                 flex: 1, alignItems: 'center', paddingVertical: 12, gap: 4,
                 borderRadius: radius.md,
@@ -66,23 +70,18 @@ export function PreferencesSettings() {
                 borderWidth: 1, borderColor: active ? colors.primary : colors.border,
               }}
             >
-              <Text style={{ fontSize: 12, fontWeight: '700', color: active ? '#000' : colors.textSecondary }}>{opt.label}</Text>
+              <Text style={{ fontSize: 12, fontWeight: '700', color: active ? colors.onPrimary : colors.textSecondary }}>{opt.label}</Text>
             </TouchableOpacity>
           );
         })}
       </View>
 
-      <View style={[styles.row, { backgroundColor: colors.surfaceAlt, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border }]}>
-        <View style={{ flex: 1 }}>
-          <Text style={{ color: colors.text, fontWeight: '700', fontSize: 14 }}>Daily Due Reminder</Text>
-          <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 2 }}>Best-effort notification listing today&apos;s due members</Text>
-        </View>
-        <Switch value={notificationEnabled} onValueChange={toggleNotifications} trackColor={{ true: colors.primary }} />
-      </View>
+      <SettingSwitch
+        label="Overdue Fee Reminders"
+        subtitle="Best-effort notification 3+ days after a member's fee is overdue"
+        value={notificationEnabled}
+        onValueChange={toggleNotifications}
+      />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', padding: 14 },
-});

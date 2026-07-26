@@ -3,11 +3,13 @@ import { desc, eq } from 'drizzle-orm';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AppHeader } from '../../components/AppHeader';
 import { useAppTheme } from '../../constants/theme';
 import { logActivity } from '../../db/activityLog';
 import { db, refreshDatabase } from '../../db/client';
+import { dialogService } from '../../features/dialogs';
+import { cancelMemberNotification, rescheduleMemberNotification } from '../../features/notifications/NotificationService';
 import { freezes, members, payments } from '../../db/schema';
 import { calculatePayableFee, formatCurrency, todayStr } from '../../utils/feeCalculations';
 import { useSettings } from '../../hooks/useSettings';
@@ -44,32 +46,39 @@ export default function MemberDetailScreen() {
     setPhotoLoadFailed(false);
   }, [member?.photoUri]);
 
-  const handleArchiveToggle = () => {
+  const handleArchiveToggle = async () => {
     if (!member) return;
     const willArchive = !member.isArchived;
     const owesMoney = willArchive && isOverdue && payableFee - member.creditBalance > 0;
-    Alert.alert(
-      willArchive ? 'Archive Member' : 'Unarchive Member',
-      willArchive
-        ? `This hides the member from active lists and dashboard/report totals. Their payment history is kept — LiftDesk has no permanent delete.${owesMoney ? '\n\n⚠️ This member has an outstanding balance. It will stop appearing in Pending Balance while archived — unarchive them to collect it or see it in reports again.' : ''}`
+
+    const confirmed = await dialogService.confirm({
+      title: willArchive ? 'Archive Member' : 'Unarchive Member',
+      message: willArchive
+        ? `This hides the member from active lists and dashboard/report totals. Their payment history is kept — LiftDesk has no permanent delete.${owesMoney ? '\n\nThis member has an outstanding balance. It will stop appearing in Pending Balance while archived — unarchive them to collect it or see it in reports again.' : ''}`
         : 'This restores the member to active lists and report totals.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: willArchive ? 'Archive' : 'Unarchive',
-          style: willArchive ? 'destructive' : 'default',
-          onPress: async () => {
-            try {
-              await db.update(members).set({ isArchived: willArchive, updatedAt: new Date().toISOString() }).where(eq(members.id, memberId));
-              await logActivity(willArchive ? 'member_archived' : 'member_unarchived', `${member.name} ${willArchive ? 'archived' : 'unarchived'}`, 'member', memberId);
-              refreshDatabase();
-            } catch {
-              Alert.alert('Error', 'Failed to update member');
-            }
-          },
-        },
-      ]
-    );
+      confirmText: willArchive ? 'Archive' : 'Unarchive',
+      destructive: willArchive,
+    });
+    if (!confirmed) return;
+
+    try {
+      await db.update(members).set({ isArchived: willArchive, updatedAt: new Date().toISOString() }).where(eq(members.id, memberId));
+      await logActivity(willArchive ? 'member_archived' : 'member_unarchived', `${member.name} ${willArchive ? 'archived' : 'unarchived'}`, 'member', memberId);
+
+      // Archived members must never be notified; unarchiving makes them
+      // eligible again if they're genuinely overdue. Best-effort — never
+      // blocks the archive/unarchive itself from succeeding.
+      if (willArchive) {
+        cancelMemberNotification(memberId).catch((e) => console.error('Notification cancel failed:', e));
+      } else {
+        rescheduleMemberNotification({ id: member.id, name: member.name, dueDate: member.dueDate, status: member.status, isArchived: false })
+          .catch((e) => console.error('Notification reschedule failed:', e));
+      }
+
+      refreshDatabase();
+    } catch {
+      dialogService.error({ title: 'Error', message: 'Failed to update member.' });
+    }
   };
 
   if (!member) {

@@ -1,12 +1,13 @@
 import { View, Text, TouchableOpacity, StyleSheet, AppState, AppStateStatus } from 'react-native';
 import { useEffect, useRef, useState } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
+import { eq } from 'drizzle-orm';
 import { useAppTheme } from '../constants/theme';
 import { Input } from './Input';
 import { Button } from './Button';
 import { db } from '../db/client';
 import { settings } from '../db/schema';
-import { verifyPin, isBiometricAvailable, authenticateWithBiometrics } from '../features/security/lockStore';
+import { verifyPin, hasPin, isBiometricAvailable, authenticateWithBiometrics } from '../features/security/lockStore';
 
 export function AppLockGate({ children }: { children: React.ReactNode }) {
   const { colors, spacing } = useAppTheme();
@@ -31,6 +32,23 @@ export function AppLockGate({ children }: { children: React.ReactNode }) {
     (async () => {
       const rows = await db.select().from(settings).limit(1);
       const enabled = !!rows[0]?.pinEnabled;
+
+      // `pinEnabled` is a DB column (restored by backup/restore); the actual
+      // PIN hash lives in SecureStore, which is never included in a backup
+      // (see lockStore.ts). If a restore (or any other loss of SecureStore
+      // data) leaves this flag on with no real PIN behind it, showing the
+      // lock screen would lock the owner out of their own restored data
+      // with no way back in — so self-heal by turning the flag back off
+      // instead of ever locking on a PIN that can't be entered.
+      if (enabled && !(await hasPin())) {
+        if (rows[0]) {
+          await db.update(settings).set({ pinEnabled: false }).where(eq(settings.id, rows[0].id));
+        }
+        setPinEnabled(false);
+        setLocked(false);
+        return;
+      }
+
       setPinEnabled(enabled);
       setLocked(enabled);
       if (enabled) tryBiometric();

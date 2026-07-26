@@ -3,13 +3,14 @@ import { eq } from 'drizzle-orm';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { z } from 'zod';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
 import { useAppTheme } from '../../constants/theme';
 import { db } from '../../db/client';
 import { settings } from '../../db/schema';
+import { dialogService } from '../dialogs';
 
 const gymInfoSchema = z.object({
   gymName: z.string().min(1, 'Gym Name is required'),
@@ -75,7 +76,7 @@ export function GymInfoForm() {
         receiptPrefix: data.receiptPrefix,
       }).where(eq(settings.id, settingsId));
 
-      Alert.alert('✅ Gym Information Updated', 'Your gym details have been saved successfully.');
+      dialogService.success({ title: 'Gym Information Updated', message: 'Your gym details have been saved successfully.' });
       router.back();
     }
   };

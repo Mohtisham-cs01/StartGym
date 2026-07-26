@@ -1,4 +1,4 @@
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { useLocalSearchParams, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { db } from '../../db/client';
@@ -7,6 +7,7 @@ import { eq } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../../constants/theme';
 import { AppHeader } from '../../components/AppHeader';
+import { dialogService } from '../../features/dialogs';
 import { formatCurrency, monthsCoveredLabel } from '../../utils/feeCalculations';
 import { shareReceiptPdf, printReceipt, ReceiptSize, ReceiptData } from '../../utils/receiptPdf';
 
@@ -42,6 +43,7 @@ export default function ReceiptScreen() {
     receiptNumber: payment.receiptNumber,
     memberName: payment.memberNameAtPayment,
     amount: payment.amount,
+    changeGiven: payment.changeGiven,
     monthsPaid: payment.monthsPaid,
     coveredFrom: payment.coveredFrom,
     paymentMethod: payment.paymentMethod,
@@ -59,7 +61,7 @@ export default function ReceiptScreen() {
     try {
       await fn();
     } catch (error) {
-      Alert.alert('Error', error instanceof Error ? error.message : 'Something went wrong');
+      dialogService.error({ title: 'Error', message: error instanceof Error ? error.message : 'Something went wrong.' });
     } finally {
       setBusy(false);
     }
@@ -77,6 +79,9 @@ export default function ReceiptScreen() {
           <ReceiptRow label="Receipt No." value={payment.receiptNumber} colors={colors} />
           <ReceiptRow label="Member" value={payment.memberNameAtPayment} colors={colors} />
           <ReceiptRow label="Received" value={formatCurrency(payment.amount, gym.currency)} colors={colors} />
+          {payment.changeGiven > 0 && (
+            <ReceiptRow label="Change Returned" value={formatCurrency(payment.changeGiven, gym.currency)} colors={colors} />
+          )}
           <ReceiptRow label="For" value={period} colors={colors} />
           <ReceiptRow label="Payment" value={payment.paymentMethod} colors={colors} />
           <ReceiptRow label="Type" value={payment.paymentType} colors={colors} />

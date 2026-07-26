@@ -1,103 +1,100 @@
-import { View, Text, TouchableOpacity, Alert, ActivityIndicator, StyleSheet, Modal, FlatList } from 'react-native';
-import { useEffect, useRef, useState } from 'react';
 import { MaterialIcons } from '@expo/vector-icons';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, FlatList, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useAppTheme } from '../../constants/theme';
+import type { AppTheme } from '../../constants/theme';
 import { db } from '../../db/client';
 import { settings } from '../../db/schema';
-import { useGoogleAuth, getAccessToken, isGoogleDriveSupported } from './googleAuth';
-import { shareBackupLocally, backupToDrive } from './backup';
-import { pickBackupFile, applyRestoredBackup, listDriveBackups, downloadDriveBackup, RestoreReconnectError } from './restore';
-import { DriveAuthError, DriveBackupFile } from './driveApi';
+import { dialogService } from '../dialogs';
+import * as BackupService from './BackupService';
+import * as GoogleAuthService from './GoogleAuthService';
+import * as RestoreService from './RestoreService';
+import { GoogleAuthError } from './GoogleAuthService';
+import type { DriveBackupFile } from './GoogleDriveService';
 
-type PendingAction = 'backup' | 'restore' | null;
-type Busy = 'backup' | 'restore' | 'drive-backup' | 'drive-restore' | null;
+// Thin presentational layer only — every actual decision (whether a session
+// is valid, whether to update-in-place vs. create, what message to show for
+// which failure) lives in GoogleAuthService/BackupService/RestoreService.
+// This component just renders their state and calls their functions.
+type Busy = 'connect' | 'disconnect' | 'backup' | 'restore' | null;
 
 function friendlyError(e: unknown, fallback: string): string {
-  if (e instanceof Error) return e.message || fallback;
-  return fallback;
+  return e instanceof Error && e.message ? e.message : fallback;
+}
+
+const AUTO_BACKUP_INTERVAL_DAYS = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// "Today 8:42 PM" / "Yesterday 8:42 PM" / "12 Jul 2026" — matches how the
+// rest of the app formats recent-vs-older dates, more scannable than a full
+// timestamp for something checked often.
+function formatRelativeMoment(iso: string): string {
+  const date = new Date(iso);
+  const time = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const dayDiff = Math.round((startOfDay(new Date()) - startOfDay(date)) / DAY_MS);
+  if (dayDiff === 0) return `Today ${time}`;
+  if (dayDiff === 1) return `Yesterday ${time}`;
+  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function nextAutoBackupLabel(lastSyncedIso: string | null): string {
+  if (!lastSyncedIso) return 'Due now';
+  const dueAt = new Date(lastSyncedIso).getTime() + AUTO_BACKUP_INTERVAL_DAYS * DAY_MS;
+  const msRemaining = dueAt - Date.now();
+  if (msRemaining <= 0) return 'Due now';
+  const daysRemaining = Math.ceil(msRemaining / DAY_MS);
+  return `${daysRemaining} day${daysRemaining === 1 ? '' : 's'} remaining`;
 }
 
 export function BackupSettings() {
   const { colors, radius, spacing } = useAppTheme();
+  const [connected, setConnected] = useState<boolean | null>(null);
+  const [accountEmail, setAccountEmail] = useState<string | null>(null);
   const [lastSynced, setLastSynced] = useState<string | null>(null);
   const [busy, setBusy] = useState<Busy>(null);
   const [driveFiles, setDriveFiles] = useState<DriveBackupFile[] | null>(null);
-  const [driveAccessToken, setDriveAccessToken] = useState<string | null>(null);
-  const pendingAction = useRef<PendingAction>(null);
-  const hasRetried = useRef(false);
 
-  const [request, response, promptAsync] = useGoogleAuth();
-
-  useEffect(() => {
-    (async () => {
-      const rows = await db.select().from(settings).limit(1);
-      setLastSynced(rows[0]?.backupLastSyncedAt ?? null);
-    })();
-  }, []);
-
-  useEffect(() => {
-    const accessToken = getAccessToken(response);
-    if (!accessToken || !pendingAction.current) return;
-
-    const action = pendingAction.current;
-    pendingAction.current = null;
-
-    if (action === 'backup') {
-      runDriveBackup(accessToken);
-    } else if (action === 'restore') {
-      runDriveList(accessToken);
-    }
-  }, [response]);
-
-  // Shared handling for an expired/revoked Google session: ask the user to
-  // sign in again and automatically retry the same action once. We only
-  // retry a single time to avoid looping if something else is wrong.
-  const handleAuthExpired = (retryAction: () => void) => {
-    setBusy(null);
-    if (hasRetried.current) {
-      hasRetried.current = false;
-      Alert.alert('Still Signed Out', 'Please try again — if this keeps happening, check your internet connection.');
-      return;
-    }
-    hasRetried.current = true;
-    Alert.alert('Session Expired', 'Your Google sign-in expired. Please sign in again to continue.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign In', onPress: retryAction },
-    ]);
+  const refreshStatus = async () => {
+    const isConnected = await GoogleAuthService.isConnected();
+    setConnected(isConnected);
+    setAccountEmail(isConnected ? (await GoogleAuthService.getAccountInfo()).email : null);
+    const rows = await db.select().from(settings).limit(1);
+    setLastSynced(rows[0]?.backupLastSyncedAt ?? null);
   };
 
-  const runDriveBackup = async (accessToken: string) => {
-    setBusy('drive-backup');
+  useEffect(() => {
+    refreshStatus();
+  }, []);
+
+  const onConnect = async () => {
+    setBusy('connect');
     try {
-      await backupToDrive(accessToken);
-      hasRetried.current = false;
-      const rows = await db.select().from(settings).limit(1);
-      setLastSynced(rows[0]?.backupLastSyncedAt ?? null);
-      Alert.alert('✅ Backed Up to Drive', 'Your database and photos were uploaded to Google Drive.');
+      await GoogleAuthService.connect();
+      await refreshStatus();
+      dialogService.success({ title: 'Connected', message: 'Google Drive is connected. Backups will now upload automatically.' });
     } catch (e) {
-      if (e instanceof DriveAuthError) {
-        handleAuthExpired(startDriveBackup);
-        return;
-      }
-      Alert.alert('Drive Backup Failed', friendlyError(e, 'Something went wrong while uploading to Google Drive.'));
+      dialogService.error({ title: 'Connection Failed', message: friendlyError(e, 'Something went wrong while connecting to Google.') });
     } finally {
       setBusy(null);
     }
   };
 
-  const runDriveList = async (accessToken: string) => {
-    setBusy('drive-restore');
+  const onDisconnect = async () => {
+    const confirmed = await dialogService.confirm({
+      title: 'Disconnect Google Drive',
+      message: "You'll need to sign in again to back up or restore from Google Drive.",
+      confirmText: 'Disconnect',
+      destructive: true,
+    });
+    if (!confirmed) return;
+
+    setBusy('disconnect');
     try {
-      const files = await listDriveBackups(accessToken);
-      hasRetried.current = false;
-      setDriveAccessToken(accessToken);
-      setDriveFiles(files);
+      await GoogleAuthService.disconnect();
+      await refreshStatus();
     } catch (e) {
-      if (e instanceof DriveAuthError) {
-        handleAuthExpired(startDriveRestore);
-        return;
-      }
-      Alert.alert('Could Not List Backups', friendlyError(e, 'Something went wrong while reaching Google Drive.'));
+      dialogService.error({ title: 'Error', message: friendlyError(e, 'Something went wrong while disconnecting.') });
     } finally {
       setBusy(null);
     }
@@ -106,121 +103,123 @@ export function BackupSettings() {
   const onBackupNow = async () => {
     setBusy('backup');
     try {
-      await shareBackupLocally();
-      const rows = await db.select().from(settings).limit(1);
-      setLastSynced(rows[0]?.backupLastSyncedAt ?? null);
-      Alert.alert('✅ Backup Created', 'Your database and photos were zipped. Choose where to save it in the share sheet (e.g. Google Drive).');
-    } catch (e) {
-      Alert.alert('Backup Failed', friendlyError(e, 'Something went wrong while creating the backup.'));
+      await BackupService.backupToDrive({ interactive: true });
+      await refreshStatus();
     } finally {
       setBusy(null);
     }
   };
 
-  const onRestore = async () => {
-    const uri = await pickBackupFile();
-    if (!uri) return;
-    confirmAndRestore(uri, 'restore');
-  };
-
-  const confirmAndRestore = (uri: string, busyKey: Busy) => {
-    Alert.alert(
-      'Restore Backup',
-      'Current Data Replace hoga — this will overwrite all members, payments, and expenses currently on this device. Continue?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Yes, Replace', style: 'destructive', onPress: async () => {
-            setBusy(busyKey);
-            try {
-              await applyRestoredBackup(uri);
-              Alert.alert('Restore Complete', 'Your data has been restored.');
-            } catch (e) {
-              if (e instanceof RestoreReconnectError) {
-                Alert.alert('Restore Complete', `Your data was restored, but LiftDesk couldn't refresh automatically (${friendlyError(e, 'unknown error')}). Please close and reopen the app.`);
-                return;
-              }
-              Alert.alert('Restore Failed', friendlyError(e, 'Something went wrong while restoring the backup.'));
-            } finally {
-              setBusy(null);
-            }
-          },
-        },
-      ]
-    );
-  };
-
-  const onSelectDriveFile = async (file: DriveBackupFile) => {
-    if (!driveAccessToken) return;
-    setDriveFiles(null);
-    setBusy('drive-restore');
+  const onBackupLocally = async () => {
+    setBusy('backup');
     try {
-      const localUri = await downloadDriveBackup(driveAccessToken, file.id);
-      hasRetried.current = false;
+      await BackupService.shareBackupLocally();
+      await refreshStatus();
+    } finally {
       setBusy(null);
-      confirmAndRestore(localUri, 'drive-restore');
-    } catch (e) {
-      setBusy(null);
-      if (e instanceof DriveAuthError) {
-        handleAuthExpired(startDriveRestore);
-        return;
-      }
-      Alert.alert('Download Failed', friendlyError(e, 'Something went wrong while downloading the backup.'));
     }
   };
 
-  const startDriveBackup = () => {
-    pendingAction.current = 'backup';
-    promptAsync();
+  const onRestoreFromDrive = async () => {
+    setBusy('restore');
+    try {
+      const files = await RestoreService.listDriveBackups();
+      setDriveFiles(files);
+    } catch (e) {
+      if (e instanceof GoogleAuthError) {
+        const reconnect = await dialogService.confirm({
+          title: 'Session Expired',
+          message: 'Your Google sign-in expired. Reconnect to see your backups?',
+          confirmText: 'Reconnect',
+        });
+        if (reconnect) {
+          try {
+            await GoogleAuthService.connect();
+            await refreshStatus();
+            const files = await RestoreService.listDriveBackups();
+            setDriveFiles(files);
+          } catch (connectError) {
+            dialogService.error({ title: 'Connection Failed', message: friendlyError(connectError, 'Could not connect to Google.') });
+          }
+        }
+      } else {
+        dialogService.error({ title: 'Could Not List Backups', message: friendlyError(e, 'Something went wrong while reaching Google Drive.') });
+      }
+    } finally {
+      setBusy(null);
+    }
   };
 
-  const startDriveRestore = () => {
-    pendingAction.current = 'restore';
-    promptAsync();
+  const onSelectDriveFile = async (file: DriveBackupFile) => {
+    setDriveFiles(null);
+    setBusy('restore');
+    try {
+      await RestoreService.restoreFromDrive(file);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const onRestoreFromFile = async () => {
+    setBusy('restore');
+    try {
+      await RestoreService.restoreFromLocalFile();
+    } finally {
+      setBusy(null);
+    }
   };
 
   const anyBusy = busy !== null;
 
   return (
     <View style={{ gap: spacing.sm }}>
-      {lastSynced && (
+      {lastSynced && !connected && (
         <Text style={{ fontSize: 11, color: colors.textMuted, marginBottom: 4 }}>
           Last backup: {new Date(lastSynced).toLocaleString()}
         </Text>
       )}
 
-      <Row icon="cloud-upload" label="Backup Now (Save/Share File)" busy={busy === 'backup'} disabled={anyBusy} primary onPress={onBackupNow} colors={colors} radius={radius} />
-      <Row icon="cloud-download" label="Restore from File" busy={busy === 'restore'} disabled={anyBusy} onPress={onRestore} colors={colors} radius={radius} />
-
-      <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
-      {isGoogleDriveSupported ? (
+      {/* Google Drive status */}
+      {GoogleAuthService.isGoogleDriveSupported ? (
         <>
-          <Row
-            icon="backup"
-            label="Backup to Google Drive"
-            busy={busy === 'drive-backup'}
-            disabled={anyBusy || !request}
-            primary
-            onPress={startDriveBackup}
-            colors={colors}
-            radius={radius}
-          />
-          <Row
-            icon="restore"
-            label="Restore from Google Drive"
-            busy={busy === 'drive-restore'}
-            disabled={anyBusy || !request}
-            onPress={startDriveRestore}
-            colors={colors}
-            radius={radius}
-          />
+          <View style={[styles.statusRow, { backgroundColor: colors.surfaceContainerLow, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border }]}>
+            <MaterialIcons
+              name={connected ? 'cloud-done' : 'cloud-off'}
+              size={20}
+              color={connected ? colors.success : colors.textMuted}
+            />
+            <Text style={{ color: connected ? colors.success : colors.textMuted, fontWeight: '700', fontSize: 13 }}>
+              {connected === null ? 'Checking…' : connected ? 'Connected to Google Drive' : 'Not Connected'}
+            </Text>
+          </View>
+
+          {connected === false && (
+            <Row icon="link" label="Connect Google Drive" busy={busy === 'connect'} disabled={anyBusy} primary onPress={onConnect} colors={colors} radius={radius} />
+          )}
+
+          {connected === true && (
+            <>
+              <View style={[styles.detailsCard, { backgroundColor: colors.surfaceContainerLow, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border }]}>
+                {accountEmail && <DetailRow label="Account" value={accountEmail} colors={colors} />}
+                <DetailRow label="Last Backup" value={lastSynced ? formatRelativeMoment(lastSynced) : 'Never'} colors={colors} />
+                <DetailRow label="Next Auto Backup" value={nextAutoBackupLabel(lastSynced)} colors={colors} last />
+              </View>
+              <Row icon="backup" label="Backup Now" busy={busy === 'backup'} disabled={anyBusy} primary onPress={onBackupNow} colors={colors} radius={radius} />
+              <Row icon="restore" label="Restore Backup" busy={busy === 'restore'} disabled={anyBusy} onPress={onRestoreFromDrive} colors={colors} radius={radius} />
+              <Row icon="link-off" label="Disconnect Google Drive" busy={busy === 'disconnect'} disabled={anyBusy} onPress={onDisconnect} colors={colors} radius={radius} />
+            </>
+          )}
+
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
         </>
       ) : (
         <Text style={{ fontSize: 12, color: colors.textMuted, textAlign: 'center', paddingVertical: 4 }}>
-          Google Drive backup is available on Android for now — use &quot;Backup Now&quot; above to save/share a file on this device.
+          Google Drive backup is available on Android for now — use the options below to save/share a file on this device.
         </Text>
       )}
+
+      <Row icon="ios-share" label="Backup Now (Save/Share File)" busy={busy === 'backup'} disabled={anyBusy} onPress={onBackupLocally} colors={colors} radius={radius} />
+      <Row icon="folder-open" label="Restore from File" busy={busy === 'restore'} disabled={anyBusy} onPress={onRestoreFromFile} colors={colors} radius={radius} />
 
       <Modal visible={!!driveFiles} transparent animationType="slide" onRequestClose={() => setDriveFiles(null)}>
         <View style={styles.modalOverlay}>
@@ -262,7 +261,8 @@ export function BackupSettings() {
 function Row({
   icon, label, busy, disabled, primary, onPress, colors, radius,
 }: {
-  icon: any; label: string; busy: boolean; disabled: boolean; primary?: boolean; onPress: () => void; colors: any; radius: any;
+  icon: keyof typeof MaterialIcons.glyphMap; label: string; busy: boolean; disabled: boolean; primary?: boolean; onPress: () => void;
+  colors: AppTheme['colors']; radius: AppTheme['radius'];
 }) {
   return (
     <TouchableOpacity
@@ -275,17 +275,29 @@ function Row({
       ]}
     >
       {busy ? (
-        <ActivityIndicator size="small" color={primary ? '#000' : colors.primary} />
+        <ActivityIndicator size="small" color={primary ? colors.onPrimary : colors.primary} />
       ) : (
-        <MaterialIcons name={icon} size={18} color={primary ? '#000' : colors.primary} />
+        <MaterialIcons name={icon} size={18} color={primary ? colors.onPrimary : colors.primary} />
       )}
-      <Text style={{ color: primary ? '#000' : colors.text, fontWeight: '700', fontSize: 14 }}>{label}</Text>
+      <Text style={{ color: primary ? colors.onPrimary : colors.text, fontWeight: '700', fontSize: 14 }}>{label}</Text>
     </TouchableOpacity>
+  );
+}
+
+function DetailRow({ label, value, colors, last }: { label: string; value: string; colors: AppTheme['colors']; last?: boolean }) {
+  return (
+    <View style={[styles.detailRow, !last && { borderBottomWidth: 1, borderBottomColor: colors.border }]}>
+      <Text style={{ color: colors.textMuted, fontSize: 12 }}>{label}</Text>
+      <Text style={{ color: colors.text, fontSize: 12, fontWeight: '700' }} numberOfLines={1}>{value}</Text>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 14, justifyContent: 'center' },
+  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, marginBottom: 4 },
+  detailsCard: { paddingHorizontal: 14, marginBottom: 4 },
+  detailRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10 },
   divider: { height: 1, marginVertical: 4 },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
   modalSheet: { maxHeight: '70%' },

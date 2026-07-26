@@ -1,6 +1,7 @@
-import { Alert, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
+import { dialogService } from '../features/dialogs';
 
 const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
   mediaTypes: ['images'],
@@ -24,10 +25,10 @@ async function persistPhoto(tempUri: string): Promise<string> {
 async function launchCamera(): Promise<string | null> {
   const { status } = await ImagePicker.requestCameraPermissionsAsync();
   if (status !== 'granted') {
-    Alert.alert(
-      'Camera Permission Needed',
-      'Please enable camera access for LiftDesk in your device settings to take a photo.'
-    );
+    await dialogService.alert({
+      title: 'Camera Permission Needed',
+      message: 'Please enable camera access for LiftDesk in your device settings to take a photo.',
+    });
     return null;
   }
   const result = await ImagePicker.launchCameraAsync(PICKER_OPTIONS);
@@ -37,10 +38,10 @@ async function launchCamera(): Promise<string | null> {
 async function launchGallery(): Promise<string | null> {
   const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (status !== 'granted') {
-    Alert.alert(
-      'Photo Library Permission Needed',
-      'Please enable photo library access for LiftDesk in your device settings to choose a photo.'
-    );
+    await dialogService.alert({
+      title: 'Photo Library Permission Needed',
+      message: 'Please enable photo library access for LiftDesk in your device settings to choose a photo.',
+    });
     return null;
   }
   const result = await ImagePicker.launchImageLibraryAsync(PICKER_OPTIONS);
@@ -54,10 +55,14 @@ export function pickMemberPhoto(): Promise<string | null> {
       launchGallery().then(resolve);
       return;
     }
-    Alert.alert('Add Photo', 'Choose a source', [
-      { text: 'Take Photo', onPress: () => launchCamera().then(resolve) },
-      { text: 'Choose from Library', onPress: () => launchGallery().then(resolve) },
-      { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
-    ]);
+    dialogService.custom({
+      title: 'Add Photo',
+      message: 'Choose a source',
+      buttons: [
+        { text: 'Take Photo', onPress: () => launchCamera().then(resolve) },
+        { text: 'Choose from Library', onPress: () => launchGallery().then(resolve) },
+        { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
+      ],
+    });
   });
 }

@@ -1,4 +1,4 @@
-import { View, Text, ScrollView, Alert, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Input } from '../components/Input';
@@ -6,6 +6,7 @@ import { Button } from '../components/Button';
 import { DateField } from '../components/DatePicker';
 import { AppHeader } from '../components/AppHeader';
 import { useAppTheme } from '../constants/theme';
+import { dialogService } from '../features/dialogs';
 import { createFreeze } from '../features/freezes/FreezeActions';
 import { addDays, todayStr } from '../utils/feeCalculations';
 
@@ -21,19 +22,27 @@ export default function FreezeMemberScreen() {
 
   const onSubmit = async () => {
     if (!startDate || !endDate) {
-      Alert.alert('Missing Dates', 'Please enter both start and end date (YYYY-MM-DD).');
+      dialogService.alert({ title: 'Missing Dates', message: 'Please enter both start and end date (YYYY-MM-DD).' });
       return;
     }
     if (endDate < startDate) {
-      Alert.alert('Invalid Range', 'End date must be after start date.');
+      dialogService.alert({ title: 'Invalid Range', message: 'End date must be after start date.' });
       return;
     }
+
+    const confirmed = await dialogService.confirm({
+      title: 'Freeze Membership',
+      message: `Freeze this membership from ${startDate} to ${endDate}? Their due date will shift forward by the same duration.`,
+      confirmText: 'Freeze',
+    });
+    if (!confirmed) return;
+
     setSubmitting(true);
     try {
       await createFreeze(Number(memberId), startDate, endDate, reason || null);
       router.back();
     } catch (error) {
-      Alert.alert('Failed to Freeze', error instanceof Error ? error.message : 'Unexpected error');
+      dialogService.error({ title: 'Failed to Freeze', message: error instanceof Error ? error.message : 'Please try again.' });
     } finally {
       setSubmitting(false);
     }

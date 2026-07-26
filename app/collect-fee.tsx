@@ -2,7 +2,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { eq } from 'drizzle-orm';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AppHeader } from '../components/AppHeader';
 import { Button } from '../components/Button';
 import { DateField } from '../components/DatePicker';
@@ -10,9 +10,10 @@ import { Input } from '../components/Input';
 import { useAppTheme } from '../constants/theme';
 import { db } from '../db/client';
 import { members } from '../db/schema';
+import { dialogService } from '../features/dialogs';
 import { collectFee, PaymentMethod } from '../features/payments/PaymentActions';
 import { useSettings } from '../hooks/useSettings';
-import { calculatePayableFee, formatCurrency, fromMinorUnits, planPayment, todayStr, toMinorUnits } from '../utils/feeCalculations';
+import { calculatePayableFee, formatCurrency, fromMinorUnits, planPayment, splitOverpayment, todayStr, toMinorUnits } from '../utils/feeCalculations';
 
 const PAYMENT_METHODS: PaymentMethod[] = ['cash', 'jazzcash', 'easypaisa'];
 
@@ -35,6 +36,7 @@ export default function CollectFeeScreen() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [overpaymentHandling, setOverpaymentHandling] = useState<'bank' | 'return'>('bank');
 
   useEffect(() => {
     (async () => {
@@ -67,18 +69,34 @@ export default function CollectFeeScreen() {
 
   const payableFee = calculatePayableFee(member.monthlyFee, member.discountType, member.discountValue);
   const amountMinor = toMinorUnits(Number(amountReceived) || 0);
+
+  // Whether this amount overshoots what's needed to clear the current due
+  // month — only then does the bank-vs-return choice actually matter.
+  const { appliedAmount, changeAmount } = splitOverpayment(member.creditBalance, amountMinor, payableFee, member.dueDate);
+  const isOverpayment = changeAmount > 0;
+  const effectiveAmount = isOverpayment && overpaymentHandling === 'return' ? appliedAmount : amountMinor;
+
   // Live preview — uses the exact same function collectFee() itself calls,
   // so what the owner sees here is guaranteed to match what gets recorded.
-  const plan = planPayment(member.creditBalance, amountMinor, payableFee, member.dueDate);
+  const plan = planPayment(member.creditBalance, effectiveAmount, payableFee, member.dueDate);
   const monthsCovered = plan.netMonthsAdvanced;
   const stillOwed = monthsCovered === 0 ? Math.max(0, payableFee - plan.newCreditBalance) : 0;
+  const showingChange = isOverpayment && overpaymentHandling === 'return';
 
   const onSubmit = async () => {
     const amount = Number(amountReceived);
     if (amount < 0 || Number.isNaN(amount)) {
-      Alert.alert('Invalid Amount', 'Enter the amount received.');
+      dialogService.alert({ title: 'Invalid Amount', message: 'Enter the amount received.' });
       return;
     }
+
+    const confirmed = await dialogService.confirm({
+      title: 'Confirm Payment',
+      message: `Collect ${formatCurrency(amountMinor, currency)} from ${member.name} via ${paymentMethod}?`,
+      confirmText: 'Collect Fee',
+    });
+    if (!confirmed) return;
+
     setSubmitting(true);
     try {
       const { paymentId } = await collectFee({
@@ -87,10 +105,11 @@ export default function CollectFeeScreen() {
         paymentDate,
         paymentMethod,
         notes: notes || null,
+        overpaymentHandling: isOverpayment ? overpaymentHandling : 'bank',
       });
       router.replace(`/receipt/${paymentId}` as any);
     } catch (error) {
-      Alert.alert('Failed to Collect Fee', error instanceof Error ? error.message : 'Unexpected error');
+      dialogService.error({ title: 'Failed to Collect Fee', message: error instanceof Error ? error.message : 'Please try again.' });
     } finally {
       setSubmitting(false);
     }
@@ -133,6 +152,21 @@ export default function CollectFeeScreen() {
           onChangeText={setAmountReceived}
         />
 
+        {/* Only shown when the entered amount overshoots what's owed for the
+            current month — lets the owner decide per-payment whether the
+            extra is banked toward future months or handed back as change. */}
+        {isOverpayment && (
+          <View style={{ marginBottom: spacing.lg }}>
+            <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 }}>
+              Extra {formatCurrency(changeAmount, currency)} beyond this month — what should happen to it?
+            </Text>
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              <Chip label="Bank as Credit" active={overpaymentHandling === 'bank'} onPress={() => setOverpaymentHandling('bank')} />
+              <Chip label="Return Change" active={overpaymentHandling === 'return'} onPress={() => setOverpaymentHandling('return')} />
+            </View>
+          </View>
+        )}
+
         {/* Always-visible live summary — the exact months/due-date/credit
             outcome of the amount currently entered, computed by the same
             rule collectFee() itself uses, so the owner knows the effect of
@@ -153,6 +187,9 @@ export default function CollectFeeScreen() {
           )}
           {monthsCovered === 0 && (
             <SummaryRow icon="error" color={colors.overdue} label={`Still Owes ${formatCurrency(stillOwed, currency)}`} />
+          )}
+          {showingChange && (
+            <SummaryRow icon="check-circle" color={colors.primary} label={`${formatCurrency(changeAmount, currency)} Change Returned`} />
           )}
           <SummaryRow icon="event" color={colors.primary} label={`Next Due: ${formatHumanDate(plan.newDueDate)}`} />
         </View>

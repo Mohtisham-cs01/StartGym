@@ -10,6 +10,8 @@ export interface ReceiptData {
   memberName: string;
   /** Integer minor units (paisa). */
   amount: number;
+  /** Integer minor units (paisa) — money handed back instead of banked, 0 if none. */
+  changeGiven?: number;
   monthsPaid: number;
   coveredFrom: string;
   paymentMethod: string;
@@ -48,6 +50,7 @@ export function buildReceiptHtml(data: ReceiptData, size: ReceiptSize = 'a4'): s
       ${row('Receipt No.', data.receiptNumber)}
       ${row('Member', data.memberName)}
       ${row('Received', formatCurrency(data.amount, data.currency))}
+      ${data.changeGiven ? row('Change Returned', formatCurrency(data.changeGiven, data.currency)) : ''}
       ${row('For', period)}
       ${row('Payment', data.paymentMethod)}
       ${row('Type', data.paymentType)}

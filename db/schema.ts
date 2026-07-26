@@ -70,6 +70,11 @@ export const payments = sqliteTable('payments', {
   // Due date as it stood before this payment — the start of the period this
   // payment covers, combined with monthsPaid for the receipt's "For" line.
   coveredFrom: text('covered_from').notNull(),
+  // Minor units. Money handed back to the member instead of being banked as
+  // credit (owner chose "Return Change" for an overpayment on Collect Fee).
+  // `amount` above is net revenue actually kept — this is purely informational
+  // so the receipt can show "Received X, Change Y" without parsing notes text.
+  changeGiven: integer('change_given').notNull().default(0),
   notes: text('notes'),
   // Snapshot fields — receipt values must never change even if member's
   // profile fee/discount/name is edited later.
@@ -122,6 +127,10 @@ export const settings = sqliteTable('settings', {
   lastReceiptNumber: integer('last_receipt_number').notNull().default(0),
   backupEnabled: integer('backup_enabled', { mode: 'boolean' }).notNull().default(false),
   backupLastSyncedAt: text('backup_last_synced_at'),
+  // Minor units. Prefilled into the Add Member form's Monthly Fee field so
+  // the owner isn't retyping the same number for every new member — still
+  // freely editable per member (e.g. a discounted or custom-rate member).
+  defaultMonthlyFee: integer('default_monthly_fee').notNull().default(0),
   // Actual PIN lives in expo-secure-store; this is only a UI flag.
   pinEnabled: integer('pin_enabled', { mode: 'boolean' }).notNull().default(false),
 });

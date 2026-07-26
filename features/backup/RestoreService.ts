@@ -6,8 +6,13 @@ import JSZip from 'jszip';
 import { db, reconnectDb, refreshDatabase } from '../../db/client';
 import migrations from '../../drizzle/migrations';
 import { PHOTOS_DIR } from '../../utils/imagePicker';
-import { listBackupFiles, downloadBackupFile } from './driveApi';
-import type { DriveBackupFile } from './driveApi';
+import { dialogService } from '../dialogs';
+import * as GoogleAuthService from './GoogleAuthService';
+import { GoogleAuthError } from './GoogleAuthService';
+import { downloadBackupFile, listBackupFiles } from './GoogleDriveService';
+import type { DriveBackupFile } from './GoogleDriveService';
+
+export type { DriveBackupFile };
 
 const DB_PATH = `${FileSystem.documentDirectory}SQLite/liftdesk-v2.db`;
 const VALIDATE_DB_FILENAME = 'liftdesk-restore-check.db';
@@ -20,8 +25,6 @@ const BASE64_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012345
 // otherwise pass the magic-header check and only fail later, after the
 // user's real database has already been overwritten.
 const EXPECTED_TABLES = ['members', 'payments', 'expenses', 'settings', 'freezes', 'expense_categories', 'activity_logs'];
-
-export type { DriveBackupFile };
 
 // Thrown only after the restored files are already safely written to disk —
 // the restore itself succeeded, but bringing the live connection up to date
@@ -94,35 +97,28 @@ export async function pickBackupFile(): Promise<string | null> {
   return result.assets[0].uri;
 }
 
-// Lists backups previously uploaded to Google Drive by this app.
-export async function listDriveBackups(accessToken: string): Promise<DriveBackupFile[]> {
+// Lists backups on Drive using the already-connected session. Throws
+// GoogleAuthError if not connected or the session has expired — callers
+// should catch this and prompt to reconnect (see restoreFromDrive below,
+// which already handles this for the common Settings-screen flow).
+export async function listDriveBackups(): Promise<DriveBackupFile[]> {
+  const accessToken = await GoogleAuthService.getAccessToken();
   return listBackupFiles(accessToken);
 }
 
-// Downloads a Drive backup to local storage so it can be restored.
-export async function downloadDriveBackup(accessToken: string, fileId: string): Promise<string> {
-  return downloadBackupFile(accessToken, fileId);
-}
-
 // Restores the database file and photos from a backup zip (local or
-// downloaded from Drive). Caller is responsible for confirming with the
-// user before calling this — it overwrites all current data.
-//
-// Everything that can fail (unzip, header check, table check, extracting
-// every photo) happens against temp files/locations BEFORE either the live
-// database or the live photos directory is touched, so an interruption
-// partway through (app killed, crash) leaves the current data untouched
-// rather than in a half-replaced state.
+// downloaded from Drive). Everything that can fail (unzip, header check,
+// table check, extracting every photo) happens against temp files/locations
+// BEFORE either the live database or the live photos directory is touched,
+// so an interruption partway through (app killed, crash) leaves the current
+// data untouched rather than in a half-replaced state.
 //
 // After the file is swapped in, this reconnects expo-sqlite to the new file
 // and re-runs any pending migrations immediately — a backup taken by an
-// older version of the app can restore a database that's behind on schema
-// (e.g. still storing money as float rupees instead of integer paisa), and
-// without this step every amount would silently read 100x too small under
-// the current code's assumptions until the user happened to fully kill and
-// reopen the app (simply backgrounding/foregrounding it does not reopen the
-// SQLite connection or re-run migrations).
-export async function applyRestoredBackup(zipUri: string): Promise<void> {
+// older version of the app can restore a database that's behind on schema,
+// and without this step every amount would silently read wrong until the
+// user happened to fully kill and reopen the app.
+async function applyRestoredBackup(zipUri: string): Promise<void> {
   const zipBase64 = await FileSystem.readAsStringAsync(zipUri, { encoding: FileSystem.EncodingType.Base64 });
   const zip = await JSZip.loadAsync(zipBase64, { base64: true });
 
@@ -136,9 +132,6 @@ export async function applyRestoredBackup(zipUri: string): Promise<void> {
   }
   await assertIsLiftDeskDatabase(dbBase64);
 
-  // Stage every photo into a scratch directory first — nothing under the
-  // live PHOTOS_DIR is touched until every photo has been written
-  // successfully.
   await FileSystem.deleteAsync(TEMP_PHOTOS_DIR, { idempotent: true });
   await FileSystem.makeDirectoryAsync(TEMP_PHOTOS_DIR, { intermediates: true });
 
@@ -152,21 +145,10 @@ export async function applyRestoredBackup(zipUri: string): Promise<void> {
     }
   }
 
-  // Both remaining steps are single filesystem calls (no per-item loop left
-  // to interrupt) — this is as close to atomic as expo-file-system allows.
   await FileSystem.writeAsStringAsync(DB_PATH, dbBase64, { encoding: FileSystem.EncodingType.Base64 });
   await FileSystem.deleteAsync(PHOTOS_DIR, { idempotent: true });
   await FileSystem.moveAsync({ from: TEMP_PHOTOS_DIR, to: PHOTOS_DIR });
 
-  // Reopen the SQLite connection against the file we just wrote (the old
-  // connection is still pointing at the pre-restore file's cached state),
-  // then bring it up to the current schema. Not logged via `logActivity`:
-  // that would run against the connection before it's been reconnected.
-  //
-  // The restored files are already safely on disk at this point — if
-  // reconnecting or migrating fails for some reason, that's a distinct,
-  // less severe problem than the restore itself failing, so it's reported
-  // separately (a manual app restart will finish the job).
   try {
     reconnectDb();
     await migrate(db, migrations);
@@ -175,5 +157,69 @@ export async function applyRestoredBackup(zipUri: string): Promise<void> {
     throw new RestoreReconnectError(
       error instanceof Error ? error.message : 'Could not refresh the app with the restored data.'
     );
+  }
+}
+
+// Shared confirm -> restore -> report flow for both entry points below, so
+// the confirmation wording and success/failure dialogs never drift between
+// "restore from file" and "restore from Drive".
+async function confirmAndRestore(zipUri: string): Promise<void> {
+  const confirmed = await dialogService.confirm({
+    title: 'Restore Backup',
+    message: 'This will overwrite all members, payments, and expenses currently on this device. Continue?',
+    confirmText: 'Yes, Replace',
+    destructive: true,
+  });
+  if (!confirmed) return;
+
+  try {
+    await applyRestoredBackup(zipUri);
+    dialogService.success({ title: 'Restore Complete', message: 'Your data has been restored.' });
+  } catch (e) {
+    if (e instanceof RestoreReconnectError) {
+      dialogService.alert({
+        title: 'Restore Complete',
+        message: `Your data was restored, but LiftDesk couldn't refresh automatically (${e.message || 'unknown error'}). Please close and reopen the app.`,
+      });
+      return;
+    }
+    dialogService.error({ title: 'Restore Failed', message: e instanceof Error ? e.message : 'Something went wrong while restoring the backup.' });
+  }
+}
+
+// Full "Restore from File" flow: pick, confirm, restore.
+export async function restoreFromLocalFile(): Promise<void> {
+  const uri = await pickBackupFile();
+  if (!uri) return;
+  await confirmAndRestore(uri);
+}
+
+// Full "Restore from Drive" flow for a file already listed via
+// listDriveBackups(): download using the saved session, confirm, restore.
+// If the session expired between listing and selecting, offers to
+// reconnect and retries automatically once.
+export async function restoreFromDrive(file: DriveBackupFile): Promise<void> {
+  try {
+    const accessToken = await GoogleAuthService.getAccessToken();
+    const localUri = await downloadBackupFile(accessToken, file.id);
+    await confirmAndRestore(localUri);
+  } catch (e) {
+    if (e instanceof GoogleAuthError) {
+      const reconnect = await dialogService.confirm({
+        title: 'Session Expired',
+        message: 'Your Google sign-in expired. Reconnect to download this backup?',
+        confirmText: 'Reconnect',
+      });
+      if (reconnect) {
+        try {
+          await GoogleAuthService.connect();
+          await restoreFromDrive(file);
+        } catch (connectError) {
+          dialogService.error({ title: 'Connection Failed', message: connectError instanceof Error ? connectError.message : 'Could not connect to Google.' });
+        }
+      }
+      return;
+    }
+    dialogService.error({ title: 'Download Failed', message: e instanceof Error ? e.message : 'Something went wrong while downloading the backup.' });
   }
 }

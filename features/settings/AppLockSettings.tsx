@@ -1,12 +1,13 @@
-import { View, Text, Switch, Alert, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { useEffect, useState } from 'react';
-import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../../constants/theme';
 import { Input } from '../../components/Input';
 import { Button } from '../../components/Button';
+import { SettingSwitch } from '../../components/settings';
 import { db } from '../../db/client';
 import { settings } from '../../db/schema';
 import { eq } from 'drizzle-orm';
+import { dialogService } from '../dialogs';
 import { setPin, removePin, isBiometricAvailable } from '../security/lockStore';
 
 export function AppLockSettings() {
@@ -38,26 +39,26 @@ export function AppLockSettings() {
   const onToggle = async (value: boolean) => {
     if (value) {
       setShowSetup(true);
-    } else {
-      Alert.alert('Disable App Lock', 'Remove the PIN and turn off app lock?', [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Disable', style: 'destructive', onPress: async () => {
-            await removePin();
-            await persistPinEnabled(false);
-          },
-        },
-      ]);
+      return;
     }
+    const confirmed = await dialogService.confirm({
+      title: 'Disable App Lock',
+      message: 'Remove the PIN and turn off app lock?',
+      confirmText: 'Disable',
+      destructive: true,
+    });
+    if (!confirmed) return;
+    await removePin();
+    await persistPinEnabled(false);
   };
 
   const saveNewPin = async () => {
     if (pin.length < 4) {
-      Alert.alert('PIN too short', 'Use at least 4 digits.');
+      dialogService.alert({ title: 'PIN Too Short', message: 'Use at least 4 digits.' });
       return;
     }
     if (pin !== confirmPin) {
-      Alert.alert('PIN mismatch', 'The PINs you entered do not match.');
+      dialogService.alert({ title: 'PIN Mismatch', message: 'The PINs you entered do not match.' });
       return;
     }
     await setPin(pin);
@@ -69,16 +70,13 @@ export function AppLockSettings() {
 
   return (
     <View style={{ marginBottom: spacing.xl }}>
-      <View style={[styles.row, { backgroundColor: colors.surfaceAlt, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-          <MaterialIcons name="pin" size={20} color={colors.primary} />
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.text, fontWeight: '700', fontSize: 14 }}>PIN Lock</Text>
-            <Text style={{ color: colors.textMuted, fontSize: 11 }}>Require a PIN to open the app</Text>
-          </View>
-        </View>
-        <Switch value={pinEnabled} onValueChange={onToggle} trackColor={{ true: colors.primary }} />
-      </View>
+      <SettingSwitch
+        icon="pin"
+        label="PIN Lock"
+        subtitle="Require a PIN to open the app"
+        value={pinEnabled}
+        onValueChange={onToggle}
+      />
 
       {biometricAvailable && pinEnabled && (
         <Text style={{ color: colors.textMuted, fontSize: 11, marginTop: 8, marginLeft: 4 }}>
@@ -106,6 +104,5 @@ export function AppLockSettings() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', padding: 14, justifyContent: 'space-between' },
   setupCard: {},
 });

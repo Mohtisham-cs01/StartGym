@@ -3,7 +3,8 @@ import { members, payments, settings } from '../../db/schema';
 import { eq } from 'drizzle-orm';
 import { generateReceiptNumberSync } from '../../db/idGenerators';
 import { logActivity } from '../../db/activityLog';
-import { calculatePayableFee, formatCurrency, planPayment, PaymentType } from '../../utils/feeCalculations';
+import { rescheduleMemberNotification } from '../notifications/NotificationService';
+import { calculatePayableFee, formatCurrency, planPayment, splitOverpayment, PaymentType } from '../../utils/feeCalculations';
 
 export type { PaymentType };
 export type PaymentMethod = 'cash' | 'jazzcash' | 'easypaisa';
@@ -15,6 +16,14 @@ export interface CollectFeeInput {
   paymentDate: string;
   paymentMethod: PaymentMethod;
   notes?: string | null;
+  /**
+   * How to handle money beyond what's needed to clear the current due
+   * month: 'bank' (default) keeps it as credit and advances the due date as
+   * many months as it covers; 'return' applies only what's needed for the
+   * current month and treats the rest as change handed back to the member
+   * (recorded in notes, not banked or counted toward future months).
+   */
+  overpaymentHandling?: 'bank' | 'return';
 }
 
 export interface CollectFeeResult {
@@ -22,6 +31,7 @@ export interface CollectFeeResult {
   receiptNumber: string;
   monthsCovered: number;
   paymentType: PaymentType;
+  changeReturned: number;
 }
 
 // Records a fee payment. The actual balance/due-date math lives in
@@ -38,7 +48,15 @@ export async function collectFee(input: CollectFeeInput): Promise<CollectFeeResu
   const payableFee = calculatePayableFee(member.monthlyFee, member.discountType as any, member.discountValue);
   if (payableFee <= 0) throw new Error('This member has no payable fee to collect (fully discounted).');
 
-  const plan = planPayment(member.creditBalance, input.amountReceived, payableFee, member.dueDate);
+  // "return" hands back anything beyond the current due month as change
+  // instead of banking it as credit — only the applied portion ever reaches
+  // planPayment, so the ledger/due-date effect is identical to a normal
+  // payment of exactly that (smaller) amount.
+  const { appliedAmount, changeAmount } = input.overpaymentHandling === 'return'
+    ? splitOverpayment(member.creditBalance, input.amountReceived, payableFee, member.dueDate)
+    : { appliedAmount: input.amountReceived, changeAmount: 0 };
+
+  const plan = planPayment(member.creditBalance, appliedAmount, payableFee, member.dueDate);
 
   if (plan.monthsCovered === 0 && plan.legacyShift === 0 && input.amountReceived === 0) {
     throw new Error('Existing credit is not enough to cover the monthly fee — enter an amount to collect.');
@@ -64,7 +82,10 @@ export async function collectFee(input: CollectFeeInput): Promise<CollectFeeResu
     const inserted = tx.insert(payments).values({
       memberId: input.memberId,
       receiptNumber: txReceiptNumber,
-      amount: input.amountReceived,
+      // Net revenue actually kept — when change is returned, the handed-back
+      // portion was never really the gym's income, so it's excluded here
+      // (see changeGiven) rather than inflating collected-revenue reports.
+      amount: appliedAmount,
       balanceBefore,
       balanceAfter,
       paymentType: plan.paymentType,
@@ -72,6 +93,7 @@ export async function collectFee(input: CollectFeeInput): Promise<CollectFeeResu
       paymentMethod: input.paymentMethod,
       paymentDate: input.paymentDate,
       coveredFrom: plan.baseDueDate,
+      changeGiven: changeAmount,
       notes: input.notes || null,
       memberNameAtPayment: member.name,
       feeAtPayment: member.monthlyFee,
@@ -88,8 +110,19 @@ export async function collectFee(input: CollectFeeInput): Promise<CollectFeeResu
 
   const settingsRows = await db.select().from(settings).limit(1);
   const currency = settingsRows[0]?.currency ?? 'PKR';
-  await logActivity('fee_collected', `${member.name} paid ${formatCurrency(input.amountReceived, currency)} (${receiptNumber})`, 'payment', paymentId);
+  const activityNote = changeAmount > 0
+    ? `${member.name} paid ${formatCurrency(input.amountReceived, currency)}, ${formatCurrency(changeAmount, currency)} change returned (${receiptNumber})`
+    : `${member.name} paid ${formatCurrency(input.amountReceived, currency)} (${receiptNumber})`;
+  await logActivity('fee_collected', activityNote, 'payment', paymentId);
+
+  // Best-effort: the payment has already committed successfully above, so a
+  // notification-scheduling failure here must never surface as a failed
+  // payment. This cancels the stale reminder tied to the old due date and
+  // schedules a fresh one 3+ days after the new one, if still applicable.
+  rescheduleMemberNotification({
+    id: member.id, name: member.name, dueDate: plan.newDueDate, status: member.status, isArchived: member.isArchived,
+  }).catch((e) => console.error('Notification reschedule failed:', e));
 
   refreshDatabase();
-  return { paymentId, receiptNumber, monthsCovered: plan.netMonthsAdvanced, paymentType: plan.paymentType };
+  return { paymentId, receiptNumber, monthsCovered: plan.netMonthsAdvanced, paymentType: plan.paymentType, changeReturned: changeAmount };
 }

@@ -2,11 +2,12 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { count, eq } from 'drizzle-orm';
 import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { AppHeader } from '../components/AppHeader';
 import { Input } from '../components/Input';
 import { useAppTheme } from '../constants/theme';
 import { db, refreshDatabase } from '../db/client';
+import { dialogService } from '../features/dialogs';
 import { expenseCategories, expenses } from '../db/schema';
 
 export default function ManageCategoriesScreen() {
@@ -36,7 +37,7 @@ export default function ManageCategoriesScreen() {
       await load();
       refreshDatabase();
     } catch {
-      Alert.alert('Rename Failed', 'A category with this name already exists.');
+      dialogService.error({ title: 'Rename Failed', message: 'A category with this name already exists.' });
     }
   };
 
@@ -49,7 +50,7 @@ export default function ManageCategoriesScreen() {
       await load();
       refreshDatabase();
     } catch {
-      Alert.alert('Add Failed', 'A category with this name already exists.');
+      dialogService.error({ title: 'Add Failed', message: 'A category with this name already exists.' });
     }
   };
 
@@ -57,19 +58,17 @@ export default function ManageCategoriesScreen() {
     const usageRows = await db.select({ value: count() }).from(expenses).where(eq(expenses.categoryId, id));
     const usage = usageRows[0]?.value ?? 0;
     if (usage > 0) {
-      Alert.alert('Category In Use', `"${name}" is used by ${usage} expense${usage > 1 ? 's' : ''} and can't be deleted. Rename it instead, or reassign those expenses first.`);
+      dialogService.alert({
+        title: 'Category In Use',
+        message: `"${name}" is used by ${usage} expense${usage > 1 ? 's' : ''} and can't be deleted. Rename it instead, or reassign those expenses first.`,
+      });
       return;
     }
-    Alert.alert('Delete Category', `Delete "${name}"?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete', style: 'destructive', onPress: async () => {
-          await db.delete(expenseCategories).where(eq(expenseCategories.id, id));
-          await load();
-          refreshDatabase();
-        },
-      },
-    ]);
+    const confirmed = await dialogService.confirmDelete({ title: 'Delete Category', itemName: `"${name}"` });
+    if (!confirmed) return;
+    await db.delete(expenseCategories).where(eq(expenseCategories.id, id));
+    await load();
+    refreshDatabase();
   };
 
   return (

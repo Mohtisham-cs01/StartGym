@@ -118,7 +118,7 @@ export function MemberList() {
       <TouchableOpacity
         onPress={() => setFilter(label)}
         style={{
-          paddingHorizontal: spacing.sm,
+          paddingHorizontal: spacing.md,
           paddingVertical: 8,
           borderRadius: radius.pill,
           backgroundColor: active ? colors.primary : colors.surfaceContainerLow,
@@ -135,14 +135,13 @@ export function MemberList() {
 
   return (
     <View className="flex-1" style={{ backgroundColor: colors.background }}>
-      <View style={{ paddingHorizontal: spacing.xl, paddingTop: spacing.lg, paddingBottom: spacing.md }}>
+      <View style={{ paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm }}>
         <View
           style={{
             backgroundColor: colors.surfaceContainerLow,
             borderRadius: radius.xl,
             paddingHorizontal: spacing.lg,
-            paddingVertical: spacing.md,
-            marginBottom: spacing.lg,
+            height: 50,
             borderWidth: 1,
             borderColor: colors.border,
             flexDirection: 'row',
@@ -150,9 +149,9 @@ export function MemberList() {
             ...shadow('#000', 0.04, 1),
           }}
         >
-          <MaterialIcons name="search" size={24} color={colors.primary} />
+          <MaterialIcons name="search" size={20} color={colors.primary} />
           <TextInput
-            style={{ flex: 1, marginLeft: spacing.md, color: colors.text, fontSize: 16 }}
+            style={{ flex: 1, marginLeft: spacing.sm, color: colors.text, fontSize: 15 }}
             placeholder="Search by name, phone, member ID, or receipt no..."
             placeholderTextColor={colors.textMuted}
             value={searchQuery}
@@ -168,8 +167,8 @@ export function MemberList() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          style={{ flexDirection: 'row' }}
-          contentContainerStyle={{ gap: spacing.sm }}
+          style={{ marginTop: spacing.md }}
+          contentContainerStyle={{ gap: spacing.xs, paddingRight: spacing.lg }}
         >
           <FilterChip label="All" />
           <FilterChip label="Active" />
@@ -179,6 +178,8 @@ export function MemberList() {
           <FilterChip label="Archived" />
         </ScrollView>
       </View>
+
+      <View style={{ height: 1, backgroundColor: colors.border, marginBottom: spacing.sm }} />
 
       {loading ? (
         <View className="flex-1 items-center justify-center py-10">

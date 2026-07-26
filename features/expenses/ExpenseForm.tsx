@@ -1,4 +1,4 @@
-import { View, ScrollView, Text, Alert, ActivityIndicator, TouchableOpacity, StyleSheet, Modal, FlatList } from 'react-native';
+import { View, ScrollView, Text, ActivityIndicator, TouchableOpacity, StyleSheet, Modal, FlatList } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -13,6 +13,7 @@ import { useState, useEffect } from 'react';
 import { eq } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../../constants/theme';
+import { dialogService } from '../dialogs';
 import { formatCurrency, fromMinorUnits, toMinorUnits } from '../../utils/feeCalculations';
 import { useSettings } from '../../hooks/useSettings';
 
@@ -94,7 +95,7 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
       setNewCategoryName('');
       setShowCategoryModal(false);
     } catch (e) {
-      Alert.alert('Category Exists', 'A category with this name already exists.');
+      dialogService.error({ title: 'Category Exists', message: 'A category with this name already exists.' });
     }
   };
 
@@ -124,22 +125,17 @@ export function ExpenseForm({ expenseId }: { expenseId?: number }) {
       router.back();
     } catch (error) {
       console.error(error);
-      Alert.alert('Failed to Save Expense', error instanceof Error ? error.message : 'An unexpected error occurred.');
+      dialogService.error({ title: 'Failed to Save Expense', message: error instanceof Error ? error.message : 'An unexpected error occurred.' });
     }
   };
 
-  const handleDelete = () => {
-    Alert.alert('Delete Expense', 'Are you sure?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: async () => {
-        if (expenseId) {
-          await db.delete(expenses).where(eq(expenses.id, expenseId));
-          await logActivity('expense_deleted', `Expense #${expenseId} deleted`, 'expense', expenseId);
-          refreshDatabase();
-          router.back();
-        }
-      }}
-    ]);
+  const handleDelete = async () => {
+    const confirmed = await dialogService.confirmDelete({ title: 'Delete Expense', message: 'Are you sure you want to delete this expense?' });
+    if (!confirmed || !expenseId) return;
+    await db.delete(expenses).where(eq(expenses.id, expenseId));
+    await logActivity('expense_deleted', `Expense #${expenseId} deleted`, 'expense', expenseId);
+    refreshDatabase();
+    router.back();
   };
 
   if (loading) {

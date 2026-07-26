@@ -3,9 +3,10 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { eq } from 'drizzle-orm';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { ActivityIndicator, Alert, Image, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { z } from 'zod';
 import { Button } from '../../components/Button';
 import { Input } from '../../components/Input';
@@ -13,6 +14,8 @@ import { useAppTheme } from '../../constants/theme';
 import { logActivity } from '../../db/activityLog';
 import { db, refreshDatabase } from '../../db/client';
 import { members } from '../../db/schema';
+import { dialogService } from '../dialogs';
+import { cancelMemberNotification, rescheduleMemberNotification } from '../notifications/NotificationService';
 import { fromMinorUnits, toMinorUnits } from '../../utils/feeCalculations';
 import type { DiscountType } from '../../utils/feeCalculations';
 import { pickMemberPhoto } from '../../utils/imagePicker';
@@ -34,10 +37,14 @@ type EditMemberFormData = z.infer<typeof editMemberSchema>;
 export function EditMemberForm({ memberId }: { memberId: number }) {
   const router = useRouter();
   const { colors, gradients, radius, spacing } = useAppTheme();
+  const insets = useSafeAreaInsets();
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [discountType, setDiscountType] = useState<DiscountType>('none');
   const [status, setStatus] = useState<'active' | 'inactive'>('active');
+  const [feeUnlocked, setFeeUnlocked] = useState(false);
+  const [memberMeta, setMemberMeta] = useState<{ dueDate: string; isArchived: boolean; status: string } | null>(null);
+  const scrollRef = useRef<ScrollView>(null);
 
   const { control, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<EditMemberFormData>({
     resolver: zodResolver(editMemberSchema),
@@ -62,8 +69,9 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
           setDiscountType(member.discountType as DiscountType);
           setStatus(member.status as 'active' | 'inactive');
           setPhotoUri(member.photoUri);
+          setMemberMeta({ dueDate: member.dueDate, isArchived: member.isArchived, status: member.status });
         } else {
-          Alert.alert('Error', 'Member not found');
+          dialogService.error({ title: 'Error', message: 'Member not found.' });
           router.back();
         }
       } catch (e) {
@@ -98,11 +106,24 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
         .where(eq(members.id, memberId));
 
       await logActivity('member_updated', `${data.name} updated`, 'member', memberId);
+
+      // Only status can flip a member's notification eligibility from this
+      // screen (fee/discount/name changes don't affect it). Best-effort —
+      // never blocks saving the member itself.
+      if (memberMeta && memberMeta.status !== status) {
+        if (status === 'inactive') {
+          cancelMemberNotification(memberId).catch((e) => console.error('Notification cancel failed:', e));
+        } else {
+          rescheduleMemberNotification({ id: memberId, name: data.name, dueDate: memberMeta.dueDate, status, isArchived: memberMeta.isArchived })
+            .catch((e) => console.error('Notification reschedule failed:', e));
+        }
+      }
+
       refreshDatabase();
       router.back();
     } catch (error) {
       console.error(error);
-      Alert.alert('Failed to Update Member', error instanceof Error ? error.message : 'An unexpected error occurred. Please try again.');
+      dialogService.error({ title: 'Failed to Update Member', message: error instanceof Error ? error.message : 'An unexpected error occurred. Please try again.' });
     }
   };
 
@@ -115,7 +136,18 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
   }
 
   return (
-    <ScrollView className="flex-1 p-4" style={{ backgroundColor: colors.background }} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+    >
+    <ScrollView
+      ref={scrollRef}
+      className="flex-1 p-4"
+      style={{ backgroundColor: colors.background }}
+      contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
+      keyboardShouldPersistTaps="handled"
+    >
       <View className="items-center mb-6">
         <TouchableOpacity
           onPress={pickImage}
@@ -132,6 +164,19 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
               <MaterialIcons name="add-a-photo" size={28} color="#FFFFFF" />
             </LinearGradient>
           )}
+        </TouchableOpacity>
+        {/* Camera badge sits on the photo itself so it's an obvious tap
+            target, instead of relying on the "Change Photo" label below. */}
+        <TouchableOpacity
+          onPress={pickImage}
+          style={{
+            position: 'absolute', top: 68, left: '50%', marginLeft: 20,
+            width: 32, height: 32, borderRadius: radius.pill,
+            backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center',
+            borderWidth: 2, borderColor: colors.background,
+          }}
+        >
+          <MaterialIcons name="edit" size={16} color="#000" />
         </TouchableOpacity>
         <Text style={{ color: colors.textSecondary, marginTop: spacing.sm, fontSize: 13 }}>Change Photo</Text>
       </View>
@@ -161,9 +206,25 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
       />
       <Controller control={control} name="monthlyFee"
         render={({ field: { onChange, value } }) => (
-          <Input label="Monthly Fee" placeholder="5000" keyboardType="numeric" value={value} onChangeText={onChange} error={errors.monthlyFee?.message} />
+          <Input
+            label="Monthly Fee"
+            placeholder="5000"
+            keyboardType="numeric"
+            value={value}
+            onChangeText={onChange}
+            error={errors.monthlyFee?.message}
+            editable={feeUnlocked}
+            style={!feeUnlocked ? { opacity: 0.6 } : undefined}
+          />
         )}
       />
+      {!feeUnlocked && (
+        <TouchableOpacity onPress={() => setFeeUnlocked(true)} style={{ marginTop: -10, marginBottom: 16 }}>
+          <Text style={{ fontSize: 12, color: colors.primary, fontWeight: '600' }}>
+            Fee is set from Settings for all members. Tap to override for this member only.
+          </Text>
+        </TouchableOpacity>
+      )}
 
       {/* Discount */}
       <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 }}>Discount</Text>
@@ -222,11 +283,19 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
 
       <Controller control={control} name="notes"
         render={({ field: { onChange, value } }) => (
-          <Input label="Notes (Optional)" value={value} onChangeText={onChange} multiline style={{ height: 90, paddingTop: 14 }} />
+          <Input
+            label="Notes (Optional)"
+            value={value}
+            onChangeText={onChange}
+            multiline
+            style={{ height: 90, paddingTop: 14 }}
+            onFocus={() => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 150)}
+          />
         )}
       />
 
       <Button title="Update Member" onPress={handleSubmit(onSubmit)} loading={isSubmitting} className="mt-6 mb-10" />
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }

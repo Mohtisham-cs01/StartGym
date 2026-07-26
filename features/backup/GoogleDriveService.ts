@@ -1,10 +1,14 @@
 import * as FileSystem from 'expo-file-system/legacy';
 
+// Pure Google Drive REST wrapper — knows nothing about auth (always takes a
+// ready-to-use access token from the caller, which should come from
+// GoogleAuthService.getAccessToken()) and nothing about what's inside the
+// file it's moving. BackupService/RestoreService are the only callers.
 const DRIVE_FILES_URL = 'https://www.googleapis.com/drive/v3/files';
 const DRIVE_UPLOAD_URL = 'https://www.googleapis.com/upload/drive/v3/files';
 
 // The app always keeps this one file up to date instead of creating a new
-// upload every time — see backupToDrive() in backup.ts.
+// upload every time — see BackupService.backupToDrive().
 export const BACKUP_FILENAME = 'liftdesk-backup.zip';
 
 export interface DriveBackupFile {
@@ -16,10 +20,12 @@ export interface DriveBackupFile {
 }
 
 // Thrown whenever Drive rejects a request with 401 — the access token
-// expired or was revoked. Callers should prompt the user to sign in again
-// rather than surface this as a generic failure.
+// expired or was revoked. Callers should treat this as "reconnect required"
+// rather than a generic failure (GoogleAuthService.getAccessToken() already
+// catches this at the refresh-token level; this covers the rarer case of an
+// access token being revoked mid-session, between one call and the next).
 export class DriveAuthError extends Error {
-  constructor(message = 'Your Google session has expired. Please sign in again.') {
+  constructor(message = 'Your Google session has expired. Please connect again.') {
     super(message);
     this.name = 'DriveAuthError';
   }
@@ -55,7 +61,7 @@ function buildMultipartBody(metadata: Record<string, unknown>, base64Data: strin
   );
 }
 
-// Finds a backup file by exact name (drive.file scope only ever sees files
+// Finds the backup file by exact name (drive.file scope only ever sees files
 // this app created, so there's no risk of colliding with the user's own files).
 export async function findBackupFile(accessToken: string, filename: string = BACKUP_FILENAME): Promise<DriveBackupFile | null> {
   const params = new URLSearchParams({
@@ -84,7 +90,9 @@ export async function createBackupFile(accessToken: string, localUri: string, fi
 }
 
 // Replaces the content of an existing Drive file in place — this is how
-// repeat backups avoid piling up duplicates.
+// repeat backups avoid piling up duplicates. Uploads and updates always go
+// through this pair (findBackupFile then create-or-update), never a raw
+// createBackupFile call on its own from outside this module.
 export async function updateBackupFile(accessToken: string, fileId: string, localUri: string): Promise<void> {
   const base64Data = await FileSystem.readAsStringAsync(localUri, { encoding: FileSystem.EncodingType.Base64 });
   const boundary = `liftdesk-${Date.now()}`;
@@ -95,6 +103,19 @@ export async function updateBackupFile(accessToken: string, fileId: string, loca
     headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
     body,
   });
+}
+
+// Uploads localUri as the single maintained backup file: updates the
+// existing Drive file in place if one exists, creates it otherwise. Never
+// produces a second file for the same filename — the one entry point
+// BackupService should use instead of calling find/create/update itself.
+export async function upsertBackupFile(accessToken: string, localUri: string, filename: string = BACKUP_FILENAME): Promise<void> {
+  const existing = await findBackupFile(accessToken, filename);
+  if (existing) {
+    await updateBackupFile(accessToken, existing.id, localUri);
+  } else {
+    await createBackupFile(accessToken, localUri, filename);
+  }
 }
 
 // Lists backup files this app created, newest first. Normally resolves to
@@ -121,4 +142,12 @@ export async function downloadBackupFile(accessToken: string, fileId: string): P
   if (result.status === 401) throw new DriveAuthError();
   if (result.status !== 200) throw new Error(`Failed to download backup from Drive (status ${result.status})`);
   return destUri;
+}
+
+// Deletes a backup file from Drive — not currently exposed in the Settings
+// UI (there's nothing to delete since the app only ever maintains one file
+// in place), kept as a service capability for completeness/future use
+// (e.g. a future "disconnect and remove cloud backup" option).
+export async function deleteBackupFile(accessToken: string, fileId: string): Promise<void> {
+  await driveRequest(accessToken, `${DRIVE_FILES_URL}/${fileId}`, { method: 'DELETE' });
 }

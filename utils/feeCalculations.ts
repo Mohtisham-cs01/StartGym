@@ -83,6 +83,21 @@ export interface PaymentPlan {
 // returned due-date movement (if any) came from this normalization rather
 // than the new payment itself.
 export function planPayment(creditBalance: number, amountReceived: number, payableFee: number, dueDate: string): PaymentPlan {
+  // A zero-or-negative payableFee (fully discounted member, or a form field
+  // that's simply empty/not typed into yet — e.g. Add Member's live preview
+  // renders before the fee is entered) would make both `while` loops below
+  // spin forever: `basePool -= payableFee` never changes basePool when
+  // payableFee is 0, so `basePool >= payableFee` stays true infinitely and
+  // hangs the JS thread. There's nothing meaningful to bank or advance
+  // without a real fee, so short-circuit to an inert result instead.
+  if (payableFee <= 0) {
+    const flatBalance = Math.max(0, creditBalance + amountReceived);
+    return {
+      monthsCovered: 0, netMonthsAdvanced: 0, newCreditBalance: flatBalance, newDueDate: dueDate,
+      paymentType: 'partial', legacyShift: 0, basePool: Math.max(0, creditBalance), baseDueDate: dueDate,
+    };
+  }
+
   let basePool = creditBalance;
   let legacyShift = 0;
   while (basePool < 0) { basePool += payableFee; legacyShift--; }
@@ -100,6 +115,24 @@ export function planPayment(creditBalance: number, amountReceived: number, payab
   const paymentType: PaymentType = monthsCovered === 0 ? 'partial' : monthsCovered === 1 ? 'full' : 'advance';
 
   return { monthsCovered, netMonthsAdvanced: legacyShift + monthsCovered, newCreditBalance, newDueDate, paymentType, legacyShift, basePool, baseDueDate };
+}
+
+// Splits a received amount into what's actually needed to clear the
+// member's current due month (after applying any existing banked credit)
+// vs. the surplus beyond that — used when the owner chooses to hand the
+// extra back as change rather than bank it toward future months. Always
+// returns changeAmount = 0 when the payment doesn't overshoot the current
+// due amount, so it's safe to call unconditionally.
+export function splitOverpayment(creditBalance: number, amountReceived: number, payableFee: number, dueDate: string): { appliedAmount: number; changeAmount: number } {
+  // No real fee to apply anything toward (see planPayment's guard) — the
+  // entire amount is surplus.
+  if (payableFee <= 0) return { appliedAmount: 0, changeAmount: Math.max(0, amountReceived) };
+
+  const basePlan = planPayment(creditBalance, 0, payableFee, dueDate);
+  const neededForCurrentDue = payableFee - basePlan.basePool;
+  const appliedAmount = Math.min(amountReceived, neededForCurrentDue);
+  const changeAmount = Math.max(0, amountReceived - appliedAmount);
+  return { appliedAmount, changeAmount };
 }
 
 export function addMonths(dateStr: string, months: number): string {

@@ -37,6 +37,14 @@ async function hashPin(pin: string, salt: string): Promise<string> {
   return Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, `${salt}:${pin}`);
 }
 
+// Deliberately checked before ever locking the app: `settings.pinEnabled` is
+// a normal DB column (restored by a backup/restore), but the actual PIN
+// hash+salt live in SecureStore (device Keystore), which is intentionally
+// NEVER included in a portable backup zip — shipping a PIN hash inside a
+// shareable file would let anyone who gets the zip brute-force a 4-8 digit
+// PIN offline. The unavoidable consequence is that `pinEnabled` and "a real
+// hash exists" can disagree after a restore; callers must treat that as
+// "no PIN", never as a permanent lockout.
 export async function hasPin(): Promise<boolean> {
   const hash = await SecureStore.getItemAsync(PIN_HASH_KEY);
   return !!hash;

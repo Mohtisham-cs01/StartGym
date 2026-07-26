@@ -16,7 +16,8 @@
       "icon": "./assets/images/loogo.png",
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.hmzahmza.LiftDesk"
+      "package": "com.hmzahmza.LiftDesk",
+      "softwareKeyboardLayoutMode": "resize"
     },
     "web": {
       "output": "single",
