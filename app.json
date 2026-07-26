@@ -55,7 +55,12 @@
           "faceIDPermission": "LiftDesk uses Face ID to unlock the app."
         }
       ],
-      "expo-web-browser"
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.345258094615-ak84h6e7rp80ragj1unvtnbiiae3u55u"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

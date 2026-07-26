@@ -1,7 +1,7 @@
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, Text, ActivityIndicator, StyleSheet, LogBox } from 'react-native';
 import '../global.css';
 import 'react-native-reanimated';
 import { useEffect, useState } from 'react';
@@ -18,6 +18,17 @@ import { AutoBackupCheck } from '@/components/AutoBackupCheck';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { DialogProvider } from '@/features/dialogs';
 import { initNotifications, resyncAllNotifications } from '@/features/notifications/NotificationService';
+
+// Expected, already-handled condition (see GoogleAuthService.ts): when the
+// @react-native-google-signin/google-signin native module isn't in the
+// running binary yet (Expo Go, or a build made before it was added), Metro
+// itself logs this exact message the instant the module is required —
+// before our own try/catch around that require() ever gets a chance to run.
+// isConnected()/getAccountInfo() already degrade gracefully (false/nulls)
+// once that require() throws, so this is pure log noise, not an unhandled
+// error — safe to suppress by exact message rather than hide LogBox
+// entirely, so any other genuine error still surfaces normally.
+LogBox.ignoreLogs(["TurboModuleRegistry.getEnforcing(...): 'RNGoogleSignin' could not be found"]);
 
 export default function RootLayout() {
   return (

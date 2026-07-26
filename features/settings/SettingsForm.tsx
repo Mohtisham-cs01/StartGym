@@ -4,9 +4,9 @@ import { ScrollView, Text } from 'react-native';
 
 import { SettingItem, SettingSection } from '../../components/settings';
 import { useAppTheme } from '../../constants/theme';
-import { dialogService } from '../dialogs';
 import { exportExpensesCsv, exportMembersCsv, exportPaymentsCsv } from '../../utils/exportCsv';
 import { BackupSettings } from '../backup/BackupSettings';
+import { dialogService } from '../dialogs';
 import { AppLockSettings } from './AppLockSettings';
 import { BulkFeeSettings } from './BulkFeeSettings';
 import { PreferencesSettings } from './PreferencesSettings';
@@ -32,6 +32,10 @@ export function SettingsForm() {
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
 
+      {/* Business Info */}
+      <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 0.8, color: colors.textSecondary, marginLeft: 4, marginBottom: spacing.sm, marginTop: spacing.xs }}>
+        BUSINESS
+      </Text>
       <SettingSection icon="storefront" title="Gym Information">
         <SettingItem
           icon="edit"
@@ -41,18 +45,30 @@ export function SettingsForm() {
         />
       </SettingSection>
 
+      {/* App Configuration */}
+      <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 0.8, color: colors.textSecondary, marginLeft: 4, marginBottom: spacing.sm, marginTop: spacing.md }}>
+        APP SETTINGS
+      </Text>
       <SettingSection icon="tune" title="Preferences">
         <PreferencesSettings />
-      </SettingSection>
-
-      <SettingSection icon="lock" title="App Lock">
-        <AppLockSettings />
       </SettingSection>
 
       <SettingSection icon="payments" title="Fee Management">
         <BulkFeeSettings />
       </SettingSection>
 
+      {/* Security */}
+      <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 0.8, color: colors.textSecondary, marginLeft: 4, marginBottom: spacing.sm, marginTop: spacing.md }}>
+        SECURITY
+      </Text>
+      <SettingSection icon="lock" title="App Lock">
+        <AppLockSettings />
+      </SettingSection>
+
+      {/* Data Management */}
+      <Text style={{ fontSize: 11, fontWeight: '800', letterSpacing: 0.8, color: colors.textSecondary, marginLeft: 4, marginBottom: spacing.sm, marginTop: spacing.md }}>
+        DATA MANAGEMENT
+      </Text>
       <SettingSection icon="backup" title="Backup & Restore">
         <BackupSettings />
       </SettingSection>
@@ -89,7 +105,7 @@ export function SettingsForm() {
         </Text>
       </SettingSection>
 
-      <Text style={{ fontSize: 11, color: colors.textMuted, textAlign: 'center', marginTop: spacing.sm }}>
+      <Text style={{ fontSize: 11, color: colors.textMuted, textAlign: 'center', marginTop: spacing.xl, marginBottom: spacing.sm }}>
         LiftDesk v1.0.0
       </Text>
     </ScrollView>

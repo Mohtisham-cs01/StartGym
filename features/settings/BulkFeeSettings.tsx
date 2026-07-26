@@ -3,12 +3,12 @@ import { eq } from 'drizzle-orm';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { useAppTheme } from '../../constants/theme';
+import { logActivity } from '../../db/activityLog';
 import { db, refreshDatabase } from '../../db/client';
 import { members, settings } from '../../db/schema';
-import { logActivity } from '../../db/activityLog';
-import { dialogService } from '../dialogs';
 import { useSettings } from '../../hooks/useSettings';
 import { fromMinorUnits, toMinorUnits } from '../../utils/feeCalculations';
+import { dialogService } from '../dialogs';
 
 // Two independent actions sharing one amount field:
 // - "Save as Default" only updates settings.defaultMonthlyFee, which the Add
@@ -119,18 +119,18 @@ export function BulkFeeSettings() {
           }}
         >
           {busy === 'save' ? <ActivityIndicator size="small" color={colors.onPrimary} /> : <MaterialIcons name="save" size={16} color={colors.onPrimary} />}
-          <Text style={{ color: colors.onPrimary, fontWeight: '800', fontSize: 12 }}>Save as Default</Text>
+          <Text style={{ color: colors.onPrimary, fontWeight: '800', fontSize: 12 }} numberOfLines={1}>Save as Default</Text>
         </TouchableOpacity>
         <TouchableOpacity
           disabled={busy !== null}
           onPress={applyToAll}
           style={{
-            flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12,
+            flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 8,
             borderRadius: radius.lg, backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border, opacity: busy !== null ? 0.6 : 1,
           }}
         >
           {busy === 'apply' ? <ActivityIndicator size="small" color={colors.primary} /> : <MaterialIcons name="done-all" size={16} color={colors.primary} />}
-          <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12 }}>Apply to All Members</Text>
+          <Text style={{ color: colors.text, fontWeight: '800', fontSize: 12, flexShrink: 1 }} numberOfLines={1}>Apply to All</Text>
         </TouchableOpacity>
       </View>
     </View>

@@ -7,9 +7,9 @@ import { ActivityIndicator, FlatList, Image, ListRenderItemInfo, RefreshControl,
 import { useAppTheme } from '../../constants/theme';
 import { db } from '../../db/client';
 import { freezes, members, payments } from '../../db/schema';
-import { calculatePayableFee, formatCurrency, todayStr } from '../../utils/feeCalculations';
-import { useSettings } from '../../hooks/useSettings';
 import { useLiveQuery } from '../../hooks/useLiveQuery';
+import { useSettings } from '../../hooks/useSettings';
+import { calculatePayableFee, formatCurrency, todayStr } from '../../utils/feeCalculations';
 
 type FilterType = 'All' | 'Active' | 'Inactive' | 'Overdue' | 'Frozen' | 'Archived';
 
