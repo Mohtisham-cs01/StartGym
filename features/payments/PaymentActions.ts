@@ -3,7 +3,8 @@ import { members, payments, settings } from '../../db/schema';
 import { eq } from 'drizzle-orm';
 import { generateReceiptNumberSync } from '../../db/idGenerators';
 import { logActivity } from '../../db/activityLog';
-import { rescheduleMemberNotification } from '../notifications/NotificationService';
+// Disabled for MVP - Reserved for Future Version: Notification reschedule after fee payment
+// import { rescheduleMemberNotification } from '../notifications/NotificationService';
 import { calculatePayableFee, formatCurrency, planPayment, splitOverpayment, PaymentType } from '../../utils/feeCalculations';
 
 export type { PaymentType };
@@ -48,15 +49,21 @@ export async function collectFee(input: CollectFeeInput): Promise<CollectFeeResu
   const payableFee = calculatePayableFee(member.monthlyFee, member.discountType as any, member.discountValue);
   if (payableFee <= 0) throw new Error('This member has no payable fee to collect (fully discounted).');
 
+  // If the member is paying late (paymentDate > dueDate), restart their
+  // billing cycle from the date they actually paid, forgiving any skipped
+  // months (standard local gym behavior). If they are paying early, keep
+  // the existing due date so they don't lose days.
+  const effectiveDueDate = input.paymentDate > member.dueDate ? input.paymentDate : member.dueDate;
+
   // "return" hands back anything beyond the current due month as change
   // instead of banking it as credit — only the applied portion ever reaches
   // planPayment, so the ledger/due-date effect is identical to a normal
   // payment of exactly that (smaller) amount.
   const { appliedAmount, changeAmount } = input.overpaymentHandling === 'return'
-    ? splitOverpayment(member.creditBalance, input.amountReceived, payableFee, member.dueDate)
+    ? splitOverpayment(member.creditBalance, input.amountReceived, payableFee, effectiveDueDate)
     : { appliedAmount: input.amountReceived, changeAmount: 0 };
 
-  const plan = planPayment(member.creditBalance, appliedAmount, payableFee, member.dueDate);
+  const plan = planPayment(member.creditBalance, appliedAmount, payableFee, effectiveDueDate);
 
   if (plan.monthsCovered === 0 && plan.legacyShift === 0 && input.amountReceived === 0) {
     throw new Error('Existing credit is not enough to cover the monthly fee — enter an amount to collect.');
@@ -115,13 +122,11 @@ export async function collectFee(input: CollectFeeInput): Promise<CollectFeeResu
     : `${member.name} paid ${formatCurrency(input.amountReceived, currency)} (${receiptNumber})`;
   await logActivity('fee_collected', activityNote, 'payment', paymentId);
 
-  // Best-effort: the payment has already committed successfully above, so a
-  // notification-scheduling failure here must never surface as a failed
-  // payment. This cancels the stale reminder tied to the old due date and
-  // schedules a fresh one 3+ days after the new one, if still applicable.
-  rescheduleMemberNotification({
-    id: member.id, name: member.name, dueDate: plan.newDueDate, status: member.status, isArchived: member.isArchived,
-  }).catch((e) => console.error('Notification reschedule failed:', e));
+  // Disabled for MVP - Reserved for Future Version: Notification reschedule after fee payment
+  // Best-effort: reschedule the overdue reminder to the new due date.
+  // rescheduleMemberNotification({
+  //   id: member.id, name: member.name, dueDate: plan.newDueDate, status: member.status, isArchived: member.isArchived,
+  // }).catch((e) => console.error('Notification reschedule failed:', e));
 
   refreshDatabase();
   return { paymentId, receiptNumber, monthsCovered: plan.netMonthsAdvanced, paymentType: plan.paymentType, changeReturned: changeAmount };

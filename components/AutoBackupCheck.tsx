@@ -36,8 +36,8 @@ export function AutoBackupCheck() {
           // (e.g. no internet), which should stay silent.
           if (!(await GoogleAuthService.isConnected())) {
             const reconnect = await dialogService.confirm({
-              title: 'Reconnect Google Drive',
-              message: 'Your Google session expired, so your scheduled backup could not run. Reconnect now?',
+              title: 'Disconnected',
+              message: 'Reconnect Google Drive?',
               confirmText: 'Reconnect',
             });
             if (reconnect) {

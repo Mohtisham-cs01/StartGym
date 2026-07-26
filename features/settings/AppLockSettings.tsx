@@ -42,10 +42,9 @@ export function AppLockSettings() {
       return;
     }
     const confirmed = await dialogService.confirm({
-      title: 'Disable App Lock',
-      message: 'Remove the PIN and turn off app lock?',
+      title: 'Disable Lock',
+      message: 'App will be unprotected.',
       confirmText: 'Disable',
-      destructive: true,
     });
     if (!confirmed) return;
     await removePin();

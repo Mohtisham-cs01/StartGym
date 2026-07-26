@@ -1,12 +1,14 @@
 import { View, Text, TouchableOpacity } from 'react-native';
-import { useEffect, useState } from 'react';
+import { useAppTheme } from '../../constants/theme';
+import { useThemeStore, ThemePreference } from '../../store/themeStore';
 import { db } from '../../db/client';
 import { settings } from '../../db/schema';
 import { eq } from 'drizzle-orm';
-import { SettingSwitch } from '../../components/settings';
-import { useAppTheme } from '../../constants/theme';
-import { useThemeStore, ThemePreference } from '../../store/themeStore';
-import { resyncAllNotifications, cancelAllNotifications } from '../notifications/NotificationService';
+
+// Disabled for MVP - Reserved for Future Version: Notification toggles
+// import { useEffect, useState } from 'react';
+// import { SettingSwitch } from '../../components/settings';
+// import { resyncAllNotifications, cancelAllNotifications } from '../notifications/NotificationService';
 
 const THEME_OPTIONS: { value: ThemePreference; label: string; icon: 'light-mode' | 'dark-mode' | 'brightness-auto' }[] = [
   { value: 'light', label: 'Light', icon: 'light-mode' },
@@ -18,37 +20,42 @@ export function PreferencesSettings() {
   const { colors, radius, spacing } = useAppTheme();
   const preference = useThemeStore((s) => s.preference);
   const setPreference = useThemeStore((s) => s.setPreference);
-  const [settingsId, setSettingsId] = useState<number | null>(null);
-  const [notificationEnabled, setNotificationEnabled] = useState(true);
 
-  useEffect(() => {
-    (async () => {
-      const rows = await db.select().from(settings).limit(1);
-      if (rows[0]) {
-        setSettingsId(rows[0].id);
-        setNotificationEnabled(rows[0].notificationEnabled);
-      }
-    })();
-  }, []);
+  // Disabled for MVP - Reserved for Future Version: notificationEnabled state & settingsId
+  // const [settingsId, setSettingsId] = useState<number | null>(null);
+  // const [notificationEnabled, setNotificationEnabled] = useState(true);
+
+  // Disabled for MVP - Reserved for Future Version: load settings for notification toggle
+  // useEffect(() => {
+  //   (async () => {
+  //     const rows = await db.select().from(settings).limit(1);
+  //     if (rows[0]) {
+  //       setSettingsId(rows[0].id);
+  //       setNotificationEnabled(rows[0].notificationEnabled);
+  //     }
+  //   })();
+  // }, []);
 
   const changeTheme = async (value: ThemePreference) => {
     setPreference(value);
-    if (settingsId) {
-      await db.update(settings).set({ theme: value }).where(eq(settings.id, settingsId));
+    const rows = await db.select().from(settings).limit(1);
+    if (rows[0]) {
+      await db.update(settings).set({ theme: value }).where(eq(settings.id, rows[0].id));
     }
   };
 
-  const toggleNotifications = async (value: boolean) => {
-    setNotificationEnabled(value);
-    if (settingsId) {
-      await db.update(settings).set({ notificationEnabled: value }).where(eq(settings.id, settingsId));
-    }
-    if (value) {
-      await resyncAllNotifications();
-    } else {
-      await cancelAllNotifications();
-    }
-  };
+  // Disabled for MVP - Reserved for Future Version: notification toggle handler
+  // const toggleNotifications = async (value: boolean) => {
+  //   setNotificationEnabled(value);
+  //   if (settingsId) {
+  //     await db.update(settings).set({ notificationEnabled: value }).where(eq(settings.id, settingsId));
+  //   }
+  //   if (value) {
+  //     await resyncAllNotifications();
+  //   } else {
+  //     await cancelAllNotifications();
+  //   }
+  // };
 
   return (
     <View>
@@ -76,12 +83,15 @@ export function PreferencesSettings() {
         })}
       </View>
 
+      {/* Disabled for MVP - Reserved for Future Version: Overdue Notification Toggle */}
+      {/*
       <SettingSwitch
         label="Overdue Fee Reminders"
         subtitle="Best-effort notification 3+ days after a member's fee is overdue"
         value={notificationEnabled}
         onValueChange={toggleNotifications}
       />
+      */}
     </View>
   );
 }

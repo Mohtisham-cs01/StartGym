@@ -66,10 +66,10 @@ export default function TabLayout() {
       <Tabs.Screen
         name="reports"
         options={{
-          title: 'Reports',
+          title: 'History',
           tabBarIcon: ({ color, focused }) => (
             <View style={[styles.iconWrap, focused && { backgroundColor: `${color}20` }]}>
-              <MaterialIcons name="bar-chart" size={22} color={color} />
+              <MaterialIcons name="receipt-long" size={22} color={color} />
             </View>
           ),
         }}

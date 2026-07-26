@@ -36,6 +36,9 @@ export default function CollectFeeScreen() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  // Disabled for MVP - Reserved for Future Version: overpaymentHandling state
+  // setOverpaymentHandling is used by the commented-out Overpayment Choice Selector UI
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [overpaymentHandling, setOverpaymentHandling] = useState<'bank' | 'return'>('bank');
 
   useEffect(() => {
@@ -72,13 +75,15 @@ export default function CollectFeeScreen() {
 
   // Whether this amount overshoots what's needed to clear the current due
   // month — only then does the bank-vs-return choice actually matter.
-  const { appliedAmount, changeAmount } = splitOverpayment(member.creditBalance, amountMinor, payableFee, member.dueDate);
+  const tempEffectiveDate = paymentDate > member.dueDate ? paymentDate : member.dueDate;
+  const { appliedAmount, changeAmount } = splitOverpayment(member.creditBalance, amountMinor, payableFee, tempEffectiveDate);
   const isOverpayment = changeAmount > 0;
   const effectiveAmount = isOverpayment && overpaymentHandling === 'return' ? appliedAmount : amountMinor;
 
   // Live preview — uses the exact same function collectFee() itself calls,
   // so what the owner sees here is guaranteed to match what gets recorded.
-  const plan = planPayment(member.creditBalance, effectiveAmount, payableFee, member.dueDate);
+  const effectiveDueDate = paymentDate > member.dueDate ? paymentDate : member.dueDate;
+  const plan = planPayment(member.creditBalance, effectiveAmount, payableFee, effectiveDueDate);
   const monthsCovered = plan.netMonthsAdvanced;
   const stillOwed = monthsCovered === 0 ? Math.max(0, payableFee - plan.newCreditBalance) : 0;
   const showingChange = isOverpayment && overpaymentHandling === 'return';
@@ -91,9 +96,9 @@ export default function CollectFeeScreen() {
     }
 
     const confirmed = await dialogService.confirm({
-      title: 'Confirm Payment',
-      message: `Collect ${formatCurrency(amountMinor, currency)} from ${member.name} via ${paymentMethod}?`,
-      confirmText: 'Collect Fee',
+      title: 'Confirm',
+      message: `Collect ${formatCurrency(amountMinor, currency)}?`,
+      confirmText: 'Collect',
     });
     if (!confirmed) return;
 
@@ -152,9 +157,8 @@ export default function CollectFeeScreen() {
           onChangeText={setAmountReceived}
         />
 
-        {/* Only shown when the entered amount overshoots what's owed for the
-            current month — lets the owner decide per-payment whether the
-            extra is banked toward future months or handed back as change. */}
+        {/* Disabled for MVP - Reserved for Future Version: Overpayment Choice Selector */}
+        {/*
         {isOverpayment && (
           <View style={{ marginBottom: spacing.lg }}>
             <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 }}>
@@ -166,6 +170,7 @@ export default function CollectFeeScreen() {
             </View>
           </View>
         )}
+        */}
 
         {/* Always-visible live summary — the exact months/due-date/credit
             outcome of the amount currently entered, computed by the same

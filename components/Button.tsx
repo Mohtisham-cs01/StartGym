@@ -12,11 +12,11 @@ export function Button({ title, variant = 'primary', loading, style, ...props }:
   const { colors, gradients, radius } = useAppTheme();
 
   const content = (
-    <View style={{ height: 52, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 24, ...(variant === 'secondary' ? { backgroundColor: colors.border } : variant === 'danger' ? { backgroundColor: colors.danger } : {}) }}>
+    <View style={{ height: 52, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, ...(variant === 'secondary' ? { backgroundColor: colors.border } : variant === 'danger' ? { backgroundColor: colors.danger } : {}) }}>
       {loading ? (
         <ActivityIndicator color={variant === 'secondary' ? colors.text : variant === 'danger' ? '#FFFFFF' : colors.onPrimary} />
       ) : (
-        <Text style={{ color: variant === 'secondary' ? colors.text : variant === 'danger' ? '#FFFFFF' : colors.onPrimary, fontWeight: '800', fontSize: 16 }}>{title}</Text>
+        <Text style={{ color: variant === 'secondary' ? colors.text : variant === 'danger' ? '#FFFFFF' : colors.onPrimary, fontWeight: '800', fontSize: 16, textAlign: 'center' }} numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
       )}
     </View>
   );

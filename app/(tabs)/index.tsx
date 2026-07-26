@@ -1,32 +1,17 @@
-import { View, Text, ScrollView, TouchableOpacity, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, TouchableOpacity, RefreshControl, ActivityIndicator, StyleSheet, Image } from 'react-native';
 import { useCallback, useState, memo } from 'react';
-import { useSettings } from '../../hooks/useSettings';
 import { useLiveQuery } from '../../hooks/useLiveQuery';
 import { getDashboardStats, DashboardStats } from '../../db/queries';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { Dimensions, StyleSheet, Image } from 'react-native';
-import { LineChart } from 'react-native-chart-kit';
 import { useAppTheme, spacing as AppSpacing, radius as AppRadius } from '../../constants/theme';
 import { formatCurrency } from '../../utils/feeCalculations';
-
 import { AppHeader } from '../../components/AppHeader';
-
-const SCREEN_WIDTH = Dimensions.get('window').width;
-
-function hexToRgba(hex: string, opacity: number): string {
-  const clean = hex.replace('#', '');
-  const bigint = parseInt(clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean, 16);
-  const r = (bigint >> 16) & 255;
-  const g = (bigint >> 8) & 255;
-  const b = bigint & 255;
-  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-}
+import { useSettings } from '../../hooks/useSettings';
 
 const EMPTY_STATS: DashboardStats = {
-  totalMembers: 0, activeMembers: 0, dueToday: 0, dueThisWeek: 0,
-  thisMonthIncome: 0, thisMonthExpenses: 0, profit: 0, pendingBalance: 0,
-  overdue: [], trend: { labels: [], income: [], expenses: [] },
+  totalMembers: 0, activeMembers: 0, dueToday: 0, dueTomorrow: 0,
+  overdue: [], recentCollections: [],
 };
 
 export default function DashboardScreen() {
@@ -45,7 +30,8 @@ export default function DashboardScreen() {
     setRefreshing(false);
   };
 
-  const hasTrendData = stats.trend.income.some((v) => v > 0) || stats.trend.expenses.some((v) => v > 0);
+  // Disabled for MVP - Reserved for Future Version: hasTrendData used by LineChart
+  // const hasTrendData = stats.trend.income.some((v) => v > 0) || stats.trend.expenses.some((v) => v > 0);
 
   if (loading) {
     return (
@@ -69,116 +55,57 @@ export default function DashboardScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} tintColor={colors.primary} />
         }
       >
-        {/* Hero: This Month summary */}
-        <View style={{ paddingHorizontal: AppSpacing.xl, marginBottom: AppSpacing.xl }}>
-          <View style={[styles.heroCard, { backgroundColor: colors.surfaceContainerHigh, borderColor: colors.border }, shadow('#000', 0.2, 4)]}>
-            <View style={styles.heroHeaderRow}>
-              <View style={[styles.heroAccentDot, { backgroundColor: colors.primary }]} />
-              <Text style={[styles.heroLabel, { color: colors.primary }]}>THIS MONTH</Text>
-            </View>
-            <View style={styles.heroRow}>
-              <View style={styles.heroStat}>
-                <Text style={[styles.heroStatLabel, { color: colors.textMuted }]}>Income</Text>
-                <Text style={[styles.heroStatValue, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                  {formatCurrency(stats.thisMonthIncome, currency)}
-                </Text>
-              </View>
-              <View style={[styles.heroDivider, { backgroundColor: colors.border }]} />
-              <View style={styles.heroStat}>
-                <Text style={[styles.heroStatLabel, { color: colors.textMuted }]}>Expenses</Text>
-                <Text style={[styles.heroStatValue, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                  {formatCurrency(stats.thisMonthExpenses, currency)}
-                </Text>
-              </View>
-              <View style={[styles.heroDivider, { backgroundColor: colors.border }]} />
-              <View style={styles.heroStat}>
-                <Text style={[styles.heroStatLabel, { color: colors.textMuted }]}>Profit</Text>
-                <Text
-                  style={[styles.heroStatValue, { color: stats.profit < 0 ? colors.overdue : colors.primary }]}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.7}
-                >
-                  {formatCurrency(stats.profit, currency)}
-                </Text>
-              </View>
-            </View>
-          </View>
-        </View>
-
         {/* Metric grid */}
         <View style={styles.metricGrid}>
           <View style={styles.metricRow}>
             <MetricTile icon="people" label="Total Members" value={stats.totalMembers} color={colors.primary} colors={colors} shadow={shadow} />
-            <MetricTile icon="check-circle" label="Active" value={stats.activeMembers} color={colors.success} iconColor={colors.primary} colors={colors} shadow={shadow} />
+            <MetricTile icon="error-outline" label="Overdue Members" value={stats.overdue.length} color={colors.overdue} iconColor={colors.overdue} colors={colors} shadow={shadow} />
           </View>
           <View style={styles.metricRow}>
-            <MetricTile icon="event" label="Due Today" value={stats.dueToday} color={colors.overdue} iconColor={colors.primary} colors={colors} shadow={shadow} />
-            <MetricTile icon="date-range" label="Due This Week" value={stats.dueThisWeek} color={colors.warning} iconColor={colors.primary} colors={colors} shadow={shadow} />
+            <MetricTile icon="event" label="Due Today" value={stats.dueToday} color={colors.warning} iconColor={colors.warning} colors={colors} shadow={shadow} />
+            <MetricTile icon="date-range" label="Due Tomorrow" value={stats.dueTomorrow} color={colors.primary} iconColor={colors.primary} colors={colors} shadow={shadow} />
           </View>
         </View>
 
-        {/* Pending balance banner */}
-        <View style={{ paddingHorizontal: AppSpacing.xl, marginBottom: AppSpacing.xl }}>
-          <View style={[styles.balanceBanner, { backgroundColor: `${colors.warning}18`, borderColor: `${colors.warning}40` }]}>
-            <View style={[styles.balanceIconWrap, { backgroundColor: `${colors.warning}25` }]}>
-              <MaterialIcons name="account-balance-wallet" size={22} color={colors.primary} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.balanceLabel, { color: colors.warning }]}>PENDING BALANCE</Text>
-              <Text style={[styles.balanceValue, { color: colors.text }]}>{formatCurrency(stats.pendingBalance, currency)}</Text>
-            </View>
+        {/* Today's Collections Section */}
+        <View style={styles.remindersSection}>
+          <View style={styles.sectionHeader}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Today&apos;s Collections</Text>
+            <TouchableOpacity style={styles.viewAllBtn} onPress={() => router.push('/(tabs)/reports')}>
+              <Text style={[styles.viewAllText, { color: colors.primary }]}>View All Payments</Text>
+              <MaterialIcons name="arrow-forward" size={14} color={colors.primary} />
+            </TouchableOpacity>
           </View>
-        </View>
 
-        {/* Trend chart */}
-        {hasTrendData && (
-          <View style={{ paddingHorizontal: AppSpacing.xl, marginBottom: AppSpacing.xl }}>
-            <View style={[styles.chartCard, { backgroundColor: colors.surfaceContainerLow, borderColor: colors.border }, shadow('#000', 0.08, 2)]}>
-              <View style={styles.chartHeaderRow}>
-                <Text style={[styles.sectionTitle, { color: colors.text, fontSize: 16 }]}>Income vs Expenses</Text>
-                <View style={styles.legendRow}>
-                  <View style={styles.legendItem}>
-                    <View style={[styles.legendDot, { backgroundColor: colors.primary }]} />
-                    <Text style={{ color: colors.textMuted, fontSize: 11 }}>Income</Text>
+          {stats.recentCollections.length === 0 ? (
+            <View style={[styles.emptyCard, { backgroundColor: colors.surfaceContainerLow, borderWidth: 0, borderColor: colors.border, marginBottom: AppSpacing.xl }]}>
+              <Text style={{ fontSize: 24 }}>💸</Text>
+              <Text style={[styles.emptyTitle, { color: colors.text, marginTop: 8 }]}>No payments today</Text>
+              <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>Collections will appear here.</Text>
+            </View>
+          ) : (
+            <View style={{ marginBottom: AppSpacing.xl }}>
+              {stats.recentCollections.map((payment) => (
+                <View key={payment.id} style={[styles.reminderCard, { backgroundColor: colors.surfaceContainerLow, borderColor: colors.border, borderWidth: 1, paddingVertical: 12 }, shadow('#000', 0.04, 2)]}>
+                  <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: `${colors.primary}15`, alignItems: 'center', justifyContent: 'center', marginRight: AppSpacing.md }}>
+                    <MaterialIcons name="payments" size={20} color={colors.primary} />
                   </View>
-                  <View style={styles.legendItem}>
-                    <View style={[styles.legendDot, { backgroundColor: colors.danger }]} />
-                    <Text style={{ color: colors.textMuted, fontSize: 11 }}>Expenses</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.memberName, { color: colors.text, fontSize: 15 }]}>{payment.memberName}</Text>
+                    <Text style={[styles.dueLabel, { color: colors.textSecondary, fontWeight: '500', fontSize: 12 }]}>
+                      {payment.paymentTime.split('T')[1]?.substring(0, 5) || ''}
+                    </Text>
                   </View>
+                  <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>
+                    {formatCurrency(payment.amount, currency)}
+                  </Text>
                 </View>
-              </View>
-              <LineChart
-                data={{
-                  labels: stats.trend.labels,
-                  datasets: [
-                    // Trend values are minor units (paisa); the chart displays whole
-                    // rupees, so scale down for the plotted values only.
-                    { data: stats.trend.income.map((v) => v / 100), color: (o = 1) => hexToRgba(colors.primary, o), strokeWidth: 2 },
-                    { data: stats.trend.expenses.map((v) => v / 100), color: (o = 1) => hexToRgba(colors.danger, o), strokeWidth: 2 },
-                  ],
-                }}
-                width={SCREEN_WIDTH - AppSpacing.xl * 2 - AppSpacing.lg * 2}
-                height={180}
-                withInnerLines={false}
-                withOuterLines={false}
-                withShadow={false}
-                chartConfig={{
-                  backgroundGradientFrom: colors.surfaceContainerLow,
-                  backgroundGradientTo: colors.surfaceContainerLow,
-                  decimalPlaces: 0,
-                  color: (o = 1) => hexToRgba(colors.textMuted, o),
-                  labelColor: (o = 1) => hexToRgba(colors.textMuted, o),
-                  propsForDots: { r: '3' },
-                }}
-                bezier
-                style={{ marginLeft: -AppSpacing.lg, marginTop: AppSpacing.sm }}
-              />
+              ))}
             </View>
-          </View>
-        )}
+          )}
+        </View>
 
-        {/* Overdue Members Banner — primary source, shown immediately on open */}
+        {/* Overdue Members Banner */}
         <View style={styles.remindersSection}>
           <View style={styles.sectionHeader}>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Overdue Members</Text>

@@ -15,7 +15,8 @@ import { logActivity } from '../../db/activityLog';
 import { db, refreshDatabase } from '../../db/client';
 import { members } from '../../db/schema';
 import { dialogService } from '../dialogs';
-import { cancelMemberNotification, rescheduleMemberNotification } from '../notifications/NotificationService';
+// Disabled for MVP - Reserved for Future Version: Per-member notification on status change
+// import { cancelMemberNotification, rescheduleMemberNotification } from '../notifications/NotificationService';
 import { fromMinorUnits, toMinorUnits } from '../../utils/feeCalculations';
 import type { DiscountType } from '../../utils/feeCalculations';
 import { pickMemberPhoto } from '../../utils/imagePicker';
@@ -107,17 +108,15 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
 
       await logActivity('member_updated', `${data.name} updated`, 'member', memberId);
 
-      // Only status can flip a member's notification eligibility from this
-      // screen (fee/discount/name changes don't affect it). Best-effort —
-      // never blocks saving the member itself.
-      if (memberMeta && memberMeta.status !== status) {
-        if (status === 'inactive') {
-          cancelMemberNotification(memberId).catch((e) => console.error('Notification cancel failed:', e));
-        } else {
-          rescheduleMemberNotification({ id: memberId, name: data.name, dueDate: memberMeta.dueDate, status, isArchived: memberMeta.isArchived })
-            .catch((e) => console.error('Notification reschedule failed:', e));
-        }
-      }
+      // Disabled for MVP - Reserved for Future Version: Notification cancel/reschedule on status change
+      // if (memberMeta && memberMeta.status !== status) {
+      //   if (status === 'inactive') {
+      //     cancelMemberNotification(memberId).catch((e) => console.error('Notification cancel failed:', e));
+      //   } else {
+      //     rescheduleMemberNotification({ id: memberId, name: data.name, dueDate: memberMeta.dueDate, status, isArchived: memberMeta.isArchived })
+      //       .catch((e) => console.error('Notification reschedule failed:', e));
+      //   }
+      // }
 
       refreshDatabase();
       router.back();
@@ -226,7 +225,8 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
         </TouchableOpacity>
       )}
 
-      {/* Discount */}
+      {/* Disabled for MVP - Reserved for Future Version: Member Discount UI */}
+      {/*
       <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 }}>Discount</Text>
       <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
         {(['none', 'flat', 'percent'] as DiscountType[]).map((type) => {
@@ -256,6 +256,7 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
           )}
         />
       )}
+      */}
 
       {/* Status */}
       <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 }}>Status</Text>

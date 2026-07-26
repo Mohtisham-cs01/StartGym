@@ -165,10 +165,9 @@ async function applyRestoredBackup(zipUri: string): Promise<void> {
 // "restore from file" and "restore from Drive".
 async function confirmAndRestore(zipUri: string): Promise<void> {
   const confirmed = await dialogService.confirm({
-    title: 'Restore Backup',
-    message: 'This will overwrite all members, payments, and expenses currently on this device. Continue?',
-    confirmText: 'Yes, Replace',
-    destructive: true,
+    title: 'Restore',
+    message: 'Replace all data with this backup?',
+    confirmText: 'Restore',
   });
   if (!confirmed) return;
 
@@ -206,8 +205,8 @@ export async function restoreFromDrive(file: DriveBackupFile): Promise<void> {
   } catch (e) {
     if (e instanceof GoogleAuthError) {
       const reconnect = await dialogService.confirm({
-        title: 'Session Expired',
-        message: 'Your Google sign-in expired. Reconnect to download this backup?',
+        title: 'Disconnected',
+        message: 'Reconnect Google Drive?',
         confirmText: 'Reconnect',
       });
       if (reconnect) {

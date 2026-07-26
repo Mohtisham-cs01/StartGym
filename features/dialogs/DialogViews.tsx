@@ -19,7 +19,7 @@ function useVariantColor(variant: DialogVariant): string {
     case 'success': return colors.success;
     case 'error': return colors.danger;
     case 'delete': return colors.danger;
-    case 'confirm': return colors.warning;
+    case 'confirm': return colors.primary;
     default: return colors.primary;
   }
 }
@@ -83,7 +83,7 @@ export function DialogShell({
           ]}
         >
           {/* Stops a tap on the card itself from bubbling to the backdrop's dismiss handler. */}
-          <Pressable onPress={() => {}}>
+          <Pressable onPress={() => {}} style={{ alignItems: 'center', width: '100%' }}>
             <View style={[styles.iconBadge, { backgroundColor: `${iconColor}18` }]}>
               <MaterialIcons name={VARIANT_ICON[variant]} size={30} color={iconColor} />
             </View>

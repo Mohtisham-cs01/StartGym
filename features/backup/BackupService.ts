@@ -110,8 +110,8 @@ export async function backupToDrive(options: { interactive?: boolean; onProgress
     if (e instanceof GoogleAuthError) {
       if (interactive) {
         const reconnect = await dialogService.confirm({
-          title: 'Session Expired',
-          message: 'Your Google sign-in expired. Reconnect to continue backing up to Drive?',
+          title: 'Disconnected',
+          message: 'Reconnect Google Drive?',
           confirmText: 'Reconnect',
         });
         if (reconnect) {

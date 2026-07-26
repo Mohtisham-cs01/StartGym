@@ -60,10 +60,9 @@ export function BulkFeeSettings() {
     if (value === null) return;
 
     const confirmed = await dialogService.confirm({
-      title: 'Update Fee for All Members',
-      message: `Set every active member's monthly fee to ${currency} ${value}? This does not change any member's existing discount, due date, or payment history.`,
-      confirmText: 'Apply to All',
-      destructive: true,
+      title: 'Update Members',
+      message: `Change all active members to ${currency} ${value}/month?`,
+      confirmText: 'Update',
     });
     if (!confirmed) return;
 

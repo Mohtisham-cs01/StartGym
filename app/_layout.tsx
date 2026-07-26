@@ -17,7 +17,8 @@ import { AppLockGate } from '@/components/AppLockGate';
 import { AutoBackupCheck } from '@/components/AutoBackupCheck';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { DialogProvider } from '@/features/dialogs';
-import { initNotifications, resyncAllNotifications } from '@/features/notifications/NotificationService';
+// Disabled for MVP - Reserved for Future Version: Notification service
+// import { initNotifications, resyncAllNotifications } from '@/features/notifications/NotificationService';
 
 // Expected, already-handled condition (see GoogleAuthService.ts): when the
 // @react-native-google-signin/google-signin native module isn't in the
@@ -28,7 +29,10 @@ import { initNotifications, resyncAllNotifications } from '@/features/notificati
 // once that require() throws, so this is pure log noise, not an unhandled
 // error — safe to suppress by exact message rather than hide LogBox
 // entirely, so any other genuine error still surfaces normally.
-LogBox.ignoreLogs(["TurboModuleRegistry.getEnforcing(...): 'RNGoogleSignin' could not be found"]);
+LogBox.ignoreLogs([
+  // Expected: native RNGoogleSignin module not in Expo Go binary — degrades gracefully.
+  "TurboModuleRegistry.getEnforcing(...): 'RNGoogleSignin' could not be found",
+]);
 
 export default function RootLayout() {
   return (
@@ -53,20 +57,17 @@ function RootLayoutInner() {
         })
         .finally(() => setIsSeeding(false));
     }
-  }, [success]);
+  }, [success, setThemePreference]);
 
-  // Deliberately NOT part of the seeding chain above and NOT awaited — this
-  // can trigger a native OS permission dialog (requestPermissionsAsync),
-  // which must never gate first paint. Blocking "Setting up LiftDesk..."
-  // on it previously made the app look permanently stuck if that system
-  // dialog didn't render visibly over the loading screen. Fire-and-forget
-  // once the app is already interactive instead.
-  useEffect(() => {
-    if (!success || isSeeding) return;
-    initNotifications()
-      .then(() => resyncAllNotifications())
-      .catch((e) => console.error('Notification init/resync failed:', e));
-  }, [success, isSeeding]);
+  // Disabled for MVP - Reserved for Future Version: Notification init & resync
+  // Deliberately NOT part of the seeding chain above — fire-and-forget once
+  // the app is already interactive so permission dialogs never block first paint.
+  // useEffect(() => {
+  //   if (!success || isSeeding) return;
+  //   initNotifications()
+  //     .then(() => resyncAllNotifications())
+  //     .catch((e) => console.error('Notification init/resync failed:', e));
+  // }, [success, isSeeding]);
 
   if (error) {
     return (
@@ -97,13 +98,19 @@ function RootLayoutInner() {
             <Stack.Screen name="member/[id]" options={{ headerShown: false }} />
             <Stack.Screen name="add-member" options={{ headerShown: false, presentation: 'modal' }} />
             <Stack.Screen name="edit-member" options={{ headerShown: false, presentation: 'modal' }} />
+            {/* Disabled for MVP - Reserved for Future Version */}
+            {/*
             <Stack.Screen name="add-expense" options={{ headerShown: false, presentation: 'modal' }} />
             <Stack.Screen name="edit-expense" options={{ headerShown: false, presentation: 'modal' }} />
             <Stack.Screen name="freeze-member" options={{ headerShown: false, presentation: 'modal' }} />
+            */}
             <Stack.Screen name="collect-fee" options={{ headerShown: false, presentation: 'modal' }} />
             <Stack.Screen name="receipt/[id]" options={{ headerShown: false }} />
+            {/* Disabled for MVP - Reserved for Future Version */}
+            {/*
             <Stack.Screen name="activity-log" options={{ headerShown: false }} />
             <Stack.Screen name="manage-categories" options={{ headerShown: false }} />
+            */}
           </Stack>
         </AppLockGate>
       </DialogProvider>

@@ -1,5 +1,5 @@
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
-import { useLocalSearchParams, Stack } from 'expo-router';
+import { useLocalSearchParams, Stack, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { db } from '../../db/client';
 import { payments, settings } from '../../db/schema';
@@ -14,6 +14,7 @@ import { shareReceiptPdf, printReceipt, ReceiptSize, ReceiptData } from '../../u
 export default function ReceiptScreen() {
   const { id } = useLocalSearchParams();
   const { colors, radius, spacing, shadow } = useAppTheme();
+  const router = useRouter();
 
   const [payment, setPayment] = useState<any>(null);
   const [gym, setGym] = useState<any>(null);
@@ -70,7 +71,7 @@ export default function ReceiptScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Screen options={{ headerShown: false }} />
-      <AppHeader title="Receipt" showBack backIcon="close" />
+      <AppHeader title="Receipt" showBack backIcon="close" onBackPress={() => router.replace('/(tabs)')} />
 
       <ScrollView contentContainerStyle={{ padding: spacing.lg }}>
         <View style={[styles.receiptCard, { backgroundColor: colors.card, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border }, shadow('#000', 0.06, 3)]}>

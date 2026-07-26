@@ -233,7 +233,8 @@ export function MemberForm() {
           )}
         />
 
-        {/* Discount */}
+        {/* Disabled for MVP - Reserved for Future Version: Member Discount UI */}
+        {/*
         <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6, marginLeft: 2 }}>Discount</Text>
         <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
           {(['none', 'flat', 'percent'] as DiscountType[]).map((type) => {
@@ -279,6 +280,7 @@ export function MemberForm() {
             </Text>
           </View>
         )}
+        */}
 
         <DateField
           label="Joining Date"

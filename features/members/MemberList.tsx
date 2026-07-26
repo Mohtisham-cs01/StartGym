@@ -173,9 +173,12 @@ export function MemberList() {
           <FilterChip label="All" />
           <FilterChip label="Active" />
           <FilterChip label="Overdue" />
-          <FilterChip label="Frozen" />
           <FilterChip label="Inactive" />
+          {/* Disabled for MVP - Reserved for Future Version */}
+          {/*
+          <FilterChip label="Frozen" />
           <FilterChip label="Archived" />
+          */}
         </ScrollView>
       </View>
 
@@ -272,8 +275,8 @@ const MemberRow = memo(function MemberRow({ item, currency, colors, gradients, r
         </View>
 
         <View className="flex-1">
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 3 }}>
-            <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text }} numberOfLines={1}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 3, paddingRight: 4 }}>
+            <Text style={{ fontSize: 15, fontWeight: '700', color: colors.text, flexShrink: 1 }} numberOfLines={1}>
               {item.name}
             </Text>
             <View style={{ paddingHorizontal: 7, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: sc.bg }}>
@@ -283,6 +286,7 @@ const MemberRow = memo(function MemberRow({ item, currency, colors, gradients, r
           <Text style={{ fontSize: 12, color: colors.textMuted }}>
             {item.memberCode} · {item.phone}
           </Text>
+          {/* Disabled for MVP - Reserved for Future Version: Owed/Credit 
           {owed > 0 ? (
             <Text style={{ fontSize: 11, fontWeight: '700', color: colors.danger, marginTop: 2 }}>
               Owes {formatCurrency(owed, currency)}
@@ -292,6 +296,7 @@ const MemberRow = memo(function MemberRow({ item, currency, colors, gradients, r
               Credit {formatCurrency(item.creditBalance, currency)}
             </Text>
           ) : null}
+          */}
         </View>
 
         <View style={{ alignItems: 'flex-end' }}>

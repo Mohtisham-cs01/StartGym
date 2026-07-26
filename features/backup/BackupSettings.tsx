@@ -82,10 +82,9 @@ export function BackupSettings() {
 
   const onDisconnect = async () => {
     const confirmed = await dialogService.confirm({
-      title: 'Disconnect Google Drive',
-      message: "You'll need to sign in again to back up or restore from Google Drive.",
+      title: 'Disconnect',
+      message: 'Stop automatic backups?',
       confirmText: 'Disconnect',
-      destructive: true,
     });
     if (!confirmed) return;
 
@@ -128,8 +127,8 @@ export function BackupSettings() {
     } catch (e) {
       if (e instanceof GoogleAuthError) {
         const reconnect = await dialogService.confirm({
-          title: 'Session Expired',
-          message: 'Your Google sign-in expired. Reconnect to see your backups?',
+          title: 'Disconnected',
+          message: 'Reconnect Google Drive?',
           confirmText: 'Reconnect',
         });
         if (reconnect) {

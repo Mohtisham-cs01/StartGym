@@ -1,18 +1,16 @@
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { MemberList } from '../../features/members/MemberList';
 import { MaterialIcons } from '@expo/vector-icons';
 import { Link } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppTheme } from '../../constants/theme';
 import { AppHeader } from '../../components/AppHeader';
 
 export default function MembersScreen() {
-  const { colors, gradients, radius, shadow } = useAppTheme();
+  const { colors } = useAppTheme();
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <AppHeader title="Members" subtitle="Manage members, fees, and freezes" icon="people" />
+      <AppHeader title="Members" subtitle="Search, add, and manage gym members" icon="people" />
 
       {/* Member List */}
       <MemberList />

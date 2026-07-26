@@ -2,20 +2,19 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { desc, eq } from 'drizzle-orm';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AppHeader } from '../../components/AppHeader';
 import { useAppTheme } from '../../constants/theme';
 import { logActivity } from '../../db/activityLog';
 import { db, refreshDatabase } from '../../db/client';
 import { dialogService } from '../../features/dialogs';
-import { cancelMemberNotification, rescheduleMemberNotification } from '../../features/notifications/NotificationService';
+// Disabled for MVP - Reserved for Future Version: Per-member notification scheduling
+// import { cancelMemberNotification, rescheduleMemberNotification } from '../../features/notifications/NotificationService';
 import { freezes, members, payments } from '../../db/schema';
 import { calculatePayableFee, formatCurrency, todayStr } from '../../utils/feeCalculations';
 import { useSettings } from '../../hooks/useSettings';
 import { useLiveQuery } from '../../hooks/useLiveQuery';
-
-import { useCallback } from 'react';
 
 async function fetchMemberDetail(memberId: number) {
   const [m, p, f] = await Promise.all([
@@ -46,6 +45,8 @@ export default function MemberDetailScreen() {
     setPhotoLoadFailed(false);
   }, [member?.photoUri]);
 
+  // Disabled for MVP - Reserved for Future Version: handleArchiveToggle
+  /*
   const handleArchiveToggle = async () => {
     if (!member) return;
     const willArchive = !member.isArchived;
@@ -65,21 +66,20 @@ export default function MemberDetailScreen() {
       await db.update(members).set({ isArchived: willArchive, updatedAt: new Date().toISOString() }).where(eq(members.id, memberId));
       await logActivity(willArchive ? 'member_archived' : 'member_unarchived', `${member.name} ${willArchive ? 'archived' : 'unarchived'}`, 'member', memberId);
 
-      // Archived members must never be notified; unarchiving makes them
-      // eligible again if they're genuinely overdue. Best-effort — never
-      // blocks the archive/unarchive itself from succeeding.
-      if (willArchive) {
-        cancelMemberNotification(memberId).catch((e) => console.error('Notification cancel failed:', e));
-      } else {
-        rescheduleMemberNotification({ id: member.id, name: member.name, dueDate: member.dueDate, status: member.status, isArchived: false })
-          .catch((e) => console.error('Notification reschedule failed:', e));
-      }
+      // Disabled for MVP - Reserved for Future Version: Notification cancel/reschedule on archive toggle
+      // if (willArchive) {
+      //   cancelMemberNotification(memberId).catch((e) => console.error('Notification cancel failed:', e));
+      // } else {
+      //   rescheduleMemberNotification({ id: member.id, name: member.name, dueDate: member.dueDate, status: member.status, isArchived: false })
+      //     .catch((e) => console.error('Notification reschedule failed:', e));
+      // }
 
       refreshDatabase();
     } catch {
       dialogService.error({ title: 'Error', message: 'Failed to update member.' });
     }
   };
+  */
 
   if (!member) {
     return (
@@ -124,6 +124,7 @@ export default function MemberDetailScreen() {
             >
               <MaterialIcons name="edit" size={18} color={colors.primary} />
             </TouchableOpacity>
+            {/* Disabled for MVP - Reserved for Future Version: Archive Member 
             <TouchableOpacity
               onPress={handleArchiveToggle}
               style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: `${colors.danger}15`, alignItems: 'center', justifyContent: 'center' }}
@@ -132,6 +133,7 @@ export default function MemberDetailScreen() {
             >
               <MaterialIcons name={member.isArchived ? 'unarchive' : 'archive'} size={18} color={colors.danger} />
             </TouchableOpacity>
+            */}
           </View>
         }
       />
@@ -173,6 +175,8 @@ export default function MemberDetailScreen() {
             <MaterialIcons name="payments" size={18} color="#000" />
             <Text style={[styles.actionBtnText, { color: '#000' }]}>Collect Fee</Text>
           </TouchableOpacity>
+          {/* Disabled for MVP - Reserved for Future Version: Freeze Action Button */}
+          {/*
           <TouchableOpacity
             activeOpacity={0.85}
             onPress={() => router.push(`/freeze-member?memberId=${memberId}` as any)}
@@ -181,6 +185,7 @@ export default function MemberDetailScreen() {
             <MaterialIcons name="ac-unit" size={18} color={colors.primary} />
             <Text style={[styles.actionBtnText, { color: colors.text }]}>Freeze</Text>
           </TouchableOpacity>
+          */}
         </View>
 
         <View style={[styles.card, { backgroundColor: colors.card, borderRadius: radius.xl, borderWidth: 1, borderColor: colors.border }, shadow('#000', 0.05, 3)]}>
@@ -193,16 +198,20 @@ export default function MemberDetailScreen() {
             <Text style={{ color: colors.textSecondary }}>Monthly Fee</Text>
             <Text style={[styles.detailVal, { color: colors.text }]}>{formatCurrency(member.monthlyFee, currency)}</Text>
           </View>
+          {/* Disabled for MVP - Reserved for Future Version: Discount / Credit / Outstanding Balance Rows */}
+          {/*
           {member.discountType !== 'none' && (
             <View style={[styles.detailRow, { borderBottomColor: colors.border }]}>
               <Text style={{ color: colors.textSecondary }}>Payable Fee (after discount)</Text>
               <Text style={[styles.detailVal, { color: colors.primary }]}>{formatCurrency(payableFee, currency)}</Text>
             </View>
           )}
+          */}
           <View style={[styles.detailRow, { borderBottomColor: colors.border }]}>
             <Text style={{ color: colors.textSecondary }}>Due Date</Text>
             <Text style={[styles.detailVal, { color: isOverdue ? colors.overdue : colors.text }]}>{member.dueDate}</Text>
           </View>
+          {/*
           {isOverdue && (
             <View style={[styles.detailRow, { borderBottomColor: colors.border }]}>
               <Text style={{ color: colors.textSecondary }}>Outstanding Balance</Text>
@@ -215,6 +224,7 @@ export default function MemberDetailScreen() {
               <Text style={[styles.detailVal, { color: colors.primary }]}>{formatCurrency(member.creditBalance, currency)}</Text>
             </View>
           )}
+          */}
           {member.notes ? (
             <View style={[styles.detailRow, { borderBottomWidth: 0 }]}>
               <Text style={{ color: colors.textSecondary }}>Notes</Text>
@@ -223,6 +233,8 @@ export default function MemberDetailScreen() {
           ) : null}
         </View>
 
+        {/* Disabled for MVP - Reserved for Future Version: Freeze History */}
+        {/*
         {freezesData.length > 0 && (
           <>
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Freeze History</Text>
@@ -241,6 +253,7 @@ export default function MemberDetailScreen() {
             ))}
           </>
         )}
+        */}
 
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Payment History</Text>
 

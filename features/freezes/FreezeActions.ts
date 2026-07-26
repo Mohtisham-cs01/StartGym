@@ -3,7 +3,8 @@ import { freezes, members } from '../../db/schema';
 import { eq } from 'drizzle-orm';
 import { addDays, daysBetween } from '../../utils/feeCalculations';
 import { logActivity } from '../../db/activityLog';
-import { cancelMemberNotification } from '../notifications/NotificationService';
+// Disabled for MVP - Reserved for Future Version: Notification cancel on freeze
+// import { cancelMemberNotification } from '../notifications/NotificationService';
 
 // Creates a freeze record and immediately shifts the member's due date forward
 // by the freeze duration, since fee doesn't accrue while frozen.
@@ -34,10 +35,9 @@ export async function createFreeze(memberId: number, startDate: string, endDate:
 
   await logActivity('member_frozen', `${member.name} frozen ${startDate} to ${endDate}, due date shifted to ${newDueDate}`, 'member', memberId);
 
-  // Frozen members must never be notified (see NotificationService) — cancel
-  // immediately rather than waiting for the next resync. Best-effort: this
-  // never blocks the freeze itself from succeeding.
-  cancelMemberNotification(memberId).catch((e) => console.error('Notification cancel failed:', e));
+  // Disabled for MVP - Reserved for Future Version: Notification cancel on freeze
+  // Frozen members must never be notified — cancel their reminder when frozen.
+  // cancelMemberNotification(memberId).catch((e) => console.error('Notification cancel failed:', e));
 
   refreshDatabase();
 }
