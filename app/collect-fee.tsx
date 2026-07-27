@@ -13,7 +13,9 @@ import { members } from '../db/schema';
 import { dialogService } from '../features/dialogs';
 import { collectFee, PaymentMethod } from '../features/payments/PaymentActions';
 import { useSettings } from '../hooks/useSettings';
-import { calculatePayableFee, formatCurrency, fromMinorUnits, planPayment, splitOverpayment, todayStr, toMinorUnits } from '../utils/feeCalculations';
+import { calculatePayableFee, formatCurrency, fromMinorUnits, addMonths, todayStr, toMinorUnits, daysBetween } from '../utils/feeCalculations';
+// Disabled for MVP - Reserved for Future Version: planPayment, splitOverpayment (credit ledger, partial/advance payments)
+// import { planPayment, splitOverpayment } from '../utils/feeCalculations';
 
 const PAYMENT_METHODS: PaymentMethod[] = ['cash', 'jazzcash', 'easypaisa'];
 
@@ -41,6 +43,7 @@ export default function CollectFeeScreen() {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [overpaymentHandling, setOverpaymentHandling] = useState<'bank' | 'return'>('bank');
 
+  // Load member and prefill amount with exactly 1 month's payable fee.
   useEffect(() => {
     (async () => {
       const rows = await db.select().from(members).where(eq(members.id, Number(memberId)));
@@ -48,15 +51,26 @@ export default function CollectFeeScreen() {
         const m = rows[0];
         setMember(m);
         const payableMinor = calculatePayableFee(m.monthlyFee, m.discountType, m.discountValue);
-        // Prefill with exactly what's owed for the next month, after
-        // applying any existing banked credit — the owner can still edit it
-        // freely (e.g. to pay less, or several months at once).
-        const plan = planPayment(m.creditBalance, 0, payableMinor, m.dueDate);
-        const due = payableMinor - plan.basePool;
-        setAmountReceived(String(Math.max(0, Math.round(fromMinorUnits(due)))));
+        // MVP: Prefill with exactly 1 month's payable fee — no credit/overdue math.
+        setAmountReceived(String(Math.round(fromMinorUnits(payableMinor))));
+
+        // Disabled for MVP - Reserved for Future Version: Multi-month overdue prefill with credit math
+        // const daysOverdue = daysBetween(m.dueDate, paymentDate);
+        // const owedMonths = daysOverdue <= 0 ? 1 : Math.ceil(daysOverdue / 30);
+        // const plan = planPayment(m.creditBalance, 0, payableMinor, m.dueDate);
+        // const totalDue = (payableMinor * owedMonths) - plan.basePool;
+        // setAmountReceived(String(Math.max(0, Math.round(fromMinorUnits(totalDue)))));
       }
     })();
   }, [memberId]);
+
+  // Disabled for MVP - Reserved for Future Version: fetchedMonths state for multi-month hint display
+  // const [fetchedMonths, setFetchedMonths] = useState(1);
+  // useEffect(() => {
+  //   if (!member) return;
+  //   const days = daysBetween(member.dueDate, paymentDate);
+  //   setFetchedMonths(days <= 0 ? 1 : Math.ceil(days / 30));
+  // }, [member, paymentDate]);
 
   if (!member) {
     return (
@@ -73,24 +87,27 @@ export default function CollectFeeScreen() {
   const payableFee = calculatePayableFee(member.monthlyFee, member.discountType, member.discountValue);
   const amountMinor = toMinorUnits(Number(amountReceived) || 0);
 
-  // Whether this amount overshoots what's needed to clear the current due
-  // month — only then does the bank-vs-return choice actually matter.
-  const tempEffectiveDate = paymentDate > member.dueDate ? paymentDate : member.dueDate;
-  const { appliedAmount, changeAmount } = splitOverpayment(member.creditBalance, amountMinor, payableFee, tempEffectiveDate);
-  const isOverpayment = changeAmount > 0;
-  const effectiveAmount = isOverpayment && overpaymentHandling === 'return' ? appliedAmount : amountMinor;
+  // Disabled for MVP - Reserved for Future Version: overpayment, partial payment, advance payment logic
+  // const tempEffectiveDate = paymentDate > member.dueDate ? paymentDate : member.dueDate;
+  // const { appliedAmount, changeAmount } = splitOverpayment(member.creditBalance, amountMinor, payableFee, tempEffectiveDate);
+  // const isOverpayment = changeAmount > 0;
+  // const effectiveAmount = isOverpayment && overpaymentHandling === 'return' ? appliedAmount : amountMinor;
+  // const effectiveDueDate = paymentDate > member.dueDate ? paymentDate : member.dueDate;
+  // const plan = planPayment(member.creditBalance, effectiveAmount, payableFee, effectiveDueDate);
+  // const monthsCovered = plan.netMonthsAdvanced;
+  // const stillOwed = monthsCovered === 0 ? Math.max(0, payableFee - plan.newCreditBalance) : 0;
+  // const showingChange = isOverpayment && overpaymentHandling === 'return';
 
-  // Live preview — uses the exact same function collectFee() itself calls,
-  // so what the owner sees here is guaranteed to match what gets recorded.
-  const effectiveDueDate = paymentDate > member.dueDate ? paymentDate : member.dueDate;
-  const plan = planPayment(member.creditBalance, effectiveAmount, payableFee, effectiveDueDate);
-  const monthsCovered = plan.netMonthsAdvanced;
-  const stillOwed = monthsCovered === 0 ? Math.max(0, payableFee - plan.newCreditBalance) : 0;
-  const showingChange = isOverpayment && overpaymentHandling === 'return';
+  // MVP: Simple 1-month cycle — next due date = payment date + 1 month.
+  const newDueDatePreview = addMonths(paymentDate, 1);
+
+  // Banner: days between member's due date and today.
+  // Positive = member is paying late; negative = paying early.
+  const daysFromDueDateToToday = daysBetween(member.dueDate, todayStr());
 
   const onSubmit = async () => {
     const amount = Number(amountReceived);
-    if (amount < 0 || Number.isNaN(amount)) {
+    if (amount <= 0 || Number.isNaN(amount)) {
       dialogService.alert({ title: 'Invalid Amount', message: 'Enter the amount received.' });
       return;
     }
@@ -110,7 +127,8 @@ export default function CollectFeeScreen() {
         paymentDate,
         paymentMethod,
         notes: notes || null,
-        overpaymentHandling: isOverpayment ? overpaymentHandling : 'bank',
+        // Disabled for MVP - Reserved for Future Version: overpaymentHandling
+        // overpaymentHandling: isOverpayment ? overpaymentHandling : 'bank',
       });
       router.replace(`/receipt/${paymentId}` as any);
     } catch (error) {
@@ -143,15 +161,34 @@ export default function CollectFeeScreen() {
         <Text style={{ fontSize: 18, fontWeight: '800', color: colors.text, marginBottom: 4 }}>Collect Fee</Text>
         <Text style={{ fontSize: 13, color: colors.textSecondary, marginBottom: spacing.xl }}>{member.name} · {member.memberCode}</Text>
 
+        {/* ── Late/Early payment information banner (informational only) ── */}
+        {daysFromDueDateToToday > 0 && (
+          <View style={[styles.hintBox, { backgroundColor: `${colors.overdue}12`, borderColor: `${colors.overdue}30`, borderRadius: radius.md, marginBottom: spacing.sm }]}>
+            <MaterialIcons name="warning" size={15} color={colors.overdue} />
+            <Text style={{ color: colors.overdue, fontSize: 12, fontWeight: '600', flex: 1 }}>
+              {`This member is paying ${daysFromDueDateToToday} day${daysFromDueDateToToday > 1 ? 's' : ''} late.\nDefault payment date is today. You may change it if needed.`}
+            </Text>
+          </View>
+        )}
+        {daysFromDueDateToToday < 0 && (
+          <View style={[styles.hintBox, { backgroundColor: `${colors.primary}12`, borderColor: `${colors.primary}30`, borderRadius: radius.md, marginBottom: spacing.sm }]}>
+            <MaterialIcons name="info-outline" size={15} color={colors.primary} />
+            <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '600', flex: 1 }}>
+              {`This member is paying ${Math.abs(daysFromDueDateToToday)} day${Math.abs(daysFromDueDateToToday) > 1 ? 's' : ''} early.`}
+            </Text>
+          </View>
+        )}
+
+        {/* Monthly fee info */}
         <View style={[styles.hintBox, { backgroundColor: `${colors.primary}12`, borderColor: `${colors.primary}30`, borderRadius: radius.md, marginBottom: spacing.lg }]}>
-          <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '600' }}>
-            Monthly payable fee: {formatCurrency(payableFee, currency)}
-            {plan.basePool > 0 ? `\nExisting credit banked: ${formatCurrency(plan.basePool, currency)}` : ''}
+          <MaterialIcons name="payments" size={15} color={colors.primary} />
+          <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '600', flex: 1 }}>
+            Monthly fee: {formatCurrency(payableFee, currency)}
           </Text>
         </View>
 
         <Input
-          label={`Amount Received (${currency}) — 0 to apply credit only`}
+          label={`Amount Received (${currency})`}
           keyboardType="numeric"
           value={amountReceived}
           onChangeText={setAmountReceived}
@@ -172,16 +209,17 @@ export default function CollectFeeScreen() {
         )}
         */}
 
-        {/* Always-visible live summary — the exact months/due-date/credit
-            outcome of the amount currently entered, computed by the same
-            rule collectFee() itself uses, so the owner knows the effect of
-            this payment before they ever tap submit. No manual "months
-            paid" or "payment type" picker: both are derived from the
-            amount, never chosen — the due date only advances when the
-            money on the books actually covers it. */}
+        {/* Payment Summary — MVP: always 1 month covered */}
+        <View style={[styles.summaryCard, { backgroundColor: colors.surfaceContainerLow, borderColor: colors.success, borderRadius: radius.lg, marginBottom: spacing.lg }]}>
+          <Text style={[styles.summaryTitle, { color: colors.textSecondary }]}>Payment Summary</Text>
+          <SummaryRow icon="check-circle" color={colors.success} label="1 Month Covered" />
+          <SummaryRow icon="event" color={colors.primary} label={`Next Due: ${formatHumanDate(newDueDatePreview)}`} />
+        </View>
+
+        {/* Disabled for MVP - Reserved for Future Version: Complex live summary (partial/advance/credit) */}
+        {/*
         <View style={[styles.summaryCard, { backgroundColor: colors.surfaceContainerLow, borderColor: monthsCovered > 0 ? colors.success : colors.overdue, borderRadius: radius.lg, marginBottom: spacing.lg }]}>
           <Text style={[styles.summaryTitle, { color: colors.textSecondary }]}>Payment Summary</Text>
-
           <SummaryRow
             icon={monthsCovered > 0 ? 'check-circle' : 'error'}
             color={monthsCovered > 0 ? colors.success : colors.overdue}
@@ -198,6 +236,7 @@ export default function CollectFeeScreen() {
           )}
           <SummaryRow icon="event" color={colors.primary} label={`Next Due: ${formatHumanDate(plan.newDueDate)}`} />
         </View>
+        */}
 
         <DateField label="Payment Date" value={paymentDate} onChange={setPaymentDate} />
 
@@ -228,7 +267,7 @@ function SummaryRow({ icon, color, label }: { icon: 'check-circle' | 'error' | '
 
 const styles = StyleSheet.create({
   card: {},
-  hintBox: { padding: 10, borderWidth: 1 },
+  hintBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 6, padding: 10, borderWidth: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   summaryCard: { padding: 14, borderWidth: 1.5 },
   summaryTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 8 },

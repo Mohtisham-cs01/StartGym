@@ -12,7 +12,7 @@ export function Button({ title, variant = 'primary', loading, style, ...props }:
   const { colors, gradients, radius } = useAppTheme();
 
   const content = (
-    <View style={{ height: 52, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, ...(variant === 'secondary' ? { backgroundColor: colors.border } : variant === 'danger' ? { backgroundColor: colors.danger } : {}) }}>
+    <View style={{ width: '100%', height: 52, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, ...(variant === 'secondary' ? { backgroundColor: colors.border } : variant === 'danger' ? { backgroundColor: colors.danger } : {}) }}>
       {loading ? (
         <ActivityIndicator color={variant === 'secondary' ? colors.text : variant === 'danger' ? '#FFFFFF' : colors.onPrimary} />
       ) : (
@@ -24,7 +24,7 @@ export function Button({ title, variant = 'primary', loading, style, ...props }:
   return (
     <TouchableOpacity disabled={loading || props.disabled} activeOpacity={0.8} style={[style, { opacity: props.disabled ? 0.6 : 1 }]} {...props}>
       {variant === 'primary' ? (
-        <LinearGradient colors={gradients.primaryButton} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ borderRadius: radius.md }}>
+        <LinearGradient colors={gradients.primaryButton} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ width: '100%', borderRadius: radius.md }}>
           {content}
         </LinearGradient>
       ) : (

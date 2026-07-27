@@ -78,7 +78,8 @@ export function MemberList() {
       if (m.isArchived) derivedStatus = 'Archived';
       else if (isFrozen) derivedStatus = 'Frozen';
       else if (isOverdue) derivedStatus = 'Overdue';
-      else if (m.status === 'inactive') derivedStatus = 'Inactive';
+      // Disabled for MVP - Reserved for Future Version: Inactive member status
+      // else if (m.status === 'inactive') derivedStatus = 'Inactive';
 
       return { ...m, derivedStatus, isFrozen, isOverdue };
     });
@@ -173,8 +174,8 @@ export function MemberList() {
           <FilterChip label="All" />
           <FilterChip label="Active" />
           <FilterChip label="Overdue" />
-          <FilterChip label="Inactive" />
-          {/* Disabled for MVP - Reserved for Future Version */}
+          {/* Disabled for MVP - Reserved for Future Version: Inactive filter chip */}
+          {/* <FilterChip label="Inactive" /> */}
           {/*
           <FilterChip label="Frozen" />
           <FilterChip label="Archived" />
@@ -242,13 +243,13 @@ const MemberRow = memo(function MemberRow({ item, currency, colors, gradients, r
   const payableFee = calculatePayableFee(item.monthlyFee, item.discountType as any, item.discountValue);
   const owed = item.isOverdue ? Math.max(0, payableFee - item.creditBalance) : 0;
   return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.85} style={{ marginBottom: spacing.md }}>
+    <TouchableOpacity onPress={onPress} activeOpacity={0.85} style={{ marginBottom: spacing.sm }}>
       <View
         style={[
           {
             backgroundColor: colors.surfaceContainerLow,
-            borderRadius: radius.xxl,
-            padding: spacing.lg,
+            borderRadius: radius.xl,
+            padding: spacing.md,
             flexDirection: 'row',
             alignItems: 'center',
             borderWidth: 1,
@@ -261,9 +262,9 @@ const MemberRow = memo(function MemberRow({ item, currency, colors, gradients, r
       >
         <View
           style={{
-            width: 48,
-            height: 48,
-            borderRadius: radius.lg,
+            width: 40,
+            height: 40,
+            borderRadius: radius.md,
             alignItems: 'center',
             justifyContent: 'center',
             marginRight: spacing.md,

@@ -2,14 +2,14 @@ import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator
 import { useLocalSearchParams, Stack, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { db } from '../../db/client';
-import { payments, settings } from '../../db/schema';
+import { members, payments, settings } from '../../db/schema';
 import { eq } from 'drizzle-orm';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useAppTheme } from '../../constants/theme';
 import { AppHeader } from '../../components/AppHeader';
 import { dialogService } from '../../features/dialogs';
 import { formatCurrency, monthsCoveredLabel } from '../../utils/feeCalculations';
-import { shareReceiptPdf, printReceipt, ReceiptSize, ReceiptData } from '../../utils/receiptPdf';
+import { shareReceiptPdf, printReceipt, ReceiptSize, ReceiptData, shareReceiptViaWhatsApp } from '../../utils/receiptPdf';
 
 export default function ReceiptScreen() {
   const { id } = useLocalSearchParams();
@@ -18,7 +18,8 @@ export default function ReceiptScreen() {
 
   const [payment, setPayment] = useState<any>(null);
   const [gym, setGym] = useState<any>(null);
-  const [size, setSize] = useState<ReceiptSize>('a4');
+  const [memberPhone, setMemberPhone] = useState<string>('');
+  const [size, setSize] = useState<ReceiptSize>('thermal80');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -27,6 +28,11 @@ export default function ReceiptScreen() {
       const s = await db.select().from(settings).limit(1);
       setPayment(p[0] || null);
       setGym(s[0] || null);
+      // Fetch member's phone so WhatsApp share can open the correct chat directly.
+      if (p[0]?.memberId) {
+        const mRows = await db.select().from(members).where(eq(members.id, p[0].memberId));
+        setMemberPhone(mRows[0]?.phone ?? '');
+      }
     })();
   }, [id]);
 
@@ -127,7 +133,7 @@ export default function ReceiptScreen() {
 
         <TouchableOpacity
           disabled={busy}
-          onPress={withBusy(() => shareReceiptPdf(data, size))}
+          onPress={withBusy(() => shareReceiptViaWhatsApp(data, size, memberPhone))}
           style={[styles.actionBtn, { backgroundColor: colors.surfaceContainerLow, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border }]}
         >
           <MaterialIcons name="chat" size={18} color={colors.primary} />

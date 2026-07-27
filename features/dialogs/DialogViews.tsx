@@ -90,14 +90,14 @@ export function DialogShell({
             <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">{title}</Text>
             {message ? <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text> : null}
 
-            <View style={[styles.buttonRow, buttons.length > 1 ? { flexDirection: 'row' } : {}]}>
+            <View style={[styles.buttonRow, buttons.length === 2 ? { flexDirection: 'row' } : { flexDirection: 'column' }]}>
               {buttons.map((b, i) => (
                 <Button
                   key={`${b.text}-${i}`}
                   title={b.text}
                   variant={buttonVariant(b.style)}
                   onPress={b.onPress}
-                  style={buttons.length > 1 ? { flex: 1 } : undefined}
+                  style={buttons.length === 2 ? { flex: 1 } : { width: '100%' }}
                   accessibilityLabel={b.text}
                 />
               ))}

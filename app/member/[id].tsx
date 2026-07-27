@@ -6,13 +6,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AppHeader } from '../../components/AppHeader';
 import { useAppTheme } from '../../constants/theme';
-import { logActivity } from '../../db/activityLog';
-import { db, refreshDatabase } from '../../db/client';
-import { dialogService } from '../../features/dialogs';
+// Disabled for MVP - Reserved for Future Version: Unused imports since archive is disabled
+// import { logActivity } from '../../db/activityLog';
+import { db } from '../../db/client';
+// import { refreshDatabase } from '../../db/client';
+// import { dialogService } from '../../features/dialogs';
 // Disabled for MVP - Reserved for Future Version: Per-member notification scheduling
 // import { cancelMemberNotification, rescheduleMemberNotification } from '../../features/notifications/NotificationService';
 import { freezes, members, payments } from '../../db/schema';
-import { calculatePayableFee, formatCurrency, todayStr } from '../../utils/feeCalculations';
+import { formatCurrency, todayStr } from '../../utils/feeCalculations';
 import { useSettings } from '../../hooks/useSettings';
 import { useLiveQuery } from '../../hooks/useLiveQuery';
 
@@ -96,13 +98,15 @@ export default function MemberDetailScreen() {
   const today = todayStr();
   const activeFreeze = freezesData.find((f) => f.startDate <= today && f.endDate >= today);
   const isOverdue = !member.isArchived && member.status === 'active' && !activeFreeze && member.dueDate < today;
-  const payableFee = calculatePayableFee(member.monthlyFee, member.discountType, member.discountValue);
+  // Disabled for MVP - Reserved for Future Version: payableFee used by the commented-out credit/outstanding balance rows
+  // const payableFee = calculatePayableFee(member.monthlyFee, member.discountType, member.discountValue);
 
   let status: 'Active' | 'Overdue' | 'Frozen' | 'Inactive' | 'Archived' = 'Active';
   if (member.isArchived) status = 'Archived';
   else if (activeFreeze) status = 'Frozen';
   else if (isOverdue) status = 'Overdue';
-  else if (member.status === 'inactive') status = 'Inactive';
+  // Disabled for MVP - Reserved for Future Version: Inactive member status display
+  // else if (member.status === 'inactive') status = 'Inactive';
 
   const statusColor = status === 'Active' ? colors.primary : status === 'Overdue' ? colors.overdue : status === 'Frozen' ? colors.warning : colors.textMuted;
   const statusBg = `${statusColor}20`;

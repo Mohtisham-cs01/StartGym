@@ -59,8 +59,8 @@ export function pickMemberPhoto(): Promise<string | null> {
       title: 'Add Photo',
       message: 'Choose a source',
       buttons: [
-        { text: 'Take Photo', onPress: () => launchCamera().then(resolve) },
-        { text: 'Choose from Library', onPress: () => launchGallery().then(resolve) },
+        { text: 'Take Photo', onPress: () => setTimeout(() => launchCamera().then(resolve), 300) },
+        { text: 'Choose from Library', onPress: () => setTimeout(() => launchGallery().then(resolve), 300) },
         { text: 'Cancel', style: 'cancel', onPress: () => resolve(null) },
       ],
     });

@@ -33,23 +33,7 @@ export async function seedDatabase() {
       ]);
     }
 
-    const membersCount = await db.select({ value: count() }).from(members);
-    if (membersCount[0].value === 0) {
-      const today = todayStr();
-      const dummyMembers = [
-        { name: 'Ali Khan', phone: '03001234567', memberCode: 'MEM-001', joinDate: addDays(today, -30), monthlyFee: 500000, dueDate: addDays(today, -10) },
-        { name: 'Sara Ahmed', phone: '03002345678', memberCode: 'MEM-002', joinDate: addDays(today, -60), monthlyFee: 300000, dueDate: addDays(today, -5) },
-        { name: 'Usman Ali', phone: '03003456789', memberCode: 'MEM-003', joinDate: addDays(today, -15), monthlyFee: 400000, dueDate: addDays(today, 15) },
-        { name: 'Zainab Shah', phone: '03004567890', memberCode: 'MEM-004', joinDate: addDays(today, -45), monthlyFee: 500000, dueDate: addDays(today, 1) },
-        { name: 'Omar Farooq', phone: '03005678901', memberCode: 'MEM-005', joinDate: addDays(today, -100), monthlyFee: 600000, dueDate: addDays(today, -12) },
-        { name: 'Aisha Malik', phone: '03006789012', memberCode: 'MEM-006', joinDate: addDays(today, -20), monthlyFee: 450000, dueDate: addDays(today, 10) },
-        { name: 'Bilal Qureshi', phone: '03007890123', memberCode: 'MEM-007', joinDate: addDays(today, -80), monthlyFee: 550000, dueDate: addDays(today, -20) },
-        { name: 'Fatima Noor', phone: '03008901234', memberCode: 'MEM-008', joinDate: addDays(today, -120), monthlyFee: 350000, dueDate: addDays(today, -2) },
-        { name: 'Hassan Raza', phone: '03009012345', memberCode: 'MEM-009', joinDate: addDays(today, -5), monthlyFee: 500000, dueDate: addDays(today, 25) },
-        { name: 'Khadija Bibi', phone: '03000123456', memberCode: 'MEM-010', joinDate: addDays(today, -40), monthlyFee: 400000, dueDate: addDays(today, 1) },
-      ];
-      await db.insert(members).values(dummyMembers);
-    }
+    // Mock members removed as per user request.
   } catch (e) {
     console.error('Error seeding DB:', e);
   }

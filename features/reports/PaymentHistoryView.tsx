@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TextInput, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, ActivityIndicator, TextInput, TouchableOpacity, Modal } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useCallback, useState } from 'react';
@@ -37,6 +37,7 @@ export function PaymentHistoryView() {
   
   const [showStartPicker, setShowStartPicker] = useState(false);
   const [showEndPicker, setShowEndPicker] = useState(false);
+  const [showFilterSheet, setShowFilterSheet] = useState(false);
 
   const fetchHistory = useCallback(() => 
     getPaymentHistory(dateFilter, customStartDate, customEndDate, searchQuery), 
@@ -48,9 +49,9 @@ export function PaymentHistoryView() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <AppHeader title="Payment History" showBack />
-      {/* Search & Filters */}
-      <View style={{ padding: spacing.lg, paddingBottom: 0 }}>
-        <View style={[styles.searchBox, { backgroundColor: colors.surfaceContainerLow, borderColor: colors.border }]}>
+      {/* Search & Filter Button */}
+      <View style={{ padding: spacing.lg, paddingBottom: 0, flexDirection: 'row', gap: 8 }}>
+        <View style={[styles.searchBox, { flex: 1, backgroundColor: colors.surfaceContainerLow, borderColor: colors.border }]}>
           <MaterialIcons name="search" size={20} color={colors.textMuted} style={{ marginLeft: 12 }} />
           <TextInput
             style={[styles.searchInput, { color: colors.text }]}
@@ -66,52 +67,21 @@ export function PaymentHistoryView() {
           )}
         </View>
 
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingVertical: spacing.md }}>
-          {FILTER_OPTIONS.map((opt) => {
-            const isActive = dateFilter === opt.value;
-            return (
-              <TouchableOpacity
-                key={opt.value}
-                onPress={() => setDateFilter(opt.value)}
-                style={[
-                  styles.filterChip,
-                  {
-                    backgroundColor: isActive ? colors.primary : colors.surfaceContainerLow,
-                    borderColor: isActive ? colors.primary : colors.border,
-                  }
-                ]}
-              >
-                <Text style={{ fontSize: 13, fontWeight: '600', color: isActive ? colors.onPrimary : colors.text }}>{opt.label}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-        
-        {dateFilter === 'custom' && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: spacing.md }}>
-            <TouchableOpacity 
-              style={[styles.customDateBtn, { backgroundColor: colors.surfaceContainerLow, borderColor: colors.border }]}
-              onPress={() => setShowStartPicker(true)}
-            >
-              <MaterialIcons name="event" size={16} color={colors.textMuted} />
-              <Text style={{ color: colors.text, fontSize: 13 }}>{customStartDate}</Text>
-            </TouchableOpacity>
-            <Text style={{ color: colors.textMuted }}>to</Text>
-            <TouchableOpacity 
-              style={[styles.customDateBtn, { backgroundColor: colors.surfaceContainerLow, borderColor: colors.border }]}
-              onPress={() => setShowEndPicker(true)}
-            >
-              <MaterialIcons name="event" size={16} color={colors.textMuted} />
-              <Text style={{ color: colors.text, fontSize: 13 }}>{customEndDate}</Text>
-            </TouchableOpacity>
-          </View>
-        )}
+        <TouchableOpacity 
+          onPress={() => setShowFilterSheet(true)}
+          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surfaceContainerLow, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <MaterialIcons name="filter-list" size={20} color={colors.text} />
+          {dateFilter !== 'this_month' && (
+            <View style={{ position: 'absolute', top: 10, right: 10, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary }} />
+          )}
+        </TouchableOpacity>
       </View>
 
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingBottom: 120 }}>
         <View style={[styles.totalCard, { backgroundColor: colors.primary, borderRadius: radius.xl }, shadow(colors.primary, 0.3, 8)]}>
-          <Text style={{ color: colors.onPrimary, fontSize: 13, fontWeight: '700', opacity: 0.9 }}>TOTAL COLLECTED</Text>
-          <Text style={{ color: colors.onPrimary, fontSize: 32, fontWeight: '800', marginTop: 4 }}>
+          <Text style={{ color: colors.onPrimary, fontSize: 12, fontWeight: '700', opacity: 0.9 }}>TOTAL COLLECTED</Text>
+          <Text style={{ color: colors.onPrimary, fontSize: 26, fontWeight: '800', marginTop: 2 }}>
             {formatCurrency(result.totalAmount, currency)}
           </Text>
           <MaterialIcons name="account-balance-wallet" size={48} color={colors.onPrimary} style={styles.totalIconBg} />
@@ -168,6 +138,76 @@ export function PaymentHistoryView() {
         onConfirm={setCustomEndDate}
         onClose={() => setShowEndPicker(false)}
       />
+
+      {/* Filter Bottom Sheet Modal */}
+      <Modal visible={showFilterSheet} animationType="slide" transparent onRequestClose={() => setShowFilterSheet(false)}>
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
+          <TouchableOpacity style={{ flex: 1 }} onPress={() => setShowFilterSheet(false)} />
+          <View style={{ backgroundColor: colors.card, borderTopLeftRadius: radius.xxl, borderTopRightRadius: radius.xxl, padding: spacing.xl, paddingBottom: spacing.xxxl }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.lg }}>
+              <Text style={{ fontSize: 18, fontWeight: '700', color: colors.text }}>Filter By Date</Text>
+              <TouchableOpacity onPress={() => setShowFilterSheet(false)}>
+                <MaterialIcons name="close" size={24} color={colors.textMuted} />
+              </TouchableOpacity>
+            </View>
+
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.lg }}>
+              {FILTER_OPTIONS.map((opt) => {
+                const isActive = dateFilter === opt.value;
+                return (
+                  <TouchableOpacity
+                    key={opt.value}
+                    onPress={() => {
+                      setDateFilter(opt.value);
+                      if (opt.value !== 'custom') setShowFilterSheet(false);
+                    }}
+                    style={[
+                      styles.filterChip,
+                      {
+                        backgroundColor: isActive ? colors.primary : colors.surfaceContainerLow,
+                        borderColor: isActive ? colors.primary : colors.border,
+                        paddingVertical: 12,
+                        paddingHorizontal: 20,
+                      }
+                    ]}
+                  >
+                    <Text style={{ fontSize: 14, fontWeight: '600', color: isActive ? colors.onPrimary : colors.text }}>{opt.label}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            
+            {dateFilter === 'custom' && (
+              <View style={{ gap: 12 }}>
+                <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary }}>Custom Date Range</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <TouchableOpacity 
+                    style={[styles.customDateBtn, { backgroundColor: colors.surfaceContainerLow, borderColor: colors.border, height: 48 }]}
+                    onPress={() => setShowStartPicker(true)}
+                  >
+                    <MaterialIcons name="event" size={18} color={colors.textMuted} />
+                    <Text style={{ color: colors.text, fontSize: 14, fontWeight: '500' }}>{customStartDate}</Text>
+                  </TouchableOpacity>
+                  <Text style={{ color: colors.textMuted }}>to</Text>
+                  <TouchableOpacity 
+                    style={[styles.customDateBtn, { backgroundColor: colors.surfaceContainerLow, borderColor: colors.border, height: 48 }]}
+                    onPress={() => setShowEndPicker(true)}
+                  >
+                    <MaterialIcons name="event" size={18} color={colors.textMuted} />
+                    <Text style={{ color: colors.text, fontSize: 14, fontWeight: '500' }}>{customEndDate}</Text>
+                  </TouchableOpacity>
+                </View>
+                <TouchableOpacity 
+                  style={{ backgroundColor: colors.primary, borderRadius: radius.xl, padding: 16, alignItems: 'center', marginTop: 12 }}
+                  onPress={() => setShowFilterSheet(false)}
+                >
+                  <Text style={{ color: colors.onPrimary, fontSize: 16, fontWeight: '700' }}>Apply Custom Dates</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -178,7 +218,7 @@ const styles = StyleSheet.create({
   filterChip: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, borderWidth: 1 },
   customDateBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, height: 40, borderRadius: 8, borderWidth: 1 },
   
-  totalCard: { padding: 24, overflow: 'hidden', position: 'relative' },
+  totalCard: { padding: 16, overflow: 'hidden', position: 'relative' },
   totalIconBg: { position: 'absolute', right: -10, bottom: -10, opacity: 0.2, transform: [{ scale: 1.5 }] },
   
   sectionTitle: { fontSize: 16, fontWeight: '700' },

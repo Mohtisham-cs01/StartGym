@@ -135,9 +135,18 @@ export function splitOverpayment(creditBalance: number, amountReceived: number, 
   return { appliedAmount, changeAmount };
 }
 
+// Adds `months` calendar months to `dateStr`, clamping the day into the
+// target month instead of letting it overflow — e.g. 31 Jan + 1 month must
+// land on 28/29 Feb, not roll into March, which is what
+// `d.setMonth(d.getMonth() + months)` does when the target month is
+// shorter than the source day.
 export function addMonths(dateStr: string, months: number): string {
   const d = new Date(dateStr);
+  const day = d.getDate();
+  d.setDate(1);
   d.setMonth(d.getMonth() + months);
+  const daysInTargetMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  d.setDate(Math.min(day, daysInTargetMonth));
   return d.toISOString().split('T')[0];
 }
 

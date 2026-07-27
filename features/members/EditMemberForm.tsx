@@ -42,9 +42,11 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
   const [photoUri, setPhotoUri] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [discountType, setDiscountType] = useState<DiscountType>('none');
-  const [status, setStatus] = useState<'active' | 'inactive'>('active');
   const [feeUnlocked, setFeeUnlocked] = useState(false);
   const [memberMeta, setMemberMeta] = useState<{ dueDate: string; isArchived: boolean; status: string } | null>(null);
+  // Disabled for MVP - Reserved for Future Version: status setter used by the commented-out toggle UI
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [status, setStatus] = useState<'active' | 'inactive'>('active');
   const scrollRef = useRef<ScrollView>(null);
 
   const { control, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm<EditMemberFormData>({
@@ -258,7 +260,8 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
       )}
       */}
 
-      {/* Status */}
+      {/* Disabled for MVP - Reserved for Future Version: Member status toggle (Active / Inactive) */}
+      {/*
       <Text style={{ fontSize: 13, fontWeight: '600', color: colors.textSecondary, marginBottom: 6 }}>Status</Text>
       <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
         {(['active', 'inactive'] as const).map((s) => {
@@ -281,6 +284,7 @@ export function EditMemberForm({ memberId }: { memberId: number }) {
           );
         })}
       </View>
+      */}
 
       <Controller control={control} name="notes"
         render={({ field: { onChange, value } }) => (

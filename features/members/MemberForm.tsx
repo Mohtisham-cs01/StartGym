@@ -102,7 +102,7 @@ export function MemberForm() {
   }, [collectNow, payableFeeMinor, firstPaymentAmount]);
 
   const firstPaymentMinor = toMinorUnits(Number(firstPaymentAmount) || 0);
-  const projectedDueDate = addMonths(joinDate || new Date().toISOString().split('T')[0], 1);
+  const projectedDueDate = joinDate || new Date().toISOString().split('T')[0];
   // New member always starts with 0 existing credit — same planPayment()
   // production code uses, so this preview matches what actually gets saved.
   const { appliedAmount: firstAppliedAmount, changeAmount: firstChangeAmount } =
@@ -120,7 +120,7 @@ export function MemberForm() {
 
   const onSubmit = async (data: MemberFormData) => {
     try {
-      const dueDate = addMonths(data.joinDate, 1);
+      const dueDate = data.joinDate;
       const memberCode = await generateMemberCode();
 
       const insertResult = await db.insert(members).values({
@@ -307,7 +307,7 @@ export function MemberForm() {
           <View style={[styles.hintBox, { backgroundColor: `${colors.primary}12`, borderColor: `${colors.primary}30`, borderRadius: radius.md }]}>
             <MaterialIcons name="info-outline" size={15} color={colors.primary} />
             <Text style={[styles.hintText, { color: colors.primary }]}>
-              First fee will be due exactly 1 month after the joining date.
+              First fee is due immediately on the joining date.
             </Text>
           </View>
         )}
